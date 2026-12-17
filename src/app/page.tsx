@@ -1,7 +1,6 @@
 "use client";
 
 import {
-  ArrowRight,
   BellRing,
   MessageCircle,
   ShieldCheck,
@@ -9,13 +8,11 @@ import {
   Tag,
 } from "lucide-react";
 import Link from "next/link";
-import { useEffect, useState } from "react";
 import { BodloFeaturedListings } from "@/components/home/BodloFeaturedListings";
 import { BodloHero } from "@/components/home/BodloHero";
 import { HowBodloWorks } from "@/components/home/HowBodloWorks";
+import { PopularCategories } from "@/components/home/PopularCategories";
 import { Button } from "@/components/ui/button";
-import { apiFetch } from "@/lib/api";
-import type { CategoryItem } from "@/types/marketplace";
 
 const WHY_BODLO = [
   {
@@ -66,28 +63,6 @@ const TESTIMONIALS = [
 ];
 
 export default function HomePage() {
-  const [categories, setCategories] = useState<CategoryItem[]>([]);
-  const [loadingCategories, setLoadingCategories] = useState(true);
-
-  useEffect(() => {
-    let cancelled = false;
-
-    apiFetch<CategoryItem[]>("/api/categories")
-      .then((res) => {
-        if (!cancelled) setCategories((res.data ?? []).slice(0, 8));
-      })
-      .catch(() => {
-        if (!cancelled) setCategories([]);
-      })
-      .finally(() => {
-        if (!cancelled) setLoadingCategories(false);
-      });
-
-    return () => {
-      cancelled = true;
-    };
-  }, []);
-
   return (
     <div className="flex flex-col">
       {/* 1. Hero Section (rendered directly below BodloNavbar from RootLayout) */}
@@ -100,74 +75,7 @@ export default function HomePage() {
       <HowBodloWorks />
 
       {/* 4. Popular Categories */}
-      <section className="border-y bg-muted/20">
-        <div className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8">
-          <div className="mb-8 flex items-end justify-between gap-4">
-            <div>
-              <h2 className="text-2xl font-bold tracking-tight">
-                Popular Categories
-              </h2>
-              <p className="mt-1 text-sm text-muted-foreground">
-                Jump straight into the pre-owned categories you care about.
-              </p>
-            </div>
-            <Link
-              href="/categories"
-              className="inline-flex items-center gap-1 text-sm font-medium hover:underline"
-            >
-              All categories
-              <ArrowRight className="h-4 w-4" />
-            </Link>
-          </div>
-
-          {loadingCategories ? (
-            <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
-              {Array.from({ length: 4 }).map((_, i) => (
-                <div
-                  key={i}
-                  className="h-28 animate-pulse rounded-xl border bg-muted"
-                />
-              ))}
-            </div>
-          ) : categories.length === 0 ? (
-            <p className="text-sm text-muted-foreground">
-              Categories will appear here once added by a Bodlo administrator.
-            </p>
-          ) : (
-            <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
-              {categories.map((cat) => (
-                <Link
-                  key={cat._id}
-                  href={`/categories/${cat._id}`}
-                  className="group flex flex-col justify-between rounded-xl border bg-card p-5 transition-all hover:shadow-sm"
-                >
-                  <div className="flex items-center gap-3">
-                    {cat.image ? (
-                      <img
-                        src={cat.image}
-                        alt={cat.name}
-                        className="h-10 w-10 rounded-lg object-cover"
-                      />
-                    ) : (
-                      <span className="flex h-10 w-10 items-center justify-center rounded-lg bg-muted text-sm font-bold">
-                        {cat.name.charAt(0).toUpperCase()}
-                      </span>
-                    )}
-                    <span className="font-semibold group-hover:underline">
-                      {cat.name}
-                    </span>
-                  </div>
-                  {cat.description && (
-                    <p className="mt-3 line-clamp-2 text-xs text-muted-foreground">
-                      {cat.description}
-                    </p>
-                  )}
-                </Link>
-              ))}
-            </div>
-          )}
-        </div>
-      </section>
+      <PopularCategories />
 
       {/* 5. Why Choose Bodlo */}
       <section className="border-y bg-muted/20">
