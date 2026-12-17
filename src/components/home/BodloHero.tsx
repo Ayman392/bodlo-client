@@ -199,7 +199,7 @@ export function BodloHero({
     ro.observe(root);
 
     const AC =
-        getComputedStyle(root).getPropertyValue("--ac").trim() || "46,125,91",
+      getComputedStyle(root).getPropertyValue("--ac").trim() || "46,125,91",
       COL = `rgb(${AC})`,
       al = (o: number) => `rgba(${AC},${o})`;
     const BY = 398,
@@ -478,8 +478,8 @@ export function BodloHero({
           q[0],
           q[1],
           Math.atan2(q2[1] - q[1], Math.abs(dx) || 1e-6) *
-            (dx >= 0 ? 1 : -1) *
-            0.6,
+          (dx >= 0 ? 1 : -1) *
+          0.6,
           Math.min(1, (a - 2.9) / 0.15)
         );
       }
@@ -726,10 +726,6 @@ export function BodloHero({
       </div>
 
       <main className="hero">
-        <span className="kick">
-          <i />
-          Verified Community Marketplace
-        </span>
         <h1>
           <span className="ph p1">
             <span className="w">Pre-owned</span>{" "}

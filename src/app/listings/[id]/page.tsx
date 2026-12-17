@@ -15,7 +15,7 @@ import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { Suspense, useEffect, useState, type FormEvent } from "react";
 import { toast } from "sonner";
-import { ListingChatWidget } from "@/components/chat/ListingChatWidget";
+import { BuyerSellerChat } from "@/components/chat/BuyerSellerChat";
 import { useAuth } from "@/components/providers/AuthProvider";
 import { Button } from "@/components/ui/button";
 import { apiFetch } from "@/lib/api";
@@ -452,7 +452,7 @@ function ListingDetailsContent() {
           </div>
 
           {/* Real-Time Pusher Chat Widget */}
-          <ListingChatWidget
+          <BuyerSellerChat
             listingId={listing._id}
             sellerId={sellerIdStr}
             sellerName={sellerDisplayName}

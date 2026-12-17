@@ -2,8 +2,8 @@
 
 import type { ReactNode } from "react";
 import { Toaster } from "sonner";
+import { SmoothScrollProvider } from "@/components/layout/SmoothScrollProvider";
 import { AuthProvider } from "./AuthProvider";
-import { SmoothScrollProvider } from "./SmoothScrollProvider";
 
 export function AppProviders({ children }: { children: ReactNode }) {
   return (

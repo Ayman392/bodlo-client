@@ -69,7 +69,7 @@ function GitHubIcon({ className = "h-4 w-4" }: { className?: string }) {
   );
 }
 
-export function Footer() {
+export function BodloFooter() {
   const [email, setEmail] = useState("");
   const [year, setYear] = useState(2026);
 
@@ -227,3 +227,6 @@ export function Footer() {
     </footer>
   );
 }
+
+export const Footer = BodloFooter;
+export default BodloFooter;

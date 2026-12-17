@@ -1,0 +1,753 @@
+"use client";
+
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { AnimatePresence, motion } from "framer-motion";
+import {
+  ArrowRight,
+  Bell,
+  ChevronDown,
+  Menu,
+  Moon,
+  Sun,
+  X,
+} from "lucide-react";
+
+type NavItem = {
+  label: string;
+  href?: string;
+  panelId?: "product" | "solution" | "pricing";
+};
+
+type ProductCard = {
+  title: string;
+  description?: string;
+  mediaType?: "component" | "image";
+  imageSrc?: string;
+  component?: ReactNode;
+};
+
+type MenuPanel = {
+  id: NonNullable<NavItem["panelId"]>;
+  items: ProductCard[];
+};
+
+export type NotificationItem = {
+  id: string;
+  title: string;
+  description: string;
+  timeAgo: string;
+  isRead: boolean;
+  href?: string;
+};
+
+export type NavbarUser = {
+  name: string;
+  email: string;
+  image?: string | null;
+  role: "admin" | "user" | "seller";
+};
+
+type BodloNavbarProps = {
+  user?: NavbarUser | null;
+  onLogout?: () => void;
+  notifications?: NotificationItem[];
+};
+
+const navItems: NavItem[] = [
+  { label: "Home", href: "/" },
+  { label: "Browse", panelId: "product" },
+  { label: "Categories", panelId: "solution" },
+  { label: "About", href: "/about" },
+  { label: "Contact", href: "/contact" },
+];
+
+const defaultNotifications: NotificationItem[] = [
+  {
+    id: "1",
+    title: "Listing Approved",
+    description: "Your iPhone 14 Pro listing is now live on Bodlo.",
+    timeAgo: "2m ago",
+    isRead: false,
+    href: "/dashboard/seller/listings",
+  },
+  {
+    id: "2",
+    title: "New Order Received",
+    description: "A buyer completed payment for your MacBook Air M1.",
+    timeAgo: "1h ago",
+    isRead: false,
+    href: "/dashboard/seller/sales",
+  },
+  {
+    id: "3",
+    title: "Price Drop Alert",
+    description: "An item in your wishlist just dropped in price.",
+    timeAgo: "3h ago",
+    isRead: false,
+    href: "/dashboard/user",
+  },
+];
+
+const menuPanels: MenuPanel[] = [
+  {
+    id: "product",
+    items: [
+      { title: "Featured", mediaType: "component", component: <ChatPreview /> },
+      { title: "Assistant", mediaType: "component", component: <BuildPreview /> },
+      { title: "Electronics", description: "Phones, laptops, cameras, and accessories." },
+      { title: "Furniture", description: "Desks, chairs, and home essentials." },
+    ],
+  },
+  {
+    id: "solution",
+    items: [
+      { title: "Verified Sellers", description: "Admin-approved accounts for safer buying and selling." },
+      { title: "Secure Payments", description: "Server-verified Stripe checkout and receipts." },
+      { title: "Community Reviews", description: "Trusted ratings from real delivered orders." },
+    ],
+  },
+  {
+    id: "pricing",
+    items: [
+      { title: "Buyers", description: "Browse, wishlist, and purchase verified pre-owned goods." },
+      { title: "Sellers", description: "Apply to become a seller and list products fast." },
+      { title: "Admin", description: "Full moderation, analytics, and platform controls." },
+    ],
+  },
+];
+
+function getPanel(panelId: string | null) {
+  return menuPanels.find((panel) => panel.id === panelId);
+}
+
+function getDashboardHref(role: NavbarUser["role"]) {
+  if (role === "admin") return "/dashboard/admin";
+  if (role === "seller") return "/dashboard/seller";
+  return "/dashboard/user";
+}
+
+function BodloLogo({ className = "" }: { className?: string }) {
+  return (
+    <div className={`flex items-center gap-2 font-bold tracking-tight ${className}`}>
+      <svg
+        width="28"
+        height="28"
+        viewBox="0 0 38 38"
+        fill="none"
+        xmlns="http://www.w3.org/2000/svg"
+        aria-hidden="true"
+      >
+        <path
+          d="M3.64241 13.8959L19.075 36.4167H25.9348L10.5004 13.8959H3.64241ZM10.4951 26.404L3.63362 36.4167H10.4986L13.9267 31.4113L10.4951 26.404ZM27.5039 1.58337L15.6434 18.8905L19.075 23.8995L34.3689 1.58337H27.5039ZM28.7462 12.2926V36.4167H34.3689V4.08789L28.7462 12.2926Z"
+          fill="currentColor"
+        />
+      </svg>
+      <span className="text-lg">Bodlo</span>
+    </div>
+  );
+}
+
+function ChatPreview() {
+  return (
+    <div className="relative z-10 flex w-full flex-col gap-2 rounded-lg border border-zinc-900/80 bg-zinc-950 p-2 shadow-sm">
+      <div className="flex justify-start gap-1.5">
+        <span className="mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-zinc-800 text-[8px] font-bold text-zinc-400">U</span>
+        <div className="max-w-[85%] rounded bg-white p-1.5 text-[8px] font-medium leading-normal text-black">
+          Looking for a used iPhone under 30,000 BDT in Dhaka
+        </div>
+      </div>
+      <div className="flex justify-start gap-1.5">
+        <span className="mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-blue-600 text-[8px] font-bold text-white">B</span>
+        <div className="max-w-[85%] rounded bg-blue-600 p-1.5 text-[8px] font-medium leading-normal text-white">
+          Found 3 verified listings matching your budget in Dhaka.
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function BuildPreview() {
+  return (
+    <div className="relative z-10 w-full space-y-1.5 overflow-hidden rounded-lg border border-zinc-900/80 bg-zinc-950 p-2 font-mono text-[7.5px] leading-normal text-zinc-400 shadow-sm">
+      <div className="flex items-center justify-between text-zinc-500">
+        <span>Bodlo Assistant</span>
+        <span className="rounded bg-zinc-900 px-1 py-px text-[6.5px] text-zinc-400">live DB</span>
+      </div>
+      <div className="flex items-center gap-1 text-zinc-500">
+        <span className="h-1 w-1 rounded-full bg-emerald-500" />
+        Verified listings only
+      </div>
+      <div className="space-y-0.5 overflow-hidden rounded border border-zinc-900 bg-[#09090b] p-1.5 text-[6.5px]">
+        <p className="text-emerald-300">+ Seller status: approved</p>
+        <p className="text-zinc-300">Price: ৳28,500 • Like-new</p>
+        <p className="text-zinc-500">Location: Mirpur, Dhaka</p>
+      </div>
+    </div>
+  );
+}
+
+function PanelCard({ item, compact = false }: { item: ProductCard; compact?: boolean }) {
+  if (item.component || item.imageSrc) {
+    return (
+      <div className="group relative flex h-[180px] flex-col justify-between overflow-hidden rounded-xl border border-zinc-900 bg-zinc-950/40 p-3 transition-all duration-300 hover:border-zinc-800 hover:bg-zinc-900/15">
+        <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_50%_0%,rgba(59,130,246,0.045),transparent_50%)] opacity-0 transition-opacity group-hover:opacity-100" />
+        {item.mediaType === "image" && item.imageSrc ? (
+          <img src={item.imageSrc} alt="" className="relative z-10 h-full w-full rounded-lg object-cover" />
+        ) : (
+          item.component
+        )}
+        <span className="relative z-10 mt-auto block text-center text-xs font-medium text-zinc-400 transition-colors group-hover:text-white">
+          {item.title}
+        </span>
+      </div>
+    );
+  }
+
+  return (
+    <a
+      href="#"
+      className={
+        compact
+          ? "group relative flex h-[86px] flex-col justify-center overflow-hidden rounded-xl border border-zinc-900 bg-zinc-950/40 p-3 transition-all hover:border-zinc-800 hover:bg-zinc-900/15"
+          : "group relative flex min-h-[132px] flex-col justify-between overflow-hidden rounded-xl border border-zinc-900 bg-zinc-950/40 p-4 transition-all hover:border-zinc-800 hover:bg-zinc-900/15"
+      }
+    >
+      <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_50%_0%,rgba(59,130,246,0.025),transparent_50%)] opacity-0 transition-opacity group-hover:opacity-100" />
+      <div className="relative z-10">
+        <h4 className={compact ? "text-sm font-medium text-white" : "text-base font-medium text-white"}>
+          {item.title}
+        </h4>
+        <p className="mt-1 text-[10px] leading-normal text-zinc-500 transition-colors group-hover:text-zinc-400">
+          {item.description}
+        </p>
+      </div>
+      {!compact && (
+        <span className="relative z-10 mt-5 text-[10px] font-medium text-zinc-500">
+          Explore <ArrowRight className="ml-1 inline size-3" />
+        </span>
+      )}
+    </a>
+  );
+}
+
+function DropdownPanel({ panel }: { panel: MenuPanel }) {
+  if (panel.id === "product") {
+    const [chat, build, imagine, voice] = panel.items;
+    return (
+      <div className="grid grid-cols-[1.2fr_1.2fr_1fr] gap-4 bg-black p-4">
+        <PanelCard item={chat} />
+        <PanelCard item={build} />
+        <div className="flex flex-col gap-2">
+          <PanelCard item={imagine} compact />
+          <PanelCard item={voice} compact />
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="grid grid-cols-3 gap-4 bg-black p-4">
+      {panel.items.map((item) => (
+        <PanelCard key={item.title} item={item} />
+      ))}
+    </div>
+  );
+}
+
+export default function BodloNavbar({
+  user = null,
+  onLogout,
+  notifications: initialNotifications = defaultNotifications,
+}: BodloNavbarProps) {
+  const [activeMenu, setActiveMenu] = useState<string | null>(null);
+  const [mobileOpen, setMobileOpen] = useState(false);
+  const [mobileActiveMenu, setMobileActiveMenu] = useState<string | null>(null);
+  const closeTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  // Notification dropdown state
+  const [notifOpen, setNotifOpen] = useState(false);
+  const [notifications, setNotifications] = useState<NotificationItem[]>(initialNotifications);
+  const notifRef = useRef<HTMLDivElement>(null);
+
+  // User avatar dropdown state
+  const [accountOpen, setAccountOpen] = useState(false);
+  const accountRef = useRef<HTMLDivElement>(null);
+
+  // Theme toggle state
+  const [isDark, setIsDark] = useState(false);
+
+  const activePanel = getPanel(activeMenu);
+  const unreadCount = notifications.filter((n) => !n.isRead).length;
+  const userInitial = user?.name?.trim()?.charAt(0)?.toUpperCase() || "U";
+
+  useEffect(() => {
+    setIsDark(document.documentElement.classList.contains("dark"));
+  }, []);
+
+  useEffect(() => {
+    function handleClickOutside(e: MouseEvent) {
+      const target = e.target as Node;
+      if (notifRef.current && !notifRef.current.contains(target)) {
+        setNotifOpen(false);
+      }
+      if (accountRef.current && !accountRef.current.contains(target)) {
+        setAccountOpen(false);
+      }
+    }
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => {
+      document.removeEventListener("mousedown", handleClickOutside);
+      if (closeTimeoutRef.current) clearTimeout(closeTimeoutRef.current);
+    };
+  }, []);
+
+  const toggleTheme = () => {
+    const next = !isDark;
+    setIsDark(next);
+    document.documentElement.classList.toggle("dark", next);
+  };
+
+  const handleMenuEnter = (panelId: string) => {
+    if (closeTimeoutRef.current) clearTimeout(closeTimeoutRef.current);
+    setNotifOpen(false);
+    setAccountOpen(false);
+    setActiveMenu(panelId);
+  };
+
+  const handleMenuLeave = () => {
+    closeTimeoutRef.current = setTimeout(() => {
+      setActiveMenu(null);
+    }, 150);
+  };
+
+  const toggleMenu = (menuName: string) => {
+    if (closeTimeoutRef.current) clearTimeout(closeTimeoutRef.current);
+    setNotifOpen(false);
+    setAccountOpen(false);
+    setActiveMenu(activeMenu === menuName ? null : menuName);
+  };
+
+  const markAsRead = (id: string) => {
+    setNotifications((prev) =>
+      prev.map((n) => (n.id === id ? { ...n, isRead: true } : n))
+    );
+  };
+
+  return (
+    <header className="relative z-40 w-full select-none bg-white px-4 pt-0 font-sans text-zinc-900 transition-colors duration-300 dark:bg-zinc-950 dark:text-zinc-100 md:px-6">
+      {/* Desktop Navbar */}
+      <div className="relative z-30 mx-auto hidden h-12 w-full max-w-7xl items-center justify-between lg:flex">
+        <a href="/" className="flex items-center text-black dark:text-white">
+          <BodloLogo />
+        </a>
+
+        {/* Floating dark center pill */}
+        <div
+          onMouseEnter={() => {
+            if (closeTimeoutRef.current) clearTimeout(closeTimeoutRef.current);
+          }}
+          onMouseLeave={handleMenuLeave}
+          className="absolute left-1/2 top-0 hidden w-[640px] -translate-x-1/2 lg:block"
+          style={{ filter: "drop-shadow(0 12px 20px rgba(0, 0, 0, 0.18))" }}
+        >
+          <svg
+            width="20"
+            height="20"
+            viewBox="0 0 20 20"
+            fill="none"
+            xmlns="http://www.w3.org/2000/svg"
+            className="pointer-events-none absolute -left-[18px] top-0 z-10 text-black"
+          >
+            <path d="M 20 20 L 20 0 L 0 0 C 11.046 0 20 11.046 20 20 Z" fill="currentColor" />
+          </svg>
+          <svg
+            width="20"
+            height="20"
+            viewBox="0 0 20 20"
+            fill="none"
+            xmlns="http://www.w3.org/2000/svg"
+            className="pointer-events-none absolute -right-[18px] top-0 z-10 text-black"
+          >
+            <path d="M 0 0 L 20 0 C 8.954 0 0 8.954 0 20 Z" fill="currentColor" />
+          </svg>
+
+          <motion.div
+            animate={{ height: activePanel ? 260 : 48 }}
+            transition={{ type: "spring", stiffness: 300, damping: 28 }}
+            className="relative flex w-full flex-col justify-start overflow-hidden bg-black"
+            style={{ borderBottomLeftRadius: "16px", borderBottomRightRadius: "16px" }}
+          >
+            <div className="z-20 flex h-12 items-center justify-center px-6">
+              <nav className="flex w-full items-center justify-center gap-5 text-xs font-medium text-zinc-400">
+                {navItems.map((item) =>
+                  item.panelId ? (
+                    <button
+                      key={item.label}
+                      type="button"
+                      onMouseEnter={() => handleMenuEnter(item.panelId!)}
+                      onClick={() => toggleMenu(item.panelId!)}
+                      className={`flex cursor-pointer items-center gap-1 rounded-md px-3 py-1 outline-none transition-all hover:text-white ${activeMenu === item.panelId ? "bg-[#18181b] text-white" : "text-zinc-400"
+                        }`}
+                    >
+                      {item.label}
+                      <ChevronDown
+                        className={`h-3.5 w-3.5 opacity-70 transition-transform duration-300 ${activeMenu === item.panelId ? "rotate-180" : ""
+                          }`}
+                      />
+                    </button>
+                  ) : (
+                    <a
+                      key={item.label}
+                      href={item.href}
+                      onMouseEnter={() => setActiveMenu(null)}
+                      className="px-2 py-1 text-zinc-400 transition-colors duration-250 hover:text-white"
+                    >
+                      {item.label}
+                    </a>
+                  )
+                )}
+              </nav>
+            </div>
+
+            <AnimatePresence mode="wait">
+              {activePanel && (
+                <motion.div
+                  key={activePanel.id}
+                  initial={{ opacity: 0, y: -8 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -8 }}
+                  transition={{ duration: 0.18 }}
+                  className="overflow-hidden border-t border-zinc-900 bg-black"
+                >
+                  <DropdownPanel panel={activePanel} />
+                </motion.div>
+              )}
+            </AnimatePresence>
+          </motion.div>
+        </div>
+
+        {/* Right Controls */}
+        <div className="flex items-center gap-2">
+          {/* Theme Toggle */}
+          <button
+            type="button"
+            onClick={toggleTheme}
+            aria-label={isDark ? "Switch to light mode" : "Switch to dark mode"}
+            className="grid size-8 place-items-center rounded-lg border border-zinc-200 text-zinc-700 transition-colors hover:bg-zinc-100 dark:border-zinc-800 dark:text-zinc-300 dark:hover:bg-zinc-900"
+          >
+            {isDark ? <Sun className="size-4" /> : <Moon className="size-4" />}
+          </button>
+
+          {user ? (
+            <>
+              {/* Notification Bell */}
+              <div ref={notifRef} className="relative">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setActiveMenu(null);
+                    setAccountOpen(false);
+                    setNotifOpen((prev) => !prev);
+                  }}
+                  aria-label="Notifications"
+                  className="relative grid size-8 place-items-center rounded-lg border border-zinc-200 text-zinc-700 transition-colors hover:bg-zinc-100 dark:border-zinc-800 dark:text-zinc-300 dark:hover:bg-zinc-900"
+                >
+                  <Bell className="size-4" />
+                  {unreadCount > 0 && (
+                    <span className="absolute -right-1 -top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-rose-500 px-1 text-[10px] font-bold text-white">
+                      {unreadCount}
+                    </span>
+                  )}
+                </button>
+
+                <AnimatePresence>
+                  {notifOpen && (
+                    <motion.div
+                      initial={{ opacity: 0, y: 8, scale: 0.98 }}
+                      animate={{ opacity: 1, y: 0, scale: 1 }}
+                      exit={{ opacity: 0, y: 8, scale: 0.98 }}
+                      transition={{ duration: 0.16 }}
+                      className="absolute right-0 top-10 z-50 w-80 overflow-hidden rounded-xl border border-zinc-200 bg-white shadow-2xl dark:border-zinc-800 dark:bg-[#111111]"
+                    >
+                      <div className="flex items-center justify-between border-b border-zinc-200 px-4 py-3 dark:border-zinc-800">
+                        <span className="text-sm font-medium text-zinc-900 dark:text-zinc-100">
+                          Notifications
+                        </span>
+                        <span className="rounded-full bg-zinc-100 px-2 py-0.5 text-[11px] font-semibold text-zinc-700 dark:bg-zinc-800 dark:text-zinc-200">
+                          {unreadCount} new
+                        </span>
+                      </div>
+
+                      <div className="max-h-80 divide-y divide-zinc-100 overflow-y-auto dark:divide-zinc-900">
+                        {notifications.length === 0 ? (
+                          <p className="px-4 py-6 text-center text-xs text-zinc-500">
+                            No notifications yet.
+                          </p>
+                        ) : (
+                          notifications.map((item) => (
+                            <a
+                              key={item.id}
+                              href={item.href || "#"}
+                              onClick={() => markAsRead(item.id)}
+                              className={`block px-4 py-3 transition-colors hover:bg-zinc-50 dark:hover:bg-zinc-900/70 ${!item.isRead ? "bg-blue-50/40 dark:bg-blue-950/15" : ""
+                                }`}
+                            >
+                              <div className="flex items-start justify-between gap-2">
+                                <p className="text-xs font-semibold text-zinc-900 dark:text-white">
+                                  {item.title}
+                                </p>
+                                <span className="shrink-0 text-[11px] text-zinc-500">
+                                  {item.timeAgo}
+                                </span>
+                              </div>
+                              <p className="mt-1 text-xs leading-relaxed text-zinc-600 dark:text-zinc-400">
+                                {item.description}
+                              </p>
+                            </a>
+                          ))
+                        )}
+                      </div>
+
+                      <a
+                        href={getDashboardHref(user.role)}
+                        className="block border-t border-zinc-200 px-4 py-2.5 text-center text-xs font-medium text-zinc-700 transition-colors hover:bg-zinc-50 dark:border-zinc-800 dark:text-zinc-200 dark:hover:bg-zinc-900"
+                      >
+                        View all notifications
+                      </a>
+                    </motion.div>
+                  )}
+                </AnimatePresence>
+              </div>
+
+              {/* User Avatar & Account Dropdown */}
+              <div ref={accountRef} className="relative">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setActiveMenu(null);
+                    setNotifOpen(false);
+                    setAccountOpen((prev) => !prev);
+                  }}
+                  aria-label="Open account menu"
+                  className="flex size-8 items-center justify-center overflow-hidden rounded-full bg-zinc-200 text-xs font-semibold text-zinc-900 transition hover:ring-2 hover:ring-zinc-300 dark:bg-zinc-100 dark:text-zinc-950 dark:hover:ring-zinc-700"
+                >
+                  {user.image ? (
+                    <img src={user.image} alt={user.name} className="h-full w-full object-cover" />
+                  ) : (
+                    userInitial
+                  )}
+                </button>
+
+                <AnimatePresence>
+                  {accountOpen && (
+                    <motion.div
+                      initial={{ opacity: 0, y: 8, scale: 0.98 }}
+                      animate={{ opacity: 1, y: 0, scale: 1 }}
+                      exit={{ opacity: 0, y: 8, scale: 0.98 }}
+                      transition={{ duration: 0.16 }}
+                      className="absolute right-0 top-10 z-50 w-56 overflow-hidden rounded-xl border border-zinc-200 bg-white shadow-2xl dark:border-zinc-800 dark:bg-[#111111]"
+                    >
+                      <div className="border-b border-zinc-200 px-4 py-3 dark:border-zinc-800">
+                        <p className="text-xs font-medium text-zinc-500 dark:text-zinc-400">
+                          My Account
+                        </p>
+                      </div>
+
+                      <div className="py-1.5">
+                        <a
+                          href={getDashboardHref(user.role)}
+                          onClick={() => setAccountOpen(false)}
+                          className="block px-4 py-2 text-sm font-medium text-zinc-800 transition-colors hover:bg-zinc-100 dark:text-zinc-100 dark:hover:bg-zinc-900"
+                        >
+                          Dashboard
+                        </a>
+                        {user.role === "seller" && (
+                          <a
+                            href="/dashboard/seller/listings"
+                            onClick={() => setAccountOpen(false)}
+                            className="block px-4 py-2 text-sm font-medium text-zinc-800 transition-colors hover:bg-zinc-100 dark:text-zinc-100 dark:hover:bg-zinc-900"
+                          >
+                            My Listings
+                          </a>
+                        )}
+                        <a
+                          href={`${getDashboardHref(user.role)}/${user.role === "seller" ? "purchases" : "orders"}`}
+                          onClick={() => setAccountOpen(false)}
+                          className="block px-4 py-2 text-sm font-medium text-zinc-800 transition-colors hover:bg-zinc-100 dark:text-zinc-100 dark:hover:bg-zinc-900"
+                        >
+                          My Orders
+                        </a>
+                        <a
+                          href={`${getDashboardHref(user.role)}/profile`}
+                          onClick={() => setAccountOpen(false)}
+                          className="block px-4 py-2 text-sm font-medium text-zinc-800 transition-colors hover:bg-zinc-100 dark:text-zinc-100 dark:hover:bg-zinc-900"
+                        >
+                          Profile Settings
+                        </a>
+                      </div>
+
+                      <div className="border-t border-zinc-200 py-1.5 dark:border-zinc-800">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setAccountOpen(false);
+                            onLogout?.();
+                          }}
+                          className="block w-full px-4 py-2 text-left text-sm font-medium text-zinc-800 transition-colors hover:bg-zinc-100 dark:text-zinc-100 dark:hover:bg-zinc-900"
+                        >
+                          Log out
+                        </button>
+                      </div>
+                    </motion.div>
+                  )}
+                </AnimatePresence>
+              </div>
+            </>
+          ) : (
+            <>
+              <a
+                href="/login"
+                className="rounded-lg px-3 py-1.5 text-[12px] font-medium text-zinc-700 transition-colors hover:bg-zinc-100 dark:text-zinc-300 dark:hover:bg-zinc-900"
+              >
+                Sign In
+              </a>
+              <a
+                href="/register"
+                className="rounded-lg bg-blue-600 px-3.5 py-1.5 text-[12px] font-semibold text-white shadow-sm transition-colors hover:bg-blue-700"
+              >
+                Sign Up
+              </a>
+            </>
+          )}
+        </div>
+      </div>
+
+      {/* Mobile Navbar */}
+      <div className="relative z-30 flex h-14 w-full items-center justify-between lg:hidden">
+        <a href="/" className="text-black dark:text-white">
+          <BodloLogo />
+        </a>
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={toggleTheme}
+            aria-label="Toggle theme"
+            className="grid size-9 place-items-center rounded-lg border border-zinc-200 text-zinc-900 dark:border-zinc-800 dark:text-zinc-100"
+          >
+            {isDark ? <Sun className="size-4" /> : <Moon className="size-4" />}
+          </button>
+          <button
+            type="button"
+            onClick={() => setMobileOpen((open) => !open)}
+            className="grid size-9 place-items-center rounded-lg border border-zinc-200 text-zinc-900 dark:border-zinc-800 dark:text-zinc-100"
+          >
+            {mobileOpen ? <X className="size-4" /> : <Menu className="size-4" />}
+          </button>
+        </div>
+      </div>
+
+      {/* Mobile Drawer */}
+      <AnimatePresence>
+        {mobileOpen && (
+          <motion.div
+            initial={{ opacity: 0, height: 0 }}
+            animate={{ opacity: 1, height: "auto" }}
+            exit={{ opacity: 0, height: 0 }}
+            className="relative z-20 mb-2 w-full overflow-hidden rounded-xl bg-black text-white shadow-xl lg:hidden"
+          >
+            <div className="grid gap-1 p-4">
+              {navItems.map((item) => {
+                const panel = item.panelId ? getPanel(item.panelId) : null;
+                const isOpen = mobileActiveMenu === item.panelId;
+
+                if (!item.panelId) {
+                  return (
+                    <a
+                      key={item.label}
+                      href={item.href || "#"}
+                      className="flex items-center justify-between rounded-lg px-3 py-2 text-sm text-zinc-300 hover:bg-white/10 hover:text-white"
+                    >
+                      {item.label}
+                    </a>
+                  );
+                }
+
+                return (
+                  <div key={item.label}>
+                    <button
+                      type="button"
+                      onClick={() => setMobileActiveMenu(isOpen ? null : item.panelId!)}
+                      className="flex w-full items-center justify-between rounded-lg px-3 py-2 text-left text-sm text-zinc-300 hover:bg-white/10 hover:text-white"
+                    >
+                      {item.label}
+                      <ChevronDown className={`size-4 transition-transform ${isOpen ? "rotate-180" : ""}`} />
+                    </button>
+                    <AnimatePresence initial={false}>
+                      {isOpen && panel && (
+                        <motion.div
+                          initial={{ height: 0, opacity: 0 }}
+                          animate={{ height: "auto", opacity: 1 }}
+                          exit={{ height: 0, opacity: 0 }}
+                          transition={{ duration: 0.2 }}
+                          className="overflow-hidden"
+                        >
+                          <div className="mx-3 mb-2 grid gap-2 border-l border-white/10 pl-3 pt-1">
+                            {panel.items.map((panelItem) => (
+                              <a key={panelItem.title} href="#" className="rounded-md px-3 py-2 hover:bg-white/5">
+                                <span className="block text-sm font-medium text-white">{panelItem.title}</span>
+                                {panelItem.description && (
+                                  <span className="mt-0.5 block text-xs leading-5 text-zinc-500">
+                                    {panelItem.description}
+                                  </span>
+                                )}
+                              </a>
+                            ))}
+                          </div>
+                        </motion.div>
+                      )}
+                    </AnimatePresence>
+                  </div>
+                );
+              })}
+
+              {/* Mobile Auth / Account Links */}
+              <div className="mt-3 border-t border-white/10 pt-3">
+                {user ? (
+                  <div className="grid gap-1">
+                    <a href={getDashboardHref(user.role)} className="rounded-lg px-3 py-2 text-sm text-zinc-200 hover:bg-white/10">
+                      Dashboard
+                    </a>
+                    {user.role === "seller" && (
+                      <a href="/dashboard/seller/listings" className="rounded-lg px-3 py-2 text-sm text-zinc-200 hover:bg-white/10">
+                        My Listings
+                      </a>
+                    )}
+                    <a href={`${getDashboardHref(user.role)}/profile`} className="rounded-lg px-3 py-2 text-sm text-zinc-200 hover:bg-white/10">
+                      Profile Settings
+                    </a>
+                    <button
+                      type="button"
+                      onClick={onLogout}
+                      className="rounded-lg px-3 py-2 text-left text-sm text-rose-400 hover:bg-white/10"
+                    >
+                      Log out
+                    </button>
+                  </div>
+                ) : (
+                  <div className="flex gap-2">
+                    <a href="/login" className="flex-1 rounded-lg border border-white/20 px-3 py-2 text-center text-sm font-medium text-white">
+                      Sign In
+                    </a>
+                    <a href="/register" className="flex-1 rounded-lg bg-blue-600 px-3 py-2 text-center text-sm font-semibold text-white">
+                      Sign Up
+                    </a>
+                  </div>
+                )}
+              </div>
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </header>
+  );
+}

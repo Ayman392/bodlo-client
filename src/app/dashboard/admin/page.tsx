@@ -33,7 +33,7 @@ import {
   YAxis,
 } from "recharts";
 import { toast } from "sonner";
-import { ProtectedRoute } from "@/components/auth/ProtectedRoute";
+import { RoleGuard as ProtectedRoute } from "@/components/shared/RoleGuard";
 import { Button } from "@/components/ui/button";
 import { apiFetch } from "@/lib/api";
 import type {

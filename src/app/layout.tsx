@@ -1,11 +1,10 @@
 import type { Metadata } from "next";
 import { Inter } from "next/font/google";
-import { BodloAssistantWidget } from "@/components/assistant/BodloAssistantWidget";
-import { Footer } from "@/components/layout/Footer";
-
+import { BodloAssistantWidget } from "@/components/chat/BodloAssistantWidget";
+import { BodloFooter } from "@/components/layout/BodloFooter";
+import BodloNavbar from "@/components/layout/BodloNavbar";
 import { AppProviders } from "@/components/providers/AppProviders";
 import "./globals.css";
-import BodloNavbar from "@/components/layout/Navbar";
 
 const inter = Inter({
   subsets: ["latin"],
@@ -28,7 +27,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <AppProviders>
           <BodloNavbar />
           <main className="flex-1">{children}</main>
-          <Footer />
+          <BodloFooter />
           <BodloAssistantWidget />
         </AppProviders>
       </body>

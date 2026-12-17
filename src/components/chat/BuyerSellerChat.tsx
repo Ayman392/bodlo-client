@@ -9,17 +9,17 @@ import { Button } from "@/components/ui/button";
 import { apiFetch } from "@/lib/api";
 import type { ChatMessageItem } from "@/types/marketplace";
 
-interface ListingChatWidgetProps {
+interface BuyerSellerChatProps {
   listingId: string;
   sellerId: string;
   sellerName: string;
 }
 
-export function ListingChatWidget({
+export function BuyerSellerChat({
   listingId,
   sellerId,
   sellerName,
-}: ListingChatWidgetProps) {
+}: BuyerSellerChatProps) {
   const { user } = useAuth();
   const [messages, setMessages] = useState<ChatMessageItem[]>([]);
   const [channelName, setChannelName] = useState<string>("");
@@ -212,3 +212,6 @@ export function ListingChatWidget({
     </div>
   );
 }
+
+export const ListingChatWidget = BuyerSellerChat;
+export default BuyerSellerChat;

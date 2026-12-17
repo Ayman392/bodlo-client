@@ -6,7 +6,7 @@ import { useEffect, type ReactNode } from "react";
 import { useAuth } from "@/components/providers/AuthProvider";
 import type { UserRole } from "@/types/marketplace";
 
-interface ProtectedRouteProps {
+interface RoleGuardProps {
   children: ReactNode;
   allowedRoles?: UserRole[];
 }
@@ -15,10 +15,10 @@ interface ProtectedRouteProps {
  * Guards private routes while waiting for BetterAuth session + `/api/users/me`
  * hydration to finish, preventing false redirects to `/login` on page refresh.
  */
-export function ProtectedRoute({
+export function RoleGuard({
   children,
   allowedRoles,
-}: ProtectedRouteProps) {
+}: RoleGuardProps) {
   const { user, isLoading } = useAuth();
   const router = useRouter();
   const pathname = usePathname();
@@ -56,3 +56,6 @@ export function ProtectedRoute({
 
   return <>{children}</>;
 }
+
+export const ProtectedRoute = RoleGuard;
+export default RoleGuard;

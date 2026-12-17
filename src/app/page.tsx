@@ -10,14 +10,11 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { BodloHero } from "@/components/BodloHero";
-import {
-  ListingCard,
-  ListingCardSkeleton,
-} from "@/components/listings/ListingCard";
+import { BodloFeaturedListings } from "@/components/home/BodloFeaturedListings";
+import { BodloHero } from "@/components/home/BodloHero";
 import { Button } from "@/components/ui/button";
 import { apiFetch } from "@/lib/api";
-import type { CategoryItem, ListingItem } from "@/types/marketplace";
+import type { CategoryItem } from "@/types/marketplace";
 
 const HOW_IT_WORKS = [
   {
@@ -89,34 +86,11 @@ const TESTIMONIALS = [
 ];
 
 export default function HomePage() {
-  const [featuredListings, setFeaturedListings] = useState<ListingItem[]>([]);
   const [categories, setCategories] = useState<CategoryItem[]>([]);
-  const [loadingListings, setLoadingListings] = useState(true);
   const [loadingCategories, setLoadingCategories] = useState(true);
 
   useEffect(() => {
     let cancelled = false;
-
-    apiFetch<ListingItem[]>("/api/listings", {
-      query: { featured: true, limit: 6 },
-    })
-      .then(async (res) => {
-        if (cancelled) return;
-        if (res.data && res.data.length > 0) {
-          setFeaturedListings(res.data);
-        } else {
-          const fallback = await apiFetch<ListingItem[]>("/api/listings", {
-            query: { sort: "newest", limit: 6 },
-          });
-          if (!cancelled) setFeaturedListings(fallback.data ?? []);
-        }
-      })
-      .catch(() => {
-        if (!cancelled) setFeaturedListings([]);
-      })
-      .finally(() => {
-        if (!cancelled) setLoadingListings(false);
-      });
 
     apiFetch<CategoryItem[]>("/api/categories")
       .then((res) => {
@@ -136,48 +110,11 @@ export default function HomePage() {
 
   return (
     <div className="flex flex-col">
-      {/* 1. Hero Section */}
+      {/* 1. Hero Section (rendered directly below BodloNavbar from RootLayout) */}
       <BodloHero />
 
       {/* 2. Featured Listings */}
-      <section className="mx-auto w-full max-w-7xl px-4 py-16 sm:px-6 lg:px-8">
-        <div className="mb-8 flex items-end justify-between gap-4">
-          <div>
-            <h2 className="text-2xl font-bold tracking-tight">
-              Featured Listings
-            </h2>
-            <p className="mt-1 text-sm text-muted-foreground">
-              Hand-picked and popular pre-owned finds available right now.
-            </p>
-          </div>
-          <Link
-            href="/listings"
-            className="inline-flex items-center gap-1 text-sm font-medium hover:underline"
-          >
-            View all
-            <ArrowRight className="h-4 w-4" />
-          </Link>
-        </div>
-
-        {loadingListings ? (
-          <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
-            {Array.from({ length: 6 }).map((_, idx) => (
-              <ListingCardSkeleton key={idx} />
-            ))}
-          </div>
-        ) : featuredListings.length === 0 ? (
-          <div className="rounded-xl border border-dashed p-12 text-center text-sm text-muted-foreground">
-            No approved listings are live yet. Check back soon or apply to
-            publish the first item on Bodlo!
-          </div>
-        ) : (
-          <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
-            {featuredListings.map((item) => (
-              <ListingCard key={item._id} listing={item} />
-            ))}
-          </div>
-        )}
-      </section>
+      <BodloFeaturedListings />
 
       {/* 3. Popular Categories */}
       <section className="border-y bg-muted/20">
