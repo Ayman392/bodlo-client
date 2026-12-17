@@ -3,17 +3,14 @@
 import {
   ArrowRight,
   BellRing,
-  CheckCircle2,
   MessageCircle,
-  Search,
   ShieldCheck,
   Star,
-  Store,
   Tag,
 } from "lucide-react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useState } from "react";
+import { BodloHero } from "@/components/BodloHero";
 import {
   ListingCard,
   ListingCardSkeleton,
@@ -92,8 +89,6 @@ const TESTIMONIALS = [
 ];
 
 export default function HomePage() {
-  const router = useRouter();
-  const [heroSearch, setHeroSearch] = useState("");
   const [featuredListings, setFeaturedListings] = useState<ListingItem[]>([]);
   const [categories, setCategories] = useState<CategoryItem[]>([]);
   const [loadingListings, setLoadingListings] = useState(true);
@@ -139,67 +134,10 @@ export default function HomePage() {
     };
   }, []);
 
-  const handleHeroSearch = (e: FormEvent) => {
-    e.preventDefault();
-    const q = heroSearch.trim();
-    router.push(q ? `/listings?search=${encodeURIComponent(q)}` : "/listings");
-  };
-
   return (
     <div className="flex flex-col">
       {/* 1. Hero Section */}
-      <section className="border-b bg-muted/30">
-        <div className="mx-auto max-w-7xl px-4 py-16 sm:px-6 sm:py-24 lg:px-8">
-          <div className="mx-auto max-w-3xl text-center">
-            <span className="inline-flex items-center gap-1.5 rounded-full border bg-background px-3 py-1 text-xs font-medium text-muted-foreground">
-              <CheckCircle2 className="h-3.5 w-3.5 text-foreground" />
-              Verified Community Pre-Owned Marketplace
-            </span>
-            <h1 className="mt-4 text-4xl font-bold tracking-tight sm:text-5xl">
-              Buy &amp; Sell Pre-Owned Goods with Confidence on Bodlo
-            </h1>
-            <p className="mt-4 text-base text-muted-foreground sm:text-lg">
-              Discover quality second-hand electronics, furniture, books, and
-              more from approved community sellers — backed by Stripe Checkout,
-              live chat, and AI shopping help.
-            </p>
-
-            <form
-              onSubmit={handleHeroSearch}
-              className="mx-auto mt-8 flex max-w-xl flex-col gap-2 sm:flex-row"
-            >
-              <div className="relative flex-1">
-                <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-                <input
-                  type="search"
-                  value={heroSearch}
-                  onChange={(e) => setHeroSearch(e.target.value)}
-                  placeholder="Try 'iPhone', 'wooden desk', 'camera'..."
-                  className="h-11 w-full rounded-xl border bg-background pl-10 pr-4 text-sm focus:outline-none focus:ring-2 focus:ring-ring"
-                />
-              </div>
-              <Button type="submit" size="lg" className="h-11 rounded-xl px-6">
-                Search Bodlo
-              </Button>
-            </form>
-
-            <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
-              <Link href="/listings">
-                <Button variant="outline">
-                  Explore All Listings
-                  <ArrowRight className="ml-1.5 h-4 w-4" />
-                </Button>
-              </Link>
-              <Link href="/register">
-                <Button variant="ghost">
-                  <Store className="mr-1.5 h-4 w-4" />
-                  Become a Seller
-                </Button>
-              </Link>
-            </div>
-          </div>
-        </div>
-      </section>
+      <BodloHero />
 
       {/* 2. Featured Listings */}
       <section className="mx-auto w-full max-w-7xl px-4 py-16 sm:px-6 lg:px-8">
