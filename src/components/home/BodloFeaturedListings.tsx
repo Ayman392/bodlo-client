@@ -1,20 +1,134 @@
 "use client";
 
-import { ArrowRight } from "lucide-react";
-import Link from "next/link";
+import * as React from "react";
 import { useEffect, useState } from "react";
-import {
-  ListingCard,
-  ListingCardSkeleton,
-} from "@/components/listings/ListingCard";
+import Link from "next/link";
+import { ArrowRight, Heart, ShoppingBag } from "lucide-react";
+import { toast } from "sonner";
+import { useAuth } from "@/components/providers/AuthProvider";
 import { apiFetch } from "@/lib/api";
+import { cn } from "@/lib/utils";
 import type { ListingItem } from "@/types/marketplace";
 
-export function BodloFeaturedListings() {
-  const [featuredListings, setFeaturedListings] = useState<ListingItem[]>([]);
-  const [loadingListings, setLoadingListings] = useState(true);
+export type ProductItem = {
+  id?: string;
+  image: string;
+  imgAlt: string;
+  name: string;
+  price: number;
+  salePrice?: number;
+  badges: string[];
+  href?: string;
+  isLive?: boolean;
+};
+
+const defaultProducts: ProductItem[] = [
+  {
+    id: "1",
+    image:
+      "https://cdn.21st.dev/assets/mirror/28/28e27275a891ec6d60870046a3c2031a521b4ca4c02ea8bdaf2bb29b5c7c713d.png",
+    imgAlt: "Samsung Galaxy Watch 6",
+    name: "Samsung Galaxy Watch 6 Classic",
+    price: 129,
+    badges: ["Watch", "Samsung"],
+  },
+  {
+    id: "2",
+    image:
+      "https://cdn.21st.dev/assets/mirror/66/66e51b8f85dce0b3a0cd625656d8c399a33f3d6cae390c97fa555a2ee7aaf9a9.png",
+    imgAlt: "Samsung Galaxy Watch 7",
+    name: "Samsung Galaxy Watch 7",
+    price: 229,
+    salePrice: 139,
+    badges: ["Watch", "Samsung"],
+  },
+  {
+    id: "3",
+    image:
+      "https://cdn.21st.dev/assets/mirror/7c/7ce0a4b0267c8331f32d0ea11b3ecc2ae76ecf1baf2ca23ecc944f4680307e93.png",
+    imgAlt: "Samsung Galaxy Watch Ultra",
+    name: "Samsung Galaxy Watch Ultra",
+    price: 119,
+    badges: ["Watch", "Samsung"],
+  },
+  {
+    id: "4",
+    image:
+      "https://cdn.21st.dev/assets/mirror/a1/a158af6bf93a692adea8b6b3ab681682e9b4d56c1255c37bfeac22a5dba154d8.png",
+    imgAlt: "Samsung Galaxy Watch 7",
+    name: "Samsung Galaxy Watch 7",
+    price: 129,
+    badges: ["Watch", "Samsung"],
+  },
+  {
+    id: "5",
+    image:
+      "https://cdn.21st.dev/assets/mirror/25/25a4b2aad7c9ae093e666a41a1746b39cc3c971928b94439e9232a34d9b63f52.png",
+    imgAlt: "Spigen Rugged Armor Pro",
+    name: "Spigen Rugged Armor Pro",
+    price: 239,
+    badges: ["Watch", "Spigen"],
+  },
+  {
+    id: "6",
+    image:
+      "https://cdn.21st.dev/assets/mirror/00/003b738e44342aadd97c5cdbd931de8ace233356c69ca737966d26f689733155.png",
+    imgAlt: "Mosmoc Rugged No Gap",
+    name: "Mosmoc Rugged No Gap",
+    price: 149,
+    badges: ["Watch", "Samsung"],
+  },
+];
+
+function mapListingToProduct(item: ListingItem): ProductItem {
+  const categoryName =
+    typeof item.categoryId === "object" && item.categoryId
+      ? item.categoryId.name
+      : "";
+  const badges = [
+    categoryName,
+    item.condition
+      .split("-")
+      .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
+      .join("-"),
+  ].filter(Boolean);
+
+  return {
+    id: item._id,
+    image:
+      item.images?.[0] ||
+      defaultProducts[0].image,
+    imgAlt: item.title,
+    name: item.title,
+    price: item.price,
+    badges: badges.length > 0 ? badges : ["Pre-Owned"],
+    href: `/listings/${item._id}`,
+    isLive: true,
+  };
+}
+
+type BodloFeaturedListingsProps = {
+  products?: ProductItem[];
+};
+
+export function BodloFeaturedListings({
+  products,
+}: BodloFeaturedListingsProps) {
+  const { user, refreshUser } = useAuth();
+  const [items, setItems] = useState<ProductItem[]>(
+    products ?? defaultProducts
+  );
+  const [loading, setLoading] = useState(!products);
+  const [liked, setLiked] = useState<Record<string, boolean>>({});
+  const [togglingId, setTogglingId] = useState<string | null>(null);
 
   useEffect(() => {
+    if (products) {
+      setItems(products);
+      setLoading(false);
+      return;
+    }
+
     let cancelled = false;
 
     apiFetch<ListingItem[]>("/api/listings", {
@@ -23,64 +137,236 @@ export function BodloFeaturedListings() {
       .then(async (res) => {
         if (cancelled) return;
         if (res.data && res.data.length > 0) {
-          setFeaturedListings(res.data);
+          setItems(res.data.map(mapListingToProduct));
         } else {
           const fallback = await apiFetch<ListingItem[]>("/api/listings", {
             query: { sort: "newest", limit: 6 },
           });
-          if (!cancelled) setFeaturedListings(fallback.data ?? []);
+          if (!cancelled) {
+            setItems(
+              fallback.data && fallback.data.length > 0
+                ? fallback.data.map(mapListingToProduct)
+                : defaultProducts
+            );
+          }
         }
       })
       .catch(() => {
-        if (!cancelled) setFeaturedListings([]);
+        if (!cancelled) setItems(defaultProducts);
       })
       .finally(() => {
-        if (!cancelled) setLoadingListings(false);
+        if (!cancelled) setLoading(false);
       });
 
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [products]);
+
+  useEffect(() => {
+    if (!user?.wishlist) return;
+    const map: Record<string, boolean> = {};
+    for (const entry of user.wishlist) {
+      const id = typeof entry === "string" ? entry : entry._id;
+      if (id) map[id] = true;
+    }
+    setLiked((prev) => ({ ...prev, ...map }));
+  }, [user]);
+
+  const handleToggleWishlist = async (product: ProductItem, key: string) => {
+    if (product.isLive && product.id && user) {
+      try {
+        setTogglingId(key);
+        const res = await apiFetch<{ wishlisted: boolean }>(
+          `/api/users/wishlist/${product.id}`,
+          { method: "POST", auth: true }
+        );
+        setLiked((prev) => ({ ...prev, [key]: res.data.wishlisted }));
+        toast.success(
+          res.data.wishlisted
+            ? "Saved to wishlist! You'll get price-drop alerts."
+            : "Removed from wishlist."
+        );
+        void refreshUser();
+      } catch (error) {
+        toast.error(
+          error instanceof Error ? error.message : "Failed to update wishlist"
+        );
+      } finally {
+        setTogglingId(null);
+      }
+      return;
+    }
+
+    setLiked((prev) => ({
+      ...prev,
+      [key]: !prev[key],
+    }));
+  };
 
   return (
-    <section className="mx-auto w-full max-w-7xl px-4 py-16 sm:px-6 lg:px-8">
-      <div className="mb-8 flex items-end justify-between gap-4">
-        <div>
-          <h2 className="text-2xl font-bold tracking-tight">
-            Featured Listings
-          </h2>
-          <p className="mt-1 text-sm text-muted-foreground">
-            Hand-picked and popular pre-owned finds available right now.
-          </p>
-        </div>
-        <Link
-          href="/listings"
-          className="inline-flex items-center gap-1 text-sm font-medium hover:underline"
-        >
-          View all
-          <ArrowRight className="h-4 w-4" />
-        </Link>
-      </div>
+    <section className="w-full bg-zinc-50 py-14 font-sans transition-colors duration-300 dark:bg-zinc-900/40 sm:py-20 lg:py-24">
+      <div className="mx-auto max-w-7xl space-y-12 px-4 sm:space-y-14 sm:px-6 lg:px-8">
+        {/* Section Header */}
+        <div className="flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-end">
+          <div className="space-y-2">
+            <p className="text-xs font-semibold uppercase tracking-[0.14em] text-blue-600 dark:text-blue-400">
+              Featured Listings
+            </p>
+            <h2 className="text-2xl font-semibold tracking-tight text-zinc-900 dark:text-white sm:text-3xl lg:text-4xl">
+              Fresh finds from Bodlo
+            </h2>
+          </div>
 
-      {loadingListings ? (
-        <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
-          {Array.from({ length: 6 }).map((_, idx) => (
-            <ListingCardSkeleton key={idx} />
-          ))}
+          <Link
+            href="/listings"
+            className="inline-flex items-center gap-1.5 text-sm font-medium text-zinc-700 transition-colors hover:text-blue-600 dark:text-zinc-300 dark:hover:text-blue-400"
+          >
+            View all listings
+            <ArrowRight className="size-4" />
+          </Link>
         </div>
-      ) : featuredListings.length === 0 ? (
-        <div className="rounded-xl border border-dashed p-12 text-center text-sm text-muted-foreground">
-          No approved listings are live yet. Check back soon or apply to publish
-          the first item on Bodlo!
-        </div>
-      ) : (
-        <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
-          {featuredListings.map((item) => (
-            <ListingCard key={item._id} listing={item} />
-          ))}
-        </div>
-      )}
+
+        {/* Equal-Height Product Grid */}
+        {loading ? (
+          <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
+            {Array.from({ length: 6 }).map((_, idx) => (
+              <div
+                key={idx}
+                className="flex h-full flex-col rounded-2xl border border-zinc-200/80 bg-white p-5 dark:border-zinc-800 dark:bg-zinc-950"
+              >
+                <div className="mx-auto my-4 size-48 animate-pulse rounded-xl bg-zinc-100 dark:bg-zinc-900" />
+                <div className="space-y-3 pt-2">
+                  <div className="mx-auto h-5 w-3/4 animate-pulse rounded bg-zinc-100 dark:bg-zinc-900" />
+                  <div className="mx-auto flex justify-center gap-2">
+                    <div className="h-5 w-16 animate-pulse rounded-md bg-zinc-100 dark:bg-zinc-900" />
+                    <div className="h-5 w-16 animate-pulse rounded-md bg-zinc-100 dark:bg-zinc-900" />
+                  </div>
+                  <div className="h-px w-full bg-zinc-200 dark:bg-zinc-800" />
+                  <div className="flex items-center justify-between pt-1">
+                    <div className="h-7 w-24 animate-pulse rounded bg-zinc-100 dark:bg-zinc-900" />
+                    <div className="flex gap-1">
+                      <div className="size-9 animate-pulse rounded-lg bg-zinc-100 dark:bg-zinc-900" />
+                      <div className="size-9 animate-pulse rounded-lg bg-zinc-100 dark:bg-zinc-900" />
+                    </div>
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
+            {items.map((product, index) => {
+              const cardKey = product.id ?? String(index);
+              const isLiked = Boolean(liked[cardKey]);
+              const targetHref =
+                product.href ??
+                (product.isLive && product.id
+                  ? `/listings/${product.id}`
+                  : "/listings");
+
+              return (
+                <div
+                  key={cardKey}
+                  className="group relative flex h-full flex-col overflow-hidden rounded-2xl border border-zinc-200/80 bg-white p-5 transition-all duration-300 hover:-translate-y-0.5 hover:border-zinc-300 hover:shadow-lg dark:border-zinc-800 dark:bg-zinc-950 dark:hover:border-zinc-700"
+                >
+                  {/* Sale Badge */}
+                  {product.salePrice && (
+                    <span className="absolute left-5 top-5 z-10 inline-flex h-6 items-center rounded-md bg-rose-500/10 px-2.5 text-[11px] font-semibold uppercase tracking-wide text-rose-600 dark:bg-rose-500/15 dark:text-rose-400">
+                      Sale
+                    </span>
+                  )}
+
+                  {/* Product Image */}
+                  <Link
+                    href={targetHref}
+                    className="flex items-center justify-center py-4"
+                  >
+                    <img
+                      src={product.image}
+                      alt={product.imgAlt}
+                      className="mx-auto size-48 object-contain transition-transform duration-300 group-hover:scale-105"
+                    />
+                  </Link>
+
+                  {/* Product Details */}
+                  <div className="flex flex-1 flex-col justify-between space-y-5 pt-2">
+                    <div className="flex flex-col gap-2.5 text-center">
+                      <Link href={targetHref}>
+                        <h3 className="text-lg font-semibold text-zinc-900 transition-colors group-hover:text-blue-600 dark:text-white dark:group-hover:text-blue-400">
+                          {product.name}
+                        </h3>
+                      </Link>
+
+                      <div className="flex flex-wrap items-center justify-center gap-2">
+                        {product.badges.map((badge, idx) => (
+                          <span
+                            key={idx}
+                            className="inline-flex h-5 items-center rounded-md bg-emerald-600/10 px-2 text-xs font-medium text-emerald-700 dark:bg-emerald-400/10 dark:text-emerald-400"
+                          >
+                            {badge}
+                          </span>
+                        ))}
+                      </div>
+                    </div>
+
+                    {/* Divider */}
+                    <div className="h-px w-full bg-zinc-200 dark:bg-zinc-800" />
+
+                    {/* Price + Actions */}
+                    <div className="flex items-center justify-between">
+                      {!product.salePrice ? (
+                        <span className="text-2xl font-semibold tracking-tight text-zinc-900 dark:text-white">
+                          ${product.price.toFixed(2)}
+                        </span>
+                      ) : (
+                        <div className="flex items-baseline gap-2.5">
+                          <span className="text-2xl font-semibold tracking-tight text-zinc-900 dark:text-white">
+                            ${product.salePrice.toFixed(2)}
+                          </span>
+                          <span className="text-sm font-medium text-zinc-400 line-through">
+                            ${product.price.toFixed(2)}
+                          </span>
+                        </div>
+                      )}
+
+                      <div className="flex items-center gap-1">
+                        <button
+                          type="button"
+                          disabled={togglingId === cardKey}
+                          onClick={() =>
+                            void handleToggleWishlist(product, cardKey)
+                          }
+                          aria-label={
+                            isLiked
+                              ? "Remove from wishlist"
+                              : "Save to wishlist"
+                          }
+                          className="grid size-9 place-items-center rounded-lg text-zinc-500 transition-colors hover:bg-zinc-100 hover:text-zinc-900 dark:text-zinc-400 dark:hover:bg-zinc-900 dark:hover:text-white"
+                        >
+                          <Heart
+                            className={cn("size-4", {
+                              "fill-rose-500 stroke-rose-500": isLiked,
+                            })}
+                          />
+                        </button>
+
+                        <Link
+                          href={targetHref}
+                          aria-label="View listing"
+                          className="grid size-9 place-items-center rounded-lg text-zinc-500 transition-colors hover:bg-zinc-100 hover:text-blue-600 dark:text-zinc-400 dark:hover:bg-zinc-900 dark:hover:text-blue-400"
+                        >
+                          <ShoppingBag className="size-4" />
+                        </Link>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </div>
     </section>
   );
 }
