@@ -1,162 +1,302 @@
 "use client";
 
-import React, { useId, useMemo, useState } from "react";
+import React, { useEffect, useId, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { AnimatePresence, LayoutGroup, motion } from "framer-motion";
-import {
-  ArrowRight,
-  Bike,
-  BookOpen,
-  Headphones,
-  Laptop,
-  Shirt,
-  Smartphone,
-  Sofa,
-  Watch,
-} from "lucide-react";
+import { ArrowRight } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 export interface CategoryTile {
   id: string;
   title: string;
-  caption: string;
   category: string;
-  count: string;
-  href: string;
   aspectRatio: number;
-  gradient: string;
-  icon: React.ReactNode;
+  href: string;
+  src?: string;
+  alt?: string;
+  content?: React.ReactNode;
 }
 
-const DEFAULT_CATEGORIES: CategoryTile[] = [
+const GAP_PX = 12;
+
+function useLaneCount(
+  ref: React.RefObject<HTMLDivElement | null>,
+  max: number,
+  minWidth: number
+) {
+  const [lanes, setLanes] = useState(max);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const measure = () => {
+      const width = el.clientWidth;
+      const fit = Math.floor((width + GAP_PX) / (minWidth + GAP_PX));
+      setLanes(Math.max(1, Math.min(max, fit)));
+    };
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [ref, max, minWidth]);
+  return lanes;
+}
+
+function distribute(items: CategoryTile[], lanes: number) {
+  const out: CategoryTile[][] = Array.from({ length: lanes }, () => []);
+  const heights = new Array<number>(lanes).fill(0);
+  for (const item of items) {
+    let target = 0;
+    for (let i = 1; i < lanes; i++) {
+      if (heights[i] < heights[target]) target = i;
+    }
+    out[target].push(item);
+    heights[target] += 1 / (item.aspectRatio || 1);
+  }
+  return out;
+}
+
+/* Placeholder layered SVG artwork for each Bodlo category (swap with real `src` photos anytime) */
+function Artwork({
+  bg,
+  c1,
+  c2,
+  shape,
+}: {
+  bg: string;
+  c1: string;
+  c2: string;
+  shape: "mountains" | "dunes" | "city" | "arches" | "waves" | "forest";
+}) {
+  const id = useId();
+  if (shape === "mountains") {
+    return (
+      <svg viewBox="0 0 400 300" preserveAspectRatio="xMidYMid slice" className="block h-full w-full" aria-hidden="true">
+        <rect width="400" height="300" fill={bg} />
+        <circle cx="300" cy="80" r="26" fill="#fff6dc" opacity="0.9" />
+        <path d="M0 210 L80 120 L140 180 L220 90 L310 190 L360 150 L400 180 V300 H0Z" fill={c1} />
+        <path d="M0 250 L70 200 L150 240 L240 190 L330 245 L400 220 V300 H0Z" fill={c2} />
+      </svg>
+    );
+  }
+  if (shape === "dunes") {
+    return (
+      <svg viewBox="0 0 300 400" preserveAspectRatio="xMidYMid slice" className="block h-full w-full" aria-hidden="true">
+        <rect width="300" height="400" fill={bg} />
+        <circle cx="90" cy="120" r="34" fill="#fff1c9" opacity="0.85" />
+        <path d="M0 260 Q90 210 170 250 T300 240 V400 H0Z" fill={c1} />
+        <path d="M0 310 Q110 270 200 315 T300 300 V400 H0Z" fill={c2} />
+        <path d="M0 360 Q120 330 300 365 V400 H0Z" fill="#8e4a2c" />
+      </svg>
+    );
+  }
+  if (shape === "city") {
+    return (
+      <svg viewBox="0 0 300 420" preserveAspectRatio="xMidYMid slice" className="block h-full w-full" aria-hidden="true">
+        <defs>
+          <linearGradient id={id} x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stopColor="#1b1f4b" />
+            <stop offset="1" stopColor="#e2708a" />
+          </linearGradient>
+        </defs>
+        <rect width="300" height="420" fill={`url(#${id})`} />
+        {[
+          [10, 220, 50],
+          [62, 160, 44],
+          [110, 250, 40],
+          [154, 120, 56],
+          [214, 200, 38],
+          [256, 170, 44],
+        ].map(([x, y, w]) => (
+          <g key={x}>
+            <rect x={x} y={y} width={w} height={420 - y} fill="#141633" />
+            {Array.from({ length: 6 }, (_, row) => (
+              <rect
+                key={row}
+                x={x + 8}
+                y={y + 16 + row * 28}
+                width={w - 16}
+                height="6"
+                fill="#ffd27a"
+                opacity={(row + x) % 3 === 0 ? 0.15 : 0.7}
+              />
+            ))}
+          </g>
+        ))}
+      </svg>
+    );
+  }
+  if (shape === "arches") {
+    return (
+      <svg viewBox="0 0 400 400" preserveAspectRatio="xMidYMid slice" className="block h-full w-full" aria-hidden="true">
+        <rect width="400" height="400" fill={bg} />
+        {[40, 160, 280].map((x) => (
+          <path key={x} d={`M${x} 400 V200 A40 40 0 0 1 ${x + 80} 200 V400Z`} fill={c1} />
+        ))}
+        <rect y="360" width="400" height="40" fill={c2} opacity="0.6" />
+      </svg>
+    );
+  }
+  if (shape === "waves") {
+    return (
+      <svg viewBox="0 0 400 260" preserveAspectRatio="xMidYMid slice" className="block h-full w-full" aria-hidden="true">
+        <defs>
+          <linearGradient id={id} x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stopColor="#ffb17a" />
+            <stop offset="1" stopColor="#ff7a8a" />
+          </linearGradient>
+        </defs>
+        <rect width="400" height="260" fill={`url(#${id})`} />
+        <circle cx="200" cy="140" r="40" fill="#fff0c2" />
+        <rect y="140" width="400" height="120" fill="#2b4a7a" />
+        {[160, 185, 210, 235].map((y) => (
+          <path
+            key={y}
+            d={`M0 ${y} Q50 ${y - 6} 100 ${y} T200 ${y} T300 ${y} T400 ${y}`}
+            stroke="#9cc3ff"
+            strokeOpacity="0.35"
+            strokeWidth="2"
+            fill="none"
+          />
+        ))}
+      </svg>
+    );
+  }
+  return (
+    <svg viewBox="0 0 300 380" preserveAspectRatio="xMidYMid slice" className="block h-full w-full" aria-hidden="true">
+      <rect width="300" height="380" fill={bg} />
+      {[
+        [20, 0.55, "#5e8f6b"],
+        [90, 0.7, "#3f6f50"],
+        [170, 0.6, "#5e8f6b"],
+        [230, 0.8, "#2f5a40"],
+        [55, 0.95, "#24452f"],
+        [150, 1, "#1d3a27"],
+      ].map(([x, s, c]) => {
+        const scale = s as number;
+        const cx = x as number;
+        const top = 380 - 300 * scale;
+        return <path key={`${cx}-${scale}`} d={`M${cx} ${top} L${cx + 60 * scale} 380 L${cx - 60 * scale} 380Z`} fill={c as string} />;
+      })}
+    </svg>
+  );
+}
+
+const DEFAULT_ITEMS: CategoryTile[] = [
   {
     id: "smartphones",
     title: "Smartphones",
-    caption: "Verified iPhones, Samsung, and Pixel devices.",
     category: "Electronics",
-    count: "120+ listings",
-    href: "/listings?category=electronics&sub=smartphones",
     aspectRatio: 4 / 3,
-    gradient: "from-blue-600 via-blue-700 to-indigo-900",
-    icon: <Smartphone className="size-8 text-white/90" />,
+    href: "/listings?category=electronics&sub=smartphones",
+    content: <Artwork shape="mountains" bg="#9ab8e6" c1="#5470a8" c2="#2c3e6e" />,
   },
   {
     id: "laptops",
     title: "Laptops & PCs",
-    caption: "MacBooks, ultrabooks, and study workstations.",
     category: "Electronics",
-    count: "85+ listings",
+    aspectRatio: 5 / 7,
     href: "/listings?category=electronics&sub=laptops",
-    aspectRatio: 5 / 6,
-    gradient: "from-zinc-800 via-zinc-900 to-black",
-    icon: <Laptop className="size-8 text-white/90" />,
+    content: <Artwork shape="city" bg="#1b1f4b" c1="#141633" c2="#ffd27a" />,
   },
   {
-    id: "study-desks",
+    id: "furniture",
     title: "Desks & Chairs",
-    caption: "Ergonomic chairs, study tables, and home office gear.",
     category: "Furniture",
-    count: "64+ listings",
+    aspectRatio: 3 / 4,
     href: "/listings?category=furniture",
-    aspectRatio: 4 / 5,
-    gradient: "from-amber-600 via-orange-700 to-stone-900",
-    icon: <Sofa className="size-8 text-white/90" />,
+    content: <Artwork shape="dunes" bg="#f6d3a0" c1="#d98a4e" c2="#b8643a" />,
   },
   {
-    id: "textbooks",
+    id: "books",
     title: "Academic Books",
-    caption: "University textbooks, fiction, and exam prep guides.",
     category: "Books",
-    count: "140+ listings",
-    href: "/listings?category=books",
     aspectRatio: 1,
-    gradient: "from-emerald-600 via-teal-700 to-slate-900",
-    icon: <BookOpen className="size-8 text-white/90" />,
+    href: "/listings?category=books",
+    content: <Artwork shape="arches" bg="#efe2cf" c1="#c7a982" c2="#c7a982" />,
   },
   {
     id: "bikes",
     title: "Cycles & Gear",
-    caption: "Commuter bicycles, helmets, and accessories.",
     category: "Bikes",
-    count: "42+ listings",
-    href: "/listings?category=bikes",
     aspectRatio: 3 / 2,
-    gradient: "from-cyan-600 via-sky-700 to-slate-900",
-    icon: <Bike className="size-8 text-white/90" />,
-  },
-  {
-    id: "watches",
-    title: "Smartwatches",
-    caption: "Galaxy Watch, Apple Watch, and rugged bands.",
-    category: "Electronics",
-    count: "53+ listings",
-    href: "/listings?category=electronics&sub=watches",
-    aspectRatio: 4 / 3,
-    gradient: "from-violet-600 via-purple-700 to-indigo-950",
-    icon: <Watch className="size-8 text-white/90" />,
-  },
-  {
-    id: "audio",
-    title: "Headphones & Audio",
-    caption: "Noise-canceling headsets, earbuds, and speakers.",
-    category: "Electronics",
-    count: "71+ listings",
-    href: "/listings?category=electronics&sub=audio",
-    aspectRatio: 4 / 3,
-    gradient: "from-rose-600 via-pink-700 to-zinc-900",
-    icon: <Headphones className="size-8 text-white/90" />,
+    href: "/listings?category=bikes",
+    content: <Artwork shape="waves" bg="#ffb17a" c1="#2b4a7a" c2="#9cc3ff" />,
   },
   {
     id: "fashion",
     title: "Pre-loved Fashion",
-    caption: "Jackets, sneakers, backpacks, and everyday wear.",
     category: "Fashion",
-    count: "95+ listings",
-    href: "/listings?category=fashion",
     aspectRatio: 4 / 5,
-    gradient: "from-slate-600 via-zinc-700 to-neutral-900",
-    icon: <Shirt className="size-8 text-white/90" />,
+    href: "/listings?category=fashion",
+    content: <Artwork shape="forest" bg="#cfe3d2" c1="#3f6f50" c2="#1d3a27" />,
+  },
+  {
+    id: "watches",
+    title: "Smartwatches",
+    category: "Electronics",
+    aspectRatio: 4 / 5,
+    href: "/listings?category=electronics&sub=watches",
+    content: <Artwork shape="arches" bg="#f2cfd1" c1="#b46f78" c2="#b46f78" />,
+  },
+  {
+    id: "audio",
+    title: "Headphones & Audio",
+    category: "Electronics",
+    aspectRatio: 4 / 3,
+    href: "/listings?category=electronics&sub=audio",
+    content: <Artwork shape="mountains" bg="#f5c1a5" c1="#a0607a" c2="#5a3557" />,
   },
 ];
 
 interface PopularCategoriesProps {
   items?: CategoryTile[];
+  columns?: number;
+  minColumnWidth?: number;
+  allLabel?: string;
   className?: string;
 }
 
 export function PopularCategories({
-  items = DEFAULT_CATEGORIES,
+  items = DEFAULT_ITEMS,
+  columns = 3,
+  minColumnWidth = 200,
+  allLabel = "All",
   className,
 }: PopularCategoriesProps) {
   const uid = useId();
-  const [active, setActive] = useState("All");
+  const rootRef = useRef<HTMLDivElement>(null);
+  const lanes = useLaneCount(rootRef, columns, minColumnWidth);
 
   const categories = useMemo(() => {
     const seen: string[] = [];
     for (const item of items) {
-      if (!seen.includes(item.category)) seen.push(item.category);
+      if (item.category && !seen.includes(item.category)) {
+        seen.push(item.category);
+      }
     }
-    return ["All", ...seen];
+    return seen;
   }, [items]);
+
+  const [active, setActive] = useState(allLabel);
 
   const visible = useMemo(
     () =>
-      active === "All"
+      active === allLabel
         ? items
         : items.filter((item) => item.category === active),
-    [items, active]
+    [items, active, allLabel]
   );
 
   return (
     <section
       className={cn(
-        "w-full bg-zinc-50 py-14 font-sans transition-colors duration-300 dark:bg-zinc-900/40 sm:py-20 lg:py-24",
+        "w-full bg-zinc-50 py-14 font-sans transition-colors duration-300 dark:bg-zinc-950 sm:py-20 lg:py-24",
         className
       )}
     >
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-        {/* Header */}
-        <div className="mb-10 flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-end">
+        {/* Section Header */}
+        <div className="mb-8 flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-end">
           <div className="space-y-2">
             <p className="text-xs font-semibold uppercase tracking-[0.14em] text-blue-600 dark:text-blue-400">
               Popular Categories
@@ -170,15 +310,16 @@ export function PopularCategories({
             href="/listings"
             className="inline-flex items-center gap-1.5 text-sm font-medium text-zinc-700 transition-colors hover:text-blue-600 dark:text-zinc-300 dark:hover:text-blue-400"
           >
-            Browse all categories
+            Browse all listings
             <ArrowRight className="size-4" />
           </Link>
         </div>
 
         <LayoutGroup id={uid}>
-          {/* Filter Pills */}
-          <div className="mb-8 flex gap-1.5 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-            {categories.map((name) => {
+          {/* Filter Chips with Gliding Pill */}
+          <fieldset className="-mx-1 mb-5 flex min-w-0 gap-1 overflow-x-auto px-1 py-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+            <legend className="sr-only">Filter by category</legend>
+            {[allLabel, ...categories].map((name) => {
               const selected = name === active;
               return (
                 <button
@@ -187,7 +328,7 @@ export function PopularCategories({
                   aria-pressed={selected}
                   onClick={() => setActive(name)}
                   className={cn(
-                    "relative h-9 shrink-0 cursor-pointer rounded-full px-4 text-xs font-medium transition-colors outline-none focus-visible:ring-2 focus-visible:ring-blue-500",
+                    "relative h-8 shrink-0 cursor-pointer rounded-full px-3.5 text-xs font-medium outline-none transition-colors focus-visible:ring-2 focus-visible:ring-blue-500",
                     selected
                       ? "text-white dark:text-zinc-950"
                       : "text-zinc-600 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-white"
@@ -195,73 +336,76 @@ export function PopularCategories({
                 >
                   {selected && (
                     <motion.span
+                      aria-hidden
                       layoutId={`${uid}-chip`}
-                      transition={{ type: "spring", stiffness: 380, damping: 30 }}
-                      className="absolute inset-0 rounded-full bg-zinc-900 dark:bg-white"
+                      transition={{ type: "spring", stiffness: 420, damping: 32 }}
+                      className="absolute inset-0 rounded-full bg-zinc-900 dark:bg-zinc-100"
                     />
                   )}
                   <span className="relative z-10">{name}</span>
                 </button>
               );
             })}
-          </div>
+          </fieldset>
 
-          {/* Responsive Category Grid */}
-          <motion.div
-            layout
-            className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4"
-          >
-            <AnimatePresence mode="popLayout">
-              {visible.map((item) => (
-                <motion.div
-                  key={item.id}
-                  layout
-                  initial={{ opacity: 0, scale: 0.94 }}
-                  animate={{ opacity: 1, scale: 1 }}
-                  exit={{ opacity: 0, scale: 0.94 }}
-                  transition={{ duration: 0.22 }}
+          {/* True Masonry Grid — Text Revealed ONLY on Hover */}
+          <div ref={rootRef}>
+            <div className="flex items-start gap-3">
+              {distribute(visible, lanes).map((lane, laneIndex) => (
+                <ul
+                  key={laneIndex}
+                  className="m-0 flex min-w-0 flex-1 flex-col gap-3 p-0"
                 >
-                  <Link
-                    href={item.href}
-                    className="group relative flex h-56 flex-col justify-between overflow-hidden rounded-2xl p-5 text-white shadow-sm transition-transform duration-300 hover:-translate-y-0.5 hover:shadow-lg"
-                  >
-                    {/* Gradient Background */}
-                    <div
-                      className={cn(
-                        "absolute inset-0 bg-gradient-to-br transition-transform duration-500 group-hover:scale-105",
-                        item.gradient
-                      )}
-                    />
-                    {/* Subtle Scrim */}
-                    <div className="pointer-events-none absolute inset-0 bg-black/15 transition-opacity group-hover:bg-black/5" />
+                  <AnimatePresence initial={false} mode="popLayout">
+                    {lane.map((item) => (
+                      <motion.li
+                        key={item.id}
+                        layoutId={`${uid}-tile-${item.id}`}
+                        initial={{ opacity: 0, scale: 0.94 }}
+                        animate={{ opacity: 1, scale: 1 }}
+                        exit={{ opacity: 0, scale: 0.94 }}
+                        transition={{
+                          layout: { type: "spring", stiffness: 360, damping: 32 },
+                          duration: 0.2,
+                        }}
+                        className="list-none"
+                      >
+                        <Link
+                          href={item.href}
+                          className="group/tile relative block w-full overflow-hidden rounded-xl bg-zinc-200 text-left outline-none focus-visible:ring-2 focus-visible:ring-blue-500 dark:bg-zinc-900"
+                          style={{ aspectRatio: item.aspectRatio }}
+                        >
+                          {/* Media layer with subtle zoom on hover */}
+                          <span className="block h-full w-full transition-transform duration-500 ease-out group-hover/tile:scale-[1.06]">
+                            {item.src ? (
+                              <img
+                                src={item.src}
+                                alt={item.alt ?? item.title}
+                                draggable={false}
+                                className="block h-full w-full object-cover"
+                              />
+                            ) : (
+                              item.content
+                            )}
+                          </span>
 
-                    {/* Top: Icon & Count */}
-                    <div className="relative z-10 flex items-start justify-between">
-                      <div className="grid size-12 place-items-center rounded-xl bg-white/15 backdrop-blur-sm">
-                        {item.icon}
-                      </div>
-                      <span className="rounded-full bg-white/15 px-2.5 py-1 text-[11px] font-medium backdrop-blur-sm">
-                        {item.count}
-                      </span>
-                    </div>
-
-                    {/* Bottom: Title & Caption */}
-                    <div className="relative z-10 space-y-1">
-                      <div className="flex items-center justify-between gap-2">
-                        <h3 className="text-lg font-semibold tracking-tight">
-                          {item.title}
-                        </h3>
-                        <ArrowRight className="size-4 shrink-0 opacity-75 transition-transform duration-300 group-hover:translate-x-1 group-hover:opacity-100" />
-                      </div>
-                      <p className="line-clamp-1 text-xs text-white/80">
-                        {item.caption}
-                      </p>
-                    </div>
-                  </Link>
-                </motion.div>
+                          {/* Hover-only Caption Overlay */}
+                          <span className="pointer-events-none absolute inset-x-0 bottom-0 flex translate-y-1 flex-col gap-0.5 bg-gradient-to-t from-black/75 via-black/30 to-transparent px-3.5 pb-3 pt-10 text-white opacity-0 transition-all duration-300 ease-out group-hover/tile:translate-y-0 group-hover/tile:opacity-100 group-focus-visible/tile:translate-y-0 group-focus-visible/tile:opacity-100">
+                            <span className="truncate text-sm font-medium">
+                              {item.title}
+                            </span>
+                            <span className="truncate text-xs text-white/75">
+                              {item.category}
+                            </span>
+                          </span>
+                        </Link>
+                      </motion.li>
+                    ))}
+                  </AnimatePresence>
+                </ul>
               ))}
-            </AnimatePresence>
-          </motion.div>
+            </div>
+          </div>
         </LayoutGroup>
       </div>
     </section>
