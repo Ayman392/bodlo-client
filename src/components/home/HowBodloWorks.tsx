@@ -1,0 +1,278 @@
+"use client";
+
+import React, { useState, useEffect } from "react";
+import { motion, AnimatePresence } from "framer-motion";
+import {
+  Check,
+  MessageSquare,
+  Search,
+  ShieldCheck,
+  Star,
+} from "lucide-react";
+import { cn } from "@/lib/utils";
+
+interface StepItem {
+  step: string;
+  title: string;
+  content: string;
+  preview: React.ReactNode;
+}
+
+const defaultSteps: StepItem[] = [
+  {
+    step: "Step 1",
+    title: "Browse & Chat",
+    content:
+      "Search verified pre-owned listings by category, price, and location. Message approved sellers in real time before you buy.",
+    preview: (
+      <div className="flex h-full w-full flex-col justify-between bg-gradient-to-br from-blue-50 via-white to-zinc-50 p-6 dark:from-zinc-900 dark:via-zinc-950 dark:to-blue-950/20">
+        <div className="flex items-center gap-2 rounded-xl border border-zinc-200 bg-white px-3.5 py-2.5 text-sm text-zinc-500 shadow-sm dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-400">
+          <Search className="size-4 text-blue-600 dark:text-blue-400" />
+          <span>iPhone 13 • Dhaka • Like New</span>
+        </div>
+
+        <div className="space-y-3">
+          <div className="flex items-start gap-2.5">
+            <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-zinc-200 text-xs font-bold text-zinc-700 dark:bg-zinc-800 dark:text-zinc-300">
+              U
+            </span>
+            <div className="max-w-[82%] rounded-2xl rounded-tl-sm border border-zinc-200 bg-white px-3.5 py-2 text-xs text-zinc-800 shadow-sm dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-200">
+              Is the battery health still above 90%?
+            </div>
+          </div>
+          <div className="flex items-start justify-end gap-2.5">
+            <div className="max-w-[82%] rounded-2xl rounded-tr-sm bg-blue-600 px-3.5 py-2 text-xs font-medium text-white shadow-sm">
+              Yes! 93% battery health, box and cable included.
+            </div>
+            <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-blue-100 text-blue-700 dark:bg-blue-950 dark:text-blue-300">
+              <MessageSquare className="size-3.5" />
+            </span>
+          </div>
+        </div>
+
+        <div className="flex items-center justify-between text-xs text-zinc-500 dark:text-zinc-400">
+          <span className="inline-flex items-center gap-1.5 font-medium text-emerald-600 dark:text-emerald-400">
+            <span className="size-2 rounded-full bg-emerald-500" />
+            Verified Seller Online
+          </span>
+          <span>Live Chat</span>
+        </div>
+      </div>
+    ),
+  },
+  {
+    step: "Step 2",
+    title: "Pay Safely",
+    content:
+      "Complete your purchase through server-verified Stripe Checkout. Every order amount is checked directly against our database.",
+    preview: (
+      <div className="flex h-full w-full flex-col justify-center bg-gradient-to-br from-emerald-50 via-white to-zinc-50 p-6 dark:from-zinc-900 dark:via-zinc-950 dark:to-emerald-950/20">
+        <div className="mx-auto w-full max-w-sm rounded-2xl border border-zinc-200 bg-white p-5 shadow-md dark:border-zinc-800 dark:bg-zinc-900">
+          <div className="flex items-center justify-between border-b border-zinc-100 pb-3.5 dark:border-zinc-800">
+            <div className="flex items-center gap-2">
+              <ShieldCheck className="size-5 text-blue-600 dark:text-blue-400" />
+              <span className="text-sm font-semibold text-zinc-900 dark:text-white">
+                Bodlo Checkout
+              </span>
+            </div>
+            <span className="rounded-full bg-emerald-500/10 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-600 dark:text-emerald-400">
+              Stripe Verified
+            </span>
+          </div>
+
+          <div className="space-y-2.5 py-4 text-xs">
+            <div className="flex justify-between text-zinc-600 dark:text-zinc-400">
+              <span>Samsung Galaxy Watch 6</span>
+              <span className="font-medium text-zinc-900 dark:text-white">
+                $129.00
+              </span>
+            </div>
+            <div className="flex justify-between text-zinc-600 dark:text-zinc-400">
+              <span>Order protection</span>
+              <span className="font-medium text-emerald-600 dark:text-emerald-400">
+                Included
+              </span>
+            </div>
+            <div className="h-px bg-zinc-100 dark:bg-zinc-800" />
+            <div className="flex justify-between text-sm font-semibold text-zinc-900 dark:text-white">
+              <span>Total Paid</span>
+              <span>$129.00</span>
+            </div>
+          </div>
+
+          <div className="rounded-lg bg-blue-600 py-2 text-center text-xs font-semibold text-white">
+            Payment Confirmed • Receipt Ready
+          </div>
+        </div>
+      </div>
+    ),
+  },
+  {
+    step: "Step 3",
+    title: "Receive & Review",
+    content:
+      "Confirm delivery once your item arrives, download your PDF receipt, and leave a verified rating to help the Bodlo community.",
+    preview: (
+      <div className="flex h-full w-full flex-col justify-center bg-gradient-to-br from-amber-50 via-white to-zinc-50 p-6 dark:from-zinc-900 dark:via-zinc-950 dark:to-amber-950/15">
+        <div className="mx-auto w-full max-w-sm space-y-4 rounded-2xl border border-zinc-200 bg-white p-5 shadow-md dark:border-zinc-800 dark:bg-zinc-900">
+          <div className="flex items-center justify-between">
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/10 px-2.5 py-1 text-xs font-semibold text-emerald-600 dark:text-emerald-400">
+              <Check className="size-3.5" />
+              Order Delivered
+            </span>
+            <span className="text-[11px] text-zinc-500">Just now</span>
+          </div>
+
+          <div className="flex items-center gap-1 text-amber-400">
+            {[...Array(5)].map((_, i) => (
+              <Star key={i} className="size-4 fill-amber-400" />
+            ))}
+          </div>
+
+          <p className="text-xs leading-relaxed text-zinc-600 dark:text-zinc-300">
+            &ldquo;Item matched the description perfectly and the seller shipped
+            the same day. Smooth experience on Bodlo!&rdquo;
+          </p>
+
+          <div className="flex items-center gap-2.5 border-t border-zinc-100 pt-3 dark:border-zinc-800">
+            <span className="flex size-7 items-center justify-center rounded-full bg-zinc-200 text-xs font-bold text-zinc-800 dark:bg-zinc-800 dark:text-zinc-200">
+              R
+            </span>
+            <div>
+              <p className="text-xs font-semibold text-zinc-900 dark:text-white">
+                Rafiq Hasan
+              </p>
+              <p className="text-[11px] text-zinc-500">Verified Buyer</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    ),
+  },
+];
+
+interface HowBodloWorksProps {
+  steps?: StepItem[];
+  className?: string;
+  title?: string;
+  autoPlayInterval?: number;
+}
+
+export function HowBodloWorks({
+  steps = defaultSteps,
+  className,
+  title = "How Bodlo Works",
+  autoPlayInterval = 4000,
+}: HowBodloWorksProps) {
+  const [currentFeature, setCurrentFeature] = useState(0);
+  const [progress, setProgress] = useState(0);
+
+  useEffect(() => {
+    const timer = setInterval(() => {
+      if (progress < 100) {
+        setProgress((prev) => prev + 100 / (autoPlayInterval / 100));
+      } else {
+        setCurrentFeature((prev) => (prev + 1) % steps.length);
+        setProgress(0);
+      }
+    }, 100);
+
+    return () => clearInterval(timer);
+  }, [progress, steps.length, autoPlayInterval]);
+
+  const handleSelectStep = (index: number) => {
+    setCurrentFeature(index);
+    setProgress(0);
+  };
+
+  return (
+    <section
+      className={cn(
+        "w-full bg-white py-14 font-sans transition-colors duration-300 dark:bg-zinc-950 sm:py-20 lg:py-24",
+        className
+      )}
+    >
+      <div className="mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8">
+        <div className="mb-12 text-center">
+          <p className="text-xs font-semibold uppercase tracking-[0.14em] text-blue-600 dark:text-blue-400">
+            Simple & Secure
+          </p>
+          <h2 className="mt-2 text-3xl font-bold tracking-tight text-zinc-900 dark:text-white md:text-4xl lg:text-5xl">
+            {title}
+          </h2>
+        </div>
+
+        <div className="flex flex-col gap-8 md:grid md:grid-cols-2 md:items-center md:gap-12">
+          {/* Left: Stepper */}
+          <div className="order-2 space-y-6 md:order-1">
+            {steps.map((feature, index) => {
+              const isActive = index === currentFeature;
+              const isCompleted = index <= currentFeature;
+
+              return (
+                <motion.button
+                  key={feature.step}
+                  type="button"
+                  onClick={() => handleSelectStep(index)}
+                  className="flex w-full cursor-pointer items-start gap-5 rounded-xl p-3 text-left transition-colors hover:bg-zinc-50 dark:hover:bg-zinc-900/60"
+                  initial={{ opacity: 0.45 }}
+                  animate={{ opacity: isActive ? 1 : 0.45 }}
+                  transition={{ duration: 0.35 }}
+                >
+                  <div
+                    className={cn(
+                      "mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-full border-2 text-sm font-bold transition-transform md:size-10",
+                      isActive
+                        ? "scale-105 border-blue-600 bg-blue-600 text-white"
+                        : isCompleted
+                        ? "border-blue-600/40 bg-blue-600/10 text-blue-600 dark:text-blue-400"
+                        : "border-zinc-300 bg-zinc-100 text-zinc-500 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-400"
+                    )}
+                  >
+                    {isCompleted ? (
+                      <Check className="size-4 md:size-5" />
+                    ) : (
+                      <span>{index + 1}</span>
+                    )}
+                  </div>
+
+                  <div className="flex-1">
+                    <h3 className="text-lg font-semibold text-zinc-900 dark:text-white md:text-xl">
+                      {feature.title}
+                    </h3>
+                    <p className="mt-1 text-sm leading-relaxed text-zinc-600 dark:text-zinc-400">
+                      {feature.content}
+                    </p>
+                  </div>
+                </motion.button>
+              );
+            })}
+          </div>
+
+          {/* Right: Animated Preview Panel */}
+          <div className="relative order-1 h-[320px] overflow-hidden rounded-2xl border border-zinc-200 shadow-sm dark:border-zinc-800 md:order-2 md:h-[380px]">
+            <AnimatePresence mode="wait">
+              {steps.map(
+                (feature, index) =>
+                  index === currentFeature && (
+                    <motion.div
+                      key={feature.step}
+                      className="absolute inset-0"
+                      initial={{ y: 40, opacity: 0 }}
+                      animate={{ y: 0, opacity: 1 }}
+                      exit={{ y: -40, opacity: 0 }}
+                      transition={{ duration: 0.4, ease: "easeInOut" }}
+                    >
+                      {feature.preview}
+                    </motion.div>
+                  )
+              )}
+            </AnimatePresence>
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+export default HowBodloWorks;

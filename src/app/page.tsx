@@ -12,30 +12,10 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { BodloFeaturedListings } from "@/components/home/BodloFeaturedListings";
 import { BodloHero } from "@/components/home/BodloHero";
+import { HowBodloWorks } from "@/components/home/HowBodloWorks";
 import { Button } from "@/components/ui/button";
 import { apiFetch } from "@/lib/api";
 import type { CategoryItem } from "@/types/marketplace";
-
-const HOW_IT_WORKS = [
-  {
-    step: "01",
-    title: "Browse & Chat Live",
-    description:
-      "Search verified pre-owned listings by category, condition, location, and budget, or chat directly with sellers.",
-  },
-  {
-    step: "02",
-    title: "Pay Securely via Stripe",
-    description:
-      "Checkout with server-verified Stripe payments. Items are reserved and marked sold immediately on confirmation.",
-  },
-  {
-    step: "03",
-    title: "Confirm Delivery & Review",
-    description:
-      "Track shipment updates, download official Bodlo PDF receipts, confirm delivery, and rate verified sellers.",
-  },
-];
 
 const WHY_BODLO = [
   {
@@ -116,7 +96,10 @@ export default function HomePage() {
       {/* 2. Featured Listings */}
       <BodloFeaturedListings />
 
-      {/* 3. Popular Categories */}
+      {/* 3. How Bodlo Works */}
+      <HowBodloWorks />
+
+      {/* 4. Popular Categories */}
       <section className="border-y bg-muted/20">
         <div className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8">
           <div className="mb-8 flex items-end justify-between gap-4">
@@ -183,30 +166,6 @@ export default function HomePage() {
               ))}
             </div>
           )}
-        </div>
-      </section>
-
-      {/* 4. How Bodlo Works */}
-      <section className="mx-auto w-full max-w-7xl px-4 py-16 sm:px-6 lg:px-8">
-        <div className="mb-10 text-center">
-          <h2 className="text-2xl font-bold tracking-tight">How Bodlo Works</h2>
-          <p className="mt-1 text-sm text-muted-foreground">
-            Three simple steps from discovery to delivery.
-          </p>
-        </div>
-
-        <div className="grid grid-cols-1 gap-6 md:grid-cols-3">
-          {HOW_IT_WORKS.map((item) => (
-            <div key={item.step} className="rounded-xl border bg-card p-6">
-              <span className="text-xs font-bold tracking-widest text-muted-foreground">
-                STEP {item.step}
-              </span>
-              <h3 className="mt-2 text-lg font-semibold">{item.title}</h3>
-              <p className="mt-2 text-sm text-muted-foreground">
-                {item.description}
-              </p>
-            </div>
-          ))}
         </div>
       </section>
 
