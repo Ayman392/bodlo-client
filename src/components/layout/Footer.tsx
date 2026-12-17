@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 
@@ -71,6 +71,11 @@ function GitHubIcon({ className = "h-4 w-4" }: { className?: string }) {
 
 export function Footer() {
   const [email, setEmail] = useState("");
+  const [year, setYear] = useState(2026);
+
+  useEffect(() => {
+    setYear(new Date().getFullYear());
+  }, []);
 
   const handleSubscribe = (e: FormEvent) => {
     e.preventDefault();
@@ -215,7 +220,7 @@ export function Footer() {
         </div>
 
         <div className="mt-10 flex flex-col items-center justify-between gap-2 border-t pt-6 text-xs text-muted-foreground sm:flex-row">
-          <p>&copy; {new Date().getFullYear()} Bodlo Marketplace. All rights reserved.</p>
+          <p>&copy; {year} Bodlo Marketplace. All rights reserved.</p>
           <p>Built for safe, sustainable community buying &amp; selling.</p>
         </div>
       </div>

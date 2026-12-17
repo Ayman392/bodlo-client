@@ -13,7 +13,7 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
-import { useEffect, useState, type FormEvent } from "react";
+import { Suspense, useEffect, useState, type FormEvent } from "react";
 import { toast } from "sonner";
 import { ListingChatWidget } from "@/components/chat/ListingChatWidget";
 import { useAuth } from "@/components/providers/AuthProvider";
@@ -21,7 +21,7 @@ import { Button } from "@/components/ui/button";
 import { apiFetch } from "@/lib/api";
 import type { ListingItem, OrderItem, ReviewItem } from "@/types/marketplace";
 
-export default function ListingDetailsPage() {
+function ListingDetailsContent() {
   const params = useParams<{ id: string }>();
   const router = useRouter();
   const { user, refreshUser } = useAuth();
@@ -460,5 +460,19 @@ export default function ListingDetailsPage() {
         </div>
       </div>
     </div>
+  );
+}
+
+export default function ListingDetailsPage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="flex min-h-[60vh] items-center justify-center">
+          <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
+        </div>
+      }
+    >
+      <ListingDetailsContent />
+    </Suspense>
   );
 }

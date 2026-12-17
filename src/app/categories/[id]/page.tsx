@@ -1,9 +1,9 @@
 "use client";
 
-import { ArrowLeft, ChevronLeft, ChevronRight } from "lucide-react";
+import { ArrowLeft, ChevronLeft, ChevronRight, Loader2 } from "lucide-react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { useEffect, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
 import {
   ListingCard,
   ListingCardSkeleton,
@@ -12,7 +12,7 @@ import { Button } from "@/components/ui/button";
 import { apiFetch } from "@/lib/api";
 import type { CategoryItem, ListingItem } from "@/types/marketplace";
 
-export default function CategoryDetailPage() {
+function CategoryDetailContent() {
   const params = useParams<{ id: string }>();
   const categoryId = params?.id;
 
@@ -127,5 +127,19 @@ export default function CategoryDetailPage() {
         </>
       )}
     </div>
+  );
+}
+
+export default function CategoryDetailPage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="flex min-h-[60vh] items-center justify-center">
+          <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
+        </div>
+      }
+    >
+      <CategoryDetailContent />
+    </Suspense>
   );
 }
