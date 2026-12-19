@@ -1,45 +1,13 @@
 "use client";
 
-import {
-  BellRing,
-  MessageCircle,
-  ShieldCheck,
-  Star,
-  Tag,
-} from "lucide-react";
+import { Star } from "lucide-react";
 import Link from "next/link";
 import { BodloFeaturedListings } from "@/components/home/BodloFeaturedListings";
 import { BodloHero } from "@/components/home/BodloHero";
 import { HowBodloWorks } from "@/components/home/HowBodloWorks";
 import { PopularCategories } from "@/components/home/PopularCategories";
+import { WhyChooseBodlo } from "@/components/home/WhyChooseBodlo";
 import { Button } from "@/components/ui/button";
-
-const WHY_BODLO = [
-  {
-    icon: ShieldCheck,
-    title: "Approved Sellers & Moderation",
-    description:
-      "Every seller is reviewed by Bodlo admins before publishing listings, keeping the marketplace clean and trustworthy.",
-  },
-  {
-    icon: Tag,
-    title: "Server-Verified Pricing",
-    description:
-      "Order totals and Stripe Checkout sessions are verified strictly on the server so prices can never be tampered with.",
-  },
-  {
-    icon: BellRing,
-    title: "Automatic Price-Drop Alerts",
-    description:
-      "Save items to your wishlist and receive instant in-app and email alerts whenever a seller lowers the price.",
-  },
-  {
-    icon: MessageCircle,
-    title: "Real-Time Buyer–Seller Chat",
-    description:
-      "Ask questions and coordinate handoff details instantly with Pusher-powered real-time messaging.",
-  },
-];
 
 const TESTIMONIALS = [
   {
@@ -78,38 +46,7 @@ export default function HomePage() {
       <PopularCategories />
 
       {/* 5. Why Choose Bodlo */}
-      <section className="border-y bg-muted/20">
-        <div className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8">
-          <div className="mb-10 text-center">
-            <h2 className="text-2xl font-bold tracking-tight">
-              Why Choose Bodlo
-            </h2>
-            <p className="mt-1 text-sm text-muted-foreground">
-              Built for safety, transparency, and real community value.
-            </p>
-          </div>
-
-          <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
-            {WHY_BODLO.map((feature) => {
-              const Icon = feature.icon;
-              return (
-                <div
-                  key={feature.title}
-                  className="rounded-xl border bg-card p-5"
-                >
-                  <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-muted">
-                    <Icon className="h-5 w-5" />
-                  </div>
-                  <h3 className="mt-4 font-semibold">{feature.title}</h3>
-                  <p className="mt-1.5 text-sm text-muted-foreground">
-                    {feature.description}
-                  </p>
-                </div>
-              );
-            })}
-          </div>
-        </div>
-      </section>
+      <WhyChooseBodlo />
 
       {/* 6. Testimonials */}
       <section className="mx-auto w-full max-w-7xl px-4 py-16 sm:px-6 lg:px-8">
