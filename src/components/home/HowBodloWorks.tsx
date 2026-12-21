@@ -25,9 +25,9 @@ const defaultSteps: StepItem[] = [
     content:
       "Search verified pre-owned listings by category, price, and location. Message approved sellers in real time before you buy.",
     preview: (
-      <div className="flex h-full w-full flex-col justify-between bg-gradient-to-br from-blue-50 via-white to-zinc-50 p-6 dark:from-zinc-900 dark:via-zinc-950 dark:to-blue-950/20">
+      <div className="flex h-full w-full flex-col justify-between bg-gradient-to-br from-[#e8f3ee] via-white to-zinc-50 p-6 dark:from-zinc-900 dark:via-zinc-950 dark:to-[#1b7a53]/20">
         <div className="flex items-center gap-2 rounded-xl border border-zinc-200 bg-white px-3.5 py-2.5 text-sm text-zinc-500 shadow-sm dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-400">
-          <Search className="size-4 text-blue-600 dark:text-blue-400" />
+          <Search className="size-4 text-[#1b7a53] dark:text-emerald-400" />
           <span>iPhone 13 • Dhaka • Like New</span>
         </div>
 
@@ -41,10 +41,10 @@ const defaultSteps: StepItem[] = [
             </div>
           </div>
           <div className="flex items-start justify-end gap-2.5">
-            <div className="max-w-[82%] rounded-2xl rounded-tr-sm bg-blue-600 px-3.5 py-2 text-xs font-medium text-white shadow-sm">
+            <div className="max-w-[82%] rounded-2xl rounded-tr-sm bg-[#1b7a53] px-3.5 py-2 text-xs font-medium text-white shadow-sm">
               Yes! 93% battery health, box and cable included.
             </div>
-            <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-blue-100 text-blue-700 dark:bg-blue-950 dark:text-blue-300">
+            <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-[#e8f3ee] text-[#1b7a53] dark:bg-[#1b7a53]/20 dark:text-emerald-300">
               <MessageSquare className="size-3.5" />
             </span>
           </div>
@@ -70,7 +70,7 @@ const defaultSteps: StepItem[] = [
         <div className="mx-auto w-full max-w-sm rounded-2xl border border-zinc-200 bg-white p-5 shadow-md dark:border-zinc-800 dark:bg-zinc-900">
           <div className="flex items-center justify-between border-b border-zinc-100 pb-3.5 dark:border-zinc-800">
             <div className="flex items-center gap-2">
-              <ShieldCheck className="size-5 text-blue-600 dark:text-blue-400" />
+              <ShieldCheck className="size-5 text-[#1b7a53] dark:text-emerald-400" />
               <span className="text-sm font-semibold text-zinc-900 dark:text-white">
                 Bodlo Checkout
               </span>
@@ -100,7 +100,7 @@ const defaultSteps: StepItem[] = [
             </div>
           </div>
 
-          <div className="rounded-lg bg-blue-600 py-2 text-center text-xs font-semibold text-white">
+          <div className="rounded-lg bg-[#1b7a53] py-2 text-center text-xs font-semibold text-white">
             Payment Confirmed • Receipt Ready
           </div>
         </div>
@@ -194,7 +194,7 @@ export function HowBodloWorks({
     >
       <div className="mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8">
         <div className="mb-12 text-center">
-          <p className="text-xs font-semibold uppercase tracking-[0.14em] text-blue-600 dark:text-blue-400">
+          <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[#1b7a53] dark:text-emerald-400">
             Simple & Secure
           </p>
           <h2 className="mt-2 text-3xl font-bold tracking-tight text-zinc-900 dark:text-white md:text-4xl lg:text-5xl">
@@ -223,9 +223,9 @@ export function HowBodloWorks({
                     className={cn(
                       "mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-full border-2 text-sm font-bold transition-transform md:size-10",
                       isActive
-                        ? "scale-105 border-blue-600 bg-blue-600 text-white"
+                        ? "scale-105 border-[#1b7a53] bg-[#1b7a53] text-white"
                         : isCompleted
-                        ? "border-blue-600/40 bg-blue-600/10 text-blue-600 dark:text-blue-400"
+                        ? "border-[#1b7a53]/40 bg-[#1b7a53]/10 text-[#1b7a53] dark:text-emerald-400"
                         : "border-zinc-300 bg-zinc-100 text-zinc-500 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-400"
                     )}
                   >

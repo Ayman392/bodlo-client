@@ -57,11 +57,11 @@ export function SellerCTA({
     >
       <div className="mx-auto max-w-5xl px-4 sm:px-6 lg:px-8">
         {/* Outer wrapper with rotating gradient beam */}
-        <div className="relative isolate overflow-hidden rounded-[2rem] bg-zinc-200 p-[1.5px] shadow-[0_24px_80px_-24px_rgba(37,99,235,0.28)] dark:bg-zinc-800 dark:shadow-[0_24px_80px_-24px_rgba(37,99,235,0.45)]">
+        <div className="relative isolate overflow-hidden rounded-[2rem] bg-zinc-200 p-[1.5px] shadow-[0_24px_80px_-24px_rgba(27,122,83,0.28)] dark:bg-zinc-800 dark:shadow-[0_24px_80px_-24px_rgba(27,122,83,0.45)]">
           {/* Animated rotating conic beam */}
           <motion.div
             aria-hidden
-            className="pointer-events-none absolute left-1/2 top-1/2 aspect-square w-[max(200%,52rem)] bg-[conic-gradient(from_0deg,transparent_0deg,transparent_220deg,#2563eb_275deg,#06b6d4_315deg,#8b5cf6_340deg,transparent_360deg)]"
+            className="pointer-events-none absolute left-1/2 top-1/2 aspect-square w-[max(200%,52rem)] bg-[conic-gradient(from_0deg,transparent_0deg,transparent_220deg,#1b7a53_275deg,#10b981_315deg,#059669_340deg,transparent_360deg)]"
             style={{ x: "-50%", y: "-50%" }}
             initial={{ rotate: 0 }}
             animate={reduce ? { rotate: 0 } : { rotate: 360 }}
@@ -74,10 +74,10 @@ export function SellerCTA({
 
           {/* Inner Card Surface */}
           <div className="relative overflow-hidden rounded-[calc(2rem-1.5px)] bg-white px-6 py-14 text-center dark:bg-zinc-950 sm:px-12 sm:py-20">
-            {/* Soft top blue spotlight glow */}
+            {/* Soft top green spotlight glow */}
             <div
               aria-hidden
-              className="pointer-events-none absolute inset-x-0 top-0 h-3/4 bg-[radial-gradient(60%_70%_at_50%_0%,rgba(37,99,235,0.14),transparent_70%)] dark:bg-[radial-gradient(60%_70%_at_50%_0%,rgba(59,130,246,0.22),transparent_70%)]"
+              className="pointer-events-none absolute inset-x-0 top-0 h-3/4 bg-[radial-gradient(60%_70%_at_50%_0%,rgba(27,122,83,0.14),transparent_70%)] dark:bg-[radial-gradient(60%_70%_at_50%_0%,rgba(16,185,129,0.22),transparent_70%)]"
             />
 
             {/* Subtle radial dot pattern */}
@@ -100,7 +100,7 @@ export function SellerCTA({
               {/* Eyebrow badge */}
               <motion.div
                 {...enter(0)}
-                className="inline-flex items-center gap-1.5 rounded-full border border-blue-200 bg-blue-50 px-3.5 py-1 text-xs font-semibold uppercase tracking-[0.14em] text-blue-700 dark:border-blue-500/30 dark:bg-blue-500/10 dark:text-blue-400"
+                className="inline-flex items-center gap-1.5 rounded-full border border-[#1b7a53]/25 bg-[#e8f3ee] px-3.5 py-1 text-xs font-semibold uppercase tracking-[0.14em] text-[#1b7a53] dark:border-[#1b7a53]/40 dark:bg-[#1b7a53]/15 dark:text-emerald-400"
               >
                 <Sparkles className="size-3.5" />
                 {eyebrow}
@@ -149,7 +149,7 @@ export function SellerCTA({
               >
                 <Link
                   href={primaryHref}
-                  className="group inline-flex h-11 items-center gap-2 rounded-full bg-zinc-900 px-6 text-sm font-semibold text-white shadow-md transition-all duration-200 hover:-translate-y-0.5 hover:bg-blue-600 hover:shadow-lg dark:bg-white dark:text-zinc-950 dark:hover:bg-blue-500 dark:hover:text-white"
+                  className="group inline-flex h-11 items-center gap-2 rounded-full bg-[#1b7a53] px-6 text-sm font-semibold text-white shadow-md transition-all duration-200 hover:-translate-y-0.5 hover:bg-[#145e40] hover:shadow-lg dark:bg-[#1b7a53] dark:text-white dark:hover:bg-[#145e40] dark:hover:text-white"
                 >
                   {primaryLabel}
                   <ArrowRight className="size-4 transition-transform duration-200 group-hover:translate-x-0.5" />
@@ -192,7 +192,7 @@ export function SellerCTA({
                       }}
                       className="inline-flex items-center gap-2"
                     >
-                      <span className="grid size-4 place-items-center rounded-full bg-blue-600/15 text-blue-600 dark:bg-blue-400/20 dark:text-blue-400">
+                      <span className="grid size-4 place-items-center rounded-full bg-[#1b7a53]/15 text-[#1b7a53] dark:bg-[#1b7a53]/25 dark:text-emerald-400">
                         <Check className="size-2.5" strokeWidth={3} />
                       </span>
                       {item}

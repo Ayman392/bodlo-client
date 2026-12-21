@@ -89,7 +89,7 @@ const DEFAULT_DATA: Reach[] = [
 
 const CSS = `
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Source+Serif+4:ital,opsz,wght@0,8..60,400..600;1,8..60,400..600&display=swap');
-.rch{--base:#f5f9f4;--c1:#b5d98c;--c2:#8cc5a6;--c3:#c6e4f1;--c4:#eef5e2;--ac:46,125,91;--route2:#256b4c;--tint:#e6f1eb;--rline:#cfe4d8;--route:rgb(var(--ac));--panel:#fff;--ink:#37352f;--ink2:#504e49;--muted:#6b6a65}
+.rch{--base:#f5f9f4;--c1:#b5d98c;--c2:#8cc5a6;--c3:#c6e4f1;--c4:#eef5e2;--ac:27,122,83;--route2:#145e40;--tint:#e8f3ee;--rline:#cfe4d8;--route:rgb(var(--ac));--panel:#fff;--ink:#37352f;--ink2:#504e49;--muted:#6b6a65}
 .rch,.rch *{box-sizing:border-box}
 .rch{position:relative;width:100%;height:100vh;min-height:840px;overflow:hidden;background:var(--base);color:var(--ink);font-family:var(--font-inter),Inter,ui-sans-serif,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
 .rch a{color:inherit;text-decoration:none}
@@ -199,7 +199,7 @@ export function BodloHero({
     ro.observe(root);
 
     const AC =
-      getComputedStyle(root).getPropertyValue("--ac").trim() || "46,125,91",
+      getComputedStyle(root).getPropertyValue("--ac").trim() || "27,122,83",
       COL = `rgb(${AC})`,
       al = (o: number) => `rgba(${AC},${o})`;
     const BY = 398,

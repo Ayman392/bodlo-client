@@ -252,8 +252,8 @@ function GaugeArt({ value, liveLabel }: { value: number; liveLabel: string }) {
   const span = 180 / GAUGE.segments;
   const fade = "linear-gradient(to bottom, #000 62%, transparent 98%)";
   const shades = [
-    mix(55, "#172554"),
-    mix(78, "#172554"),
+    mix(55, "#0a2e1f"),
+    mix(78, "#0a2e1f"),
     "var(--bf-accent)",
     mix(80, "#fff"),
     mix(60, "#fff"),
@@ -722,7 +722,7 @@ export function WhyChooseBodlo({
     </>
   ),
   features,
-  accent = "#2563eb",
+  accent = "#1b7a53",
   logo,
   liveLabel = "Admin review",
   actionLabel = "Pay via Stripe",

@@ -27,7 +27,7 @@ const DEFAULT_TESTIMONIALS: BodloTestimonial[] = [
     location: "Dhaka",
     rating: 5,
     item: "Samsung Galaxy Watch 6",
-    avatarBg: "bg-blue-600",
+    avatarBg: "bg-[#1b7a53]",
   },
   {
     id: "2",
@@ -222,7 +222,7 @@ function TestimonialCard({
             <cite className="truncate text-sm font-semibold not-italic text-zinc-900 dark:text-white">
               {name}
             </cite>
-            <BadgeCheck className="size-4 shrink-0 text-blue-600 dark:text-blue-400" />
+            <BadgeCheck className="size-4 shrink-0 text-[#1b7a53] dark:text-emerald-400" />
           </div>
           <span className="block truncate text-xs text-zinc-500 dark:text-zinc-400">
             {role} • {location}
@@ -258,7 +258,7 @@ export function Testimonials({
       <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
         {/* Header */}
         <div className="mx-auto flex max-w-md flex-col items-center justify-center gap-3 text-center">
-          <span className="rounded-full border border-zinc-200 bg-white px-3.5 py-1 text-xs font-semibold uppercase tracking-[0.12em] text-blue-600 dark:border-zinc-800 dark:bg-zinc-900 dark:text-blue-400">
+          <span className="rounded-full border border-zinc-200 bg-white px-3.5 py-1 text-xs font-semibold uppercase tracking-[0.12em] text-[#1b7a53] dark:border-zinc-800 dark:bg-zinc-900 dark:text-emerald-400">
             Testimonials
           </span>
 

@@ -298,7 +298,7 @@ export function PopularCategories({
         {/* Section Header */}
         <div className="mb-8 flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-end">
           <div className="space-y-2">
-            <p className="text-xs font-semibold uppercase tracking-[0.14em] text-blue-600 dark:text-blue-400">
+            <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[#1b7a53] dark:text-emerald-400">
               Popular Categories
             </p>
             <h2 className="text-2xl font-semibold tracking-tight text-zinc-900 dark:text-white sm:text-3xl lg:text-4xl">
@@ -308,7 +308,7 @@ export function PopularCategories({
 
           <Link
             href="/listings"
-            className="inline-flex items-center gap-1.5 text-sm font-medium text-zinc-700 transition-colors hover:text-blue-600 dark:text-zinc-300 dark:hover:text-blue-400"
+            className="inline-flex items-center gap-1.5 text-sm font-medium text-zinc-700 transition-colors hover:text-[#1b7a53] dark:text-zinc-300 dark:hover:text-emerald-400"
           >
             Browse all listings
             <ArrowRight className="size-4" />
@@ -328,7 +328,7 @@ export function PopularCategories({
                   aria-pressed={selected}
                   onClick={() => setActive(name)}
                   className={cn(
-                    "relative h-8 shrink-0 cursor-pointer rounded-full px-3.5 text-xs font-medium outline-none transition-colors focus-visible:ring-2 focus-visible:ring-blue-500",
+                    "relative h-8 shrink-0 cursor-pointer rounded-full px-3.5 text-xs font-medium outline-none transition-colors focus-visible:ring-2 focus-visible:ring-[#1b7a53]",
                     selected
                       ? "text-white dark:text-zinc-950"
                       : "text-zinc-600 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-white"
@@ -372,7 +372,7 @@ export function PopularCategories({
                       >
                         <Link
                           href={item.href}
-                          className="group/tile relative block w-full overflow-hidden rounded-xl bg-zinc-200 text-left outline-none focus-visible:ring-2 focus-visible:ring-blue-500 dark:bg-zinc-900"
+                          className="group/tile relative block w-full overflow-hidden rounded-xl bg-zinc-200 text-left outline-none focus-visible:ring-2 focus-visible:ring-[#1b7a53] dark:bg-zinc-900"
                           style={{ aspectRatio: item.aspectRatio }}
                         >
                           {/* Media layer with subtle zoom on hover */}

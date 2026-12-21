@@ -157,8 +157,8 @@ function ChatPreview() {
         </div>
       </div>
       <div className="flex justify-start gap-1.5">
-        <span className="mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-blue-600 text-[8px] font-bold text-white">B</span>
-        <div className="max-w-[85%] rounded bg-blue-600 p-1.5 text-[8px] font-medium leading-normal text-white">
+        <span className="mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-[#1b7a53] text-[8px] font-bold text-white">B</span>
+        <div className="max-w-[85%] rounded bg-[#1b7a53] p-1.5 text-[8px] font-medium leading-normal text-white">
           Found 3 verified listings matching your budget in Dhaka.
         </div>
       </div>
@@ -489,7 +489,7 @@ export default function BodloNavbar({
                               key={item.id}
                               href={item.href || "#"}
                               onClick={() => markAsRead(item.id)}
-                              className={`block px-4 py-3 transition-colors hover:bg-zinc-50 dark:hover:bg-zinc-900/70 ${!item.isRead ? "bg-blue-50/40 dark:bg-blue-950/15" : ""
+                              className={`block px-4 py-3 transition-colors hover:bg-zinc-50 dark:hover:bg-zinc-900/70 ${!item.isRead ? "bg-[#e8f3ee]/70 dark:bg-[#1b7a53]/15" : ""
                                 }`}
                             >
                               <div className="flex items-start justify-between gap-2">
@@ -613,7 +613,7 @@ export default function BodloNavbar({
               </a>
               <a
                 href="/register"
-                className="rounded-lg bg-blue-600 px-3.5 py-1.5 text-[12px] font-semibold text-white shadow-sm transition-colors hover:bg-blue-700"
+                className="rounded-lg bg-[#1b7a53] px-3.5 py-1.5 text-[12px] font-semibold text-white shadow-sm transition-colors hover:bg-[#145e40]"
               >
                 Sign Up
               </a>
@@ -738,7 +738,7 @@ export default function BodloNavbar({
                     <a href="/login" className="flex-1 rounded-lg border border-white/20 px-3 py-2 text-center text-sm font-medium text-white">
                       Sign In
                     </a>
-                    <a href="/register" className="flex-1 rounded-lg bg-blue-600 px-3 py-2 text-center text-sm font-semibold text-white">
+                    <a href="/register" className="flex-1 rounded-lg bg-[#1b7a53] px-3 py-2 text-center text-sm font-semibold text-white hover:bg-[#145e40]">
                       Sign Up
                     </a>
                   </div>

@@ -210,7 +210,7 @@ export function BodloFeaturedListings({
         {/* Section Header */}
         <div className="flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-end">
           <div className="space-y-2">
-            <p className="text-xs font-semibold uppercase tracking-[0.14em] text-blue-600 dark:text-blue-400">
+            <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[#1b7a53] dark:text-emerald-400">
               Featured Listings
             </p>
             <h2 className="text-2xl font-semibold tracking-tight text-zinc-900 dark:text-white sm:text-3xl lg:text-4xl">
@@ -220,7 +220,7 @@ export function BodloFeaturedListings({
 
           <Link
             href="/listings"
-            className="inline-flex items-center gap-1.5 text-sm font-medium text-zinc-700 transition-colors hover:text-blue-600 dark:text-zinc-300 dark:hover:text-blue-400"
+            className="inline-flex items-center gap-1.5 text-sm font-medium text-zinc-700 transition-colors hover:text-[#1b7a53] dark:text-zinc-300 dark:hover:text-emerald-400"
           >
             View all listings
             <ArrowRight className="size-4" />
@@ -293,7 +293,7 @@ export function BodloFeaturedListings({
                   <div className="flex flex-1 flex-col justify-between space-y-5 pt-2">
                     <div className="flex flex-col gap-2.5 text-center">
                       <Link href={targetHref}>
-                        <h3 className="text-lg font-semibold text-zinc-900 transition-colors group-hover:text-blue-600 dark:text-white dark:group-hover:text-blue-400">
+                        <h3 className="text-lg font-semibold text-zinc-900 transition-colors group-hover:text-[#1b7a53] dark:text-white dark:group-hover:text-emerald-400">
                           {product.name}
                         </h3>
                       </Link>
@@ -354,7 +354,7 @@ export function BodloFeaturedListings({
                         <Link
                           href={targetHref}
                           aria-label="View listing"
-                          className="grid size-9 place-items-center rounded-lg text-zinc-500 transition-colors hover:bg-zinc-100 hover:text-blue-600 dark:text-zinc-400 dark:hover:bg-zinc-900 dark:hover:text-blue-400"
+                          className="grid size-9 place-items-center rounded-lg text-zinc-500 transition-colors hover:bg-zinc-100 hover:text-[#1b7a53] dark:text-zinc-400 dark:hover:bg-zinc-900 dark:hover:text-emerald-400"
                         >
                           <ShoppingBag className="size-4" />
                         </Link>
