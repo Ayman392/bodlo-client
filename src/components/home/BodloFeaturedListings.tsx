@@ -205,7 +205,7 @@ export function BodloFeaturedListings({
   };
 
   return (
-    <section className="w-full bg-[#ebf3ee]/70 py-14 font-sans transition-colors duration-300 dark:bg-[#0f1c16]/70 sm:py-20 lg:py-24">
+    <section className="w-full bg-transparent py-14 font-sans transition-colors duration-300 dark:bg-transparent sm:py-20 lg:py-24">
       <div className="mx-auto max-w-7xl space-y-12 px-4 sm:space-y-14 sm:px-6 lg:px-8">
         {/* Section Header */}
         <div className="flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-end">

@@ -290,7 +290,7 @@ export function PopularCategories({
   return (
     <section
       className={cn(
-        "w-full bg-[#ebf3ee]/70 py-14 font-sans transition-colors duration-300 dark:bg-[#0f1c16]/70 sm:py-20 lg:py-24",
+        "w-full bg-transparent py-14 font-sans transition-colors duration-300 dark:bg-transparent sm:py-20 lg:py-24",
         className
       )}
     >

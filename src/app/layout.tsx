@@ -3,6 +3,7 @@ import { Inter } from "next/font/google";
 import { BodloAssistantWidget } from "@/components/chat/BodloAssistantWidget";
 import { BodloFooter } from "@/components/layout/BodloFooter";
 import BodloNavbar from "@/components/layout/BodloNavbar";
+import { PaperCanvasBackground } from "@/components/layout/PaperCanvasBackground";
 import { AppProviders } from "@/components/providers/AppProviders";
 import "./globals.css";
 
@@ -23,8 +24,9 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="en" className={`${inter.variable} h-full`}>
-      <body className="min-h-full flex flex-col bg-background text-foreground font-sans antialiased">
+      <body className="min-h-full flex flex-col bg-transparent text-foreground font-sans antialiased">
         <AppProviders>
+          <PaperCanvasBackground />
           <BodloNavbar />
           <main className="flex-1">{children}</main>
           <BodloFooter />
