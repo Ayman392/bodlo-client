@@ -94,13 +94,11 @@ const CSS = `
 .rch{position:relative;width:100%;height:100vh;min-height:840px;overflow:hidden;background:transparent;color:var(--ink);font-family:var(--font-inter),Inter,ui-sans-serif,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
 .rch a{color:inherit;text-decoration:none}
 .rch .bg{position:absolute;inset:0;overflow:hidden;background:transparent}
-.rch .bg i{position:absolute;border-radius:50%;filter:blur(80px);opacity:.18;will-change:transform}
+.rch .bg i{position:absolute;border-radius:50%;filter:blur(80px);opacity:.14;will-change:transform}
 .rch .b1{left:-14%;top:48%;width:58%;height:84%;background:var(--c1);animation:rch-d1 24s ease-in-out infinite alternate}
 .rch .b2{left:24%;top:58%;width:54%;height:76%;background:var(--c2);animation:rch-d2 28s ease-in-out infinite alternate}
 .rch .b3{right:-16%;top:42%;width:56%;height:88%;background:var(--c3);animation:rch-d3 26s ease-in-out infinite alternate}
 .rch .b4{left:52%;top:52%;width:26%;height:36%;background:var(--c4);animation:rch-d2 20s ease-in-out infinite alternate-reverse}
-.rch .dome{position:absolute;left:-28%;right:-28%;top:-52%;height:112%;border-radius:50%;background:radial-gradient(closest-side,#fbfdfb 64%,rgba(251,253,251,.86) 78%,rgba(251,253,251,0) 100%)}
-.rch .grain{position:absolute;inset:0;width:100%;height:100%;opacity:.06}
 @keyframes rch-d1{to{transform:translate(9%,-7%) scale(1.08)}}
 @keyframes rch-d2{to{transform:translate(-8%,-5%) scale(1.1)}}
 @keyframes rch-d3{to{transform:translate(-7%,6%) scale(1.06)}}
@@ -150,7 +148,6 @@ const CSS = `
 .rch .tg.route{color:rgb(28,107,58);background:rgb(219,237,219)}
 .rch .tg.plain{color:rgb(75,74,71);background:rgb(239,239,237)}
 .dark .rch{--base:#0b1410;--panel:#111e18;--ink:#edf3ef;--ink2:#c5d6cc;--muted:#9cb2a6}
-.dark .rch .dome{background:radial-gradient(closest-side,#0f1c16 64%,rgba(15,28,22,.82) 78%,rgba(15,28,22,0) 100%)}
 .dark .rch .btn{background:rgba(17,30,24,.78);border-color:rgba(27,122,83,.3);color:var(--ink)}
 .dark .rch .btn:hover{background:#111e18}
 .dark .rch .cbox{background:rgba(17,30,24,.94);border-color:rgba(27,122,83,.3)}
@@ -715,19 +712,6 @@ export function BodloHero({
         <i className="b2" />
         <i className="b3" />
         <i className="b4" />
-        <div className="dome" />
-        <svg className="grain">
-          <filter id="rch-n">
-            <feTurbulence
-              type="fractalNoise"
-              baseFrequency=".8"
-              numOctaves={2}
-              stitchTiles="stitch"
-            />
-            <feColorMatrix type="saturate" values="0" />
-          </filter>
-          <rect width="100%" height="100%" filter="url(#rch-n)" />
-        </svg>
       </div>
 
       <main className="hero">
