@@ -276,12 +276,24 @@ export default function BodloNavbar({
   // Theme toggle state
   const [isDark, setIsDark] = useState(false);
 
+  // Scrolled state for subtle frosted paper background
+  const [isScrolled, setIsScrolled] = useState(false);
+
   const activePanel = getPanel(activeMenu);
   const unreadCount = notifications.filter((n) => !n.isRead).length;
   const userInitial = user?.name?.trim()?.charAt(0)?.toUpperCase() || "U";
 
   useEffect(() => {
     setIsDark(document.documentElement.classList.contains("dark"));
+  }, []);
+
+  useEffect(() => {
+    const handleScroll = () => {
+      setIsScrolled(window.scrollY > 12);
+    };
+    handleScroll();
+    window.addEventListener("scroll", handleScroll, { passive: true });
+    return () => window.removeEventListener("scroll", handleScroll);
   }, []);
 
   useEffect(() => {
@@ -334,10 +346,16 @@ export default function BodloNavbar({
   };
 
   return (
-    <header className="relative z-40 w-full select-none bg-white px-4 pt-0 font-sans text-zinc-900 transition-colors duration-300 dark:bg-zinc-950 dark:text-zinc-100 md:px-6">
+    <header
+      className={`sticky top-0 z-40 w-full select-none px-4 pt-0 font-sans text-[#11241c] transition-colors duration-300 dark:text-[#edf3ef] md:px-6 ${
+        isScrolled
+          ? "bg-[#f4f8f5]/80 backdrop-blur-md dark:bg-[#0b1410]/80"
+          : "bg-transparent"
+      }`}
+    >
       {/* Desktop Navbar */}
       <div className="relative z-30 mx-auto hidden h-12 w-full max-w-7xl items-center justify-between lg:flex">
-        <a href="/" className="flex items-center text-black dark:text-white">
+        <a href="/" className="flex items-center text-[#11241c] dark:text-[#edf3ef]">
           <BodloLogo />
         </a>
 
@@ -433,7 +451,7 @@ export default function BodloNavbar({
             type="button"
             onClick={toggleTheme}
             aria-label={isDark ? "Switch to light mode" : "Switch to dark mode"}
-            className="grid size-8 place-items-center rounded-lg border border-zinc-200 text-zinc-700 transition-colors hover:bg-zinc-100 dark:border-zinc-800 dark:text-zinc-300 dark:hover:bg-zinc-900"
+            className="grid size-8 place-items-center rounded-lg border border-[#1b7a53]/20 bg-[#fbfdfb]/60 text-[#11241c] transition-colors hover:bg-[#ebf3ee]/80 dark:border-[#1b7a53]/30 dark:bg-[#111e18]/60 dark:text-[#edf3ef] dark:hover:bg-[#16261f]"
           >
             {isDark ? <Sun className="size-4" /> : <Moon className="size-4" />}
           </button>
@@ -450,7 +468,7 @@ export default function BodloNavbar({
                     setNotifOpen((prev) => !prev);
                   }}
                   aria-label="Notifications"
-                  className="relative grid size-8 place-items-center rounded-lg border border-zinc-200 text-zinc-700 transition-colors hover:bg-zinc-100 dark:border-zinc-800 dark:text-zinc-300 dark:hover:bg-zinc-900"
+                  className="relative grid size-8 place-items-center rounded-lg border border-[#1b7a53]/20 bg-[#fbfdfb]/60 text-[#11241c] transition-colors hover:bg-[#ebf3ee]/80 dark:border-[#1b7a53]/30 dark:bg-[#111e18]/60 dark:text-[#edf3ef] dark:hover:bg-[#16261f]"
                 >
                   <Bell className="size-4" />
                   {unreadCount > 0 && (
@@ -467,7 +485,7 @@ export default function BodloNavbar({
                       animate={{ opacity: 1, y: 0, scale: 1 }}
                       exit={{ opacity: 0, y: 8, scale: 0.98 }}
                       transition={{ duration: 0.16 }}
-                      className="absolute right-0 top-10 z-50 w-80 overflow-hidden rounded-xl border border-zinc-200 bg-white shadow-2xl dark:border-zinc-800 dark:bg-[#111111]"
+                      className="absolute right-0 top-10 z-50 w-80 overflow-hidden rounded-xl border border-[#1b7a53]/20 bg-[#fbfdfb] shadow-2xl dark:border-[#1b7a53]/30 dark:bg-[#111e18]"
                     >
                       <div className="flex items-center justify-between border-b border-zinc-200 px-4 py-3 dark:border-zinc-800">
                         <span className="text-sm font-medium text-zinc-900 dark:text-zinc-100">
@@ -545,7 +563,7 @@ export default function BodloNavbar({
                       animate={{ opacity: 1, y: 0, scale: 1 }}
                       exit={{ opacity: 0, y: 8, scale: 0.98 }}
                       transition={{ duration: 0.16 }}
-                      className="absolute right-0 top-10 z-50 w-56 overflow-hidden rounded-xl border border-zinc-200 bg-white shadow-2xl dark:border-zinc-800 dark:bg-[#111111]"
+                      className="absolute right-0 top-10 z-50 w-56 overflow-hidden rounded-xl border border-[#1b7a53]/20 bg-[#fbfdfb] shadow-2xl dark:border-[#1b7a53]/30 dark:bg-[#111e18]"
                     >
                       <div className="border-b border-zinc-200 px-4 py-3 dark:border-zinc-800">
                         <p className="text-xs font-medium text-zinc-500 dark:text-zinc-400">
@@ -607,7 +625,7 @@ export default function BodloNavbar({
             <>
               <a
                 href="/login"
-                className="rounded-lg px-3 py-1.5 text-[12px] font-medium text-zinc-700 transition-colors hover:bg-zinc-100 dark:text-zinc-300 dark:hover:bg-zinc-900"
+                className="rounded-lg px-3 py-1.5 text-[12px] font-medium text-[#11241c] transition-colors hover:bg-[#1b7a53]/10 dark:text-[#edf3ef] dark:hover:bg-[#1b7a53]/20"
               >
                 Sign In
               </a>
@@ -624,7 +642,7 @@ export default function BodloNavbar({
 
       {/* Mobile Navbar */}
       <div className="relative z-30 flex h-14 w-full items-center justify-between lg:hidden">
-        <a href="/" className="text-black dark:text-white">
+        <a href="/" className="text-[#11241c] dark:text-[#edf3ef]">
           <BodloLogo />
         </a>
         <div className="flex items-center gap-2">
@@ -632,14 +650,14 @@ export default function BodloNavbar({
             type="button"
             onClick={toggleTheme}
             aria-label="Toggle theme"
-            className="grid size-9 place-items-center rounded-lg border border-zinc-200 text-zinc-900 dark:border-zinc-800 dark:text-zinc-100"
+            className="grid size-9 place-items-center rounded-lg border border-[#1b7a53]/20 bg-[#fbfdfb]/60 text-[#11241c] transition-colors hover:bg-[#ebf3ee]/80 dark:border-[#1b7a53]/30 dark:bg-[#111e18]/60 dark:text-[#edf3ef] dark:hover:bg-[#16261f]"
           >
             {isDark ? <Sun className="size-4" /> : <Moon className="size-4" />}
           </button>
           <button
             type="button"
             onClick={() => setMobileOpen((open) => !open)}
-            className="grid size-9 place-items-center rounded-lg border border-zinc-200 text-zinc-900 dark:border-zinc-800 dark:text-zinc-100"
+            className="grid size-9 place-items-center rounded-lg border border-[#1b7a53]/20 bg-[#fbfdfb]/60 text-[#11241c] transition-colors hover:bg-[#ebf3ee]/80 dark:border-[#1b7a53]/30 dark:bg-[#111e18]/60 dark:text-[#edf3ef] dark:hover:bg-[#16261f]"
           >
             {mobileOpen ? <X className="size-4" /> : <Menu className="size-4" />}
           </button>
