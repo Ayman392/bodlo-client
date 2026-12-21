@@ -205,7 +205,7 @@ export function BodloFeaturedListings({
   };
 
   return (
-    <section className="w-full bg-zinc-50 py-14 font-sans transition-colors duration-300 dark:bg-zinc-900/40 sm:py-20 lg:py-24">
+    <section className="w-full bg-[#ebf3ee]/70 py-14 font-sans transition-colors duration-300 dark:bg-[#0f1c16]/70 sm:py-20 lg:py-24">
       <div className="mx-auto max-w-7xl space-y-12 px-4 sm:space-y-14 sm:px-6 lg:px-8">
         {/* Section Header */}
         <div className="flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-end">
@@ -233,7 +233,7 @@ export function BodloFeaturedListings({
             {Array.from({ length: 6 }).map((_, idx) => (
               <div
                 key={idx}
-                className="flex h-full flex-col rounded-2xl border border-zinc-200/80 bg-white p-5 dark:border-zinc-800 dark:bg-zinc-950"
+                className="flex h-full flex-col rounded-2xl border border-[#1b7a53]/15 bg-[#fbfdfb] p-5 dark:border-[#1b7a53]/25 dark:bg-[#111e18]"
               >
                 <div className="mx-auto my-4 size-48 animate-pulse rounded-xl bg-zinc-100 dark:bg-zinc-900" />
                 <div className="space-y-3 pt-2">
@@ -268,7 +268,7 @@ export function BodloFeaturedListings({
               return (
                 <div
                   key={cardKey}
-                  className="group relative flex h-full flex-col overflow-hidden rounded-2xl border border-zinc-200/80 bg-white p-5 transition-all duration-300 hover:-translate-y-0.5 hover:border-zinc-300 hover:shadow-lg dark:border-zinc-800 dark:bg-zinc-950 dark:hover:border-zinc-700"
+                  className="group relative flex h-full flex-col overflow-hidden rounded-2xl border border-[#1b7a53]/15 bg-[#fbfdfb] p-5 transition-all duration-300 hover:-translate-y-0.5 hover:border-[#1b7a53]/35 hover:shadow-lg dark:border-[#1b7a53]/25 dark:bg-[#111e18] dark:hover:border-[#1b7a53]/45"
                 >
                   {/* Sale Badge */}
                   {product.salePrice && (

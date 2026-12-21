@@ -25,8 +25,8 @@ const defaultSteps: StepItem[] = [
     content:
       "Search verified pre-owned listings by category, price, and location. Message approved sellers in real time before you buy.",
     preview: (
-      <div className="flex h-full w-full flex-col justify-between bg-gradient-to-br from-[#e8f3ee] via-white to-zinc-50 p-6 dark:from-zinc-900 dark:via-zinc-950 dark:to-[#1b7a53]/20">
-        <div className="flex items-center gap-2 rounded-xl border border-zinc-200 bg-white px-3.5 py-2.5 text-sm text-zinc-500 shadow-sm dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-400">
+      <div className="flex h-full w-full flex-col justify-between bg-gradient-to-br from-[#e8f3ee] via-[#fbfdfb] to-[#f4f8f5] p-6 dark:from-[#0f1c16] dark:via-[#111e18] dark:to-[#1b7a53]/20">
+        <div className="flex items-center gap-2 rounded-xl border border-[#1b7a53]/15 bg-[#fbfdfb] px-3.5 py-2.5 text-sm text-zinc-500 shadow-sm dark:border-[#1b7a53]/25 dark:bg-[#111e18] dark:text-zinc-400">
           <Search className="size-4 text-[#1b7a53] dark:text-emerald-400" />
           <span>iPhone 13 • Dhaka • Like New</span>
         </div>
@@ -36,7 +36,7 @@ const defaultSteps: StepItem[] = [
             <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-zinc-200 text-xs font-bold text-zinc-700 dark:bg-zinc-800 dark:text-zinc-300">
               U
             </span>
-            <div className="max-w-[82%] rounded-2xl rounded-tl-sm border border-zinc-200 bg-white px-3.5 py-2 text-xs text-zinc-800 shadow-sm dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-200">
+            <div className="max-w-[82%] rounded-2xl rounded-tl-sm border border-[#1b7a53]/15 bg-[#fbfdfb] px-3.5 py-2 text-xs text-zinc-800 shadow-sm dark:border-[#1b7a53]/25 dark:bg-[#111e18] dark:text-zinc-200">
               Is the battery health still above 90%?
             </div>
           </div>
@@ -66,8 +66,8 @@ const defaultSteps: StepItem[] = [
     content:
       "Complete your purchase through server-verified Stripe Checkout. Every order amount is checked directly against our database.",
     preview: (
-      <div className="flex h-full w-full flex-col justify-center bg-gradient-to-br from-emerald-50 via-white to-zinc-50 p-6 dark:from-zinc-900 dark:via-zinc-950 dark:to-emerald-950/20">
-        <div className="mx-auto w-full max-w-sm rounded-2xl border border-zinc-200 bg-white p-5 shadow-md dark:border-zinc-800 dark:bg-zinc-900">
+      <div className="flex h-full w-full flex-col justify-center bg-gradient-to-br from-emerald-50 via-[#fbfdfb] to-[#f4f8f5] p-6 dark:from-[#0f1c16] dark:via-[#111e18] dark:to-emerald-950/20">
+        <div className="mx-auto w-full max-w-sm rounded-2xl border border-[#1b7a53]/15 bg-[#fbfdfb] p-5 shadow-md dark:border-[#1b7a53]/25 dark:bg-[#111e18]">
           <div className="flex items-center justify-between border-b border-zinc-100 pb-3.5 dark:border-zinc-800">
             <div className="flex items-center gap-2">
               <ShieldCheck className="size-5 text-[#1b7a53] dark:text-emerald-400" />
@@ -113,8 +113,8 @@ const defaultSteps: StepItem[] = [
     content:
       "Confirm delivery once your item arrives, download your PDF receipt, and leave a verified rating to help the Bodlo community.",
     preview: (
-      <div className="flex h-full w-full flex-col justify-center bg-gradient-to-br from-amber-50 via-white to-zinc-50 p-6 dark:from-zinc-900 dark:via-zinc-950 dark:to-amber-950/15">
-        <div className="mx-auto w-full max-w-sm space-y-4 rounded-2xl border border-zinc-200 bg-white p-5 shadow-md dark:border-zinc-800 dark:bg-zinc-900">
+      <div className="flex h-full w-full flex-col justify-center bg-gradient-to-br from-amber-50 via-[#fbfdfb] to-[#f4f8f5] p-6 dark:from-[#0f1c16] dark:via-[#111e18] dark:to-amber-950/15">
+        <div className="mx-auto w-full max-w-sm space-y-4 rounded-2xl border border-[#1b7a53]/15 bg-[#fbfdfb] p-5 shadow-md dark:border-[#1b7a53]/25 dark:bg-[#111e18]">
           <div className="flex items-center justify-between">
             <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/10 px-2.5 py-1 text-xs font-semibold text-emerald-600 dark:text-emerald-400">
               <Check className="size-3.5" />
@@ -188,7 +188,7 @@ export function HowBodloWorks({
   return (
     <section
       className={cn(
-        "w-full bg-white py-14 font-sans transition-colors duration-300 dark:bg-zinc-950 sm:py-20 lg:py-24",
+        "w-full bg-transparent py-14 font-sans transition-colors duration-300 dark:bg-transparent sm:py-20 lg:py-24",
         className
       )}
     >
@@ -214,7 +214,7 @@ export function HowBodloWorks({
                   key={feature.step}
                   type="button"
                   onClick={() => handleSelectStep(index)}
-                  className="flex w-full cursor-pointer items-start gap-5 rounded-xl p-3 text-left transition-colors hover:bg-zinc-50 dark:hover:bg-zinc-900/60"
+                  className="flex w-full cursor-pointer items-start gap-5 rounded-xl p-3 text-left transition-colors hover:bg-[#ebf3ee]/60 dark:hover:bg-[#111e18]/70"
                   initial={{ opacity: 0.45 }}
                   animate={{ opacity: isActive ? 1 : 0.45 }}
                   transition={{ duration: 0.35 }}
@@ -250,7 +250,7 @@ export function HowBodloWorks({
           </div>
 
           {/* Right: Animated Preview Panel */}
-          <div className="relative order-1 h-[320px] overflow-hidden rounded-2xl border border-zinc-200 shadow-sm dark:border-zinc-800 md:order-2 md:h-[380px]">
+          <div className="relative order-1 h-[320px] overflow-hidden rounded-2xl border border-[#1b7a53]/15 bg-[#fbfdfb] shadow-sm dark:border-[#1b7a53]/25 dark:bg-[#111e18] md:order-2 md:h-[380px]">
             <AnimatePresence mode="wait">
               {steps.map(
                 (feature, index) =>

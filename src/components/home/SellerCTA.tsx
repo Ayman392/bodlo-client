@@ -51,7 +51,7 @@ export function SellerCTA({
   return (
     <section
       className={cn(
-        "w-full bg-white py-14 font-sans transition-colors duration-300 dark:bg-zinc-950 sm:py-20 lg:py-24",
+        "w-full bg-transparent py-14 font-sans transition-colors duration-300 dark:bg-transparent sm:py-20 lg:py-24",
         className
       )}
     >
@@ -73,7 +73,7 @@ export function SellerCTA({
           />
 
           {/* Inner Card Surface */}
-          <div className="relative overflow-hidden rounded-[calc(2rem-1.5px)] bg-white px-6 py-14 text-center dark:bg-zinc-950 sm:px-12 sm:py-20">
+          <div className="relative overflow-hidden rounded-[calc(2rem-1.5px)] bg-[#fbfdfb] px-6 py-14 text-center dark:bg-[#111e18] sm:px-12 sm:py-20">
             {/* Soft top green spotlight glow */}
             <div
               aria-hidden
@@ -157,7 +157,7 @@ export function SellerCTA({
 
                 <Link
                   href={secondaryHref}
-                  className="inline-flex h-11 items-center gap-2 rounded-full border border-zinc-300 bg-white/80 px-6 text-sm font-semibold text-zinc-800 backdrop-blur-sm transition-all duration-200 hover:-translate-y-0.5 hover:border-zinc-400 hover:bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-900/80 dark:text-zinc-200 dark:hover:border-zinc-600 dark:hover:bg-zinc-800"
+                  className="inline-flex h-11 items-center gap-2 rounded-full border border-[#1b7a53]/25 bg-[#fbfdfb]/85 px-6 text-sm font-semibold text-zinc-800 backdrop-blur-sm transition-all duration-200 hover:-translate-y-0.5 hover:border-[#1b7a53]/45 hover:bg-[#ebf3ee]/60 dark:border-[#1b7a53]/35 dark:bg-[#111e18]/85 dark:text-zinc-200 dark:hover:border-[#1b7a53]/55 dark:hover:bg-[#16261f]"
                 >
                   {secondaryLabel}
                 </Link>

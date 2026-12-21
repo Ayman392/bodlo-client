@@ -185,7 +185,7 @@ function TestimonialCard({
   return (
     <figure
       className={cn(
-        "w-full max-w-xs rounded-2xl border border-zinc-200/80 bg-white p-6 shadow-sm transition-shadow duration-300 hover:shadow-md dark:border-zinc-800 dark:bg-zinc-900/60",
+        "w-full max-w-xs rounded-2xl border border-[#1b7a53]/15 bg-[#fbfdfb] p-6 shadow-sm transition-shadow duration-300 hover:shadow-md dark:border-[#1b7a53]/25 dark:bg-[#111e18]",
         className
       )}
     >
@@ -249,7 +249,7 @@ export function Testimonials({
   return (
     <section
       className={cn(
-        "relative w-full bg-zinc-50 py-14 font-sans transition-colors duration-300 dark:bg-zinc-950 sm:py-20 lg:py-24",
+        "relative w-full bg-[#ebf3ee]/70 py-14 font-sans transition-colors duration-300 dark:bg-[#0f1c16]/70 sm:py-20 lg:py-24",
         className
       )}
     >
@@ -258,7 +258,7 @@ export function Testimonials({
       <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
         {/* Header */}
         <div className="mx-auto flex max-w-md flex-col items-center justify-center gap-3 text-center">
-          <span className="rounded-full border border-zinc-200 bg-white px-3.5 py-1 text-xs font-semibold uppercase tracking-[0.12em] text-[#1b7a53] dark:border-zinc-800 dark:bg-zinc-900 dark:text-emerald-400">
+          <span className="rounded-full border border-[#1b7a53]/20 bg-[#fbfdfb] px-3.5 py-1 text-xs font-semibold uppercase tracking-[0.12em] text-[#1b7a53] dark:border-[#1b7a53]/30 dark:bg-[#111e18] dark:text-emerald-400">
             Testimonials
           </span>
 

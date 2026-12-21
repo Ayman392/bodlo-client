@@ -183,7 +183,7 @@ function VerifiedArt({ logo }: { logo: React.ReactNode }) {
             {tiles.map((glyph, i) => (
               <div
                 key={i}
-                className="flex shrink-0 items-center justify-center rounded-[15px] border border-zinc-200 bg-white shadow-sm dark:border-zinc-800 dark:bg-zinc-900"
+                className="flex shrink-0 items-center justify-center rounded-[15px] border border-[#1b7a53]/15 bg-[#fbfdfb] shadow-sm dark:border-[#1b7a53]/25 dark:bg-[#111e18]"
                 style={{ width: TILE, height: TILE }}
               >
                 {glyph}
@@ -342,7 +342,7 @@ function GaugeArt({ value, liveLabel }: { value: number; liveLabel: string }) {
           })}
           <path
             d={`M${GAUGE.cx - 36} ${GAUGE.cy} A36 36 0 0 1 ${GAUGE.cx + 36} ${GAUGE.cy} Z`}
-            className="fill-white stroke-zinc-200 dark:fill-zinc-950 dark:stroke-zinc-800"
+            className="fill-[#fbfdfb] stroke-zinc-200 dark:fill-[#111e18] dark:stroke-zinc-800"
             strokeWidth="1"
           />
 
@@ -362,7 +362,7 @@ function GaugeArt({ value, liveLabel }: { value: number; liveLabel: string }) {
             </g>
             <circle
               r="9"
-              className="fill-white dark:fill-zinc-950"
+              className="fill-[#fbfdfb] dark:fill-[#111e18]"
               stroke="currentColor"
               strokeOpacity=".8"
               strokeWidth="3"
@@ -484,7 +484,7 @@ function ReviewsArt({ seen, font }: { seen: boolean; font: string }) {
           className="absolute bottom-0 left-1/2 h-[330px] w-[330px] -translate-x-1/2 translate-y-1/2 rounded-full"
           style={{ background: mix(24, "transparent") }}
         />
-        <span className="absolute bottom-0 left-1/2 h-[236px] w-[236px] -translate-x-1/2 translate-y-1/2 rounded-full bg-white dark:bg-zinc-950" />
+        <span className="absolute bottom-0 left-1/2 h-[236px] w-[236px] -translate-x-1/2 translate-y-1/2 rounded-full bg-[#fbfdfb] dark:bg-[#111e18]" />
       </div>
 
       <div className="absolute bottom-0 left-1/2 z-10">
@@ -509,7 +509,7 @@ function ReviewsArt({ seen, font }: { seen: boolean; font: string }) {
             >
               <div
                 data-bf-anim
-                className="flex h-full w-full items-center justify-center rounded-full font-bold text-white ring-[3px] ring-white dark:ring-zinc-950"
+                className="flex h-full w-full items-center justify-center rounded-full font-bold text-white ring-[3px] ring-[#fbfdfb] dark:ring-[#111e18]"
                 style={{
                   ["--bf-r" as string]: `${badge.r}deg`,
                   fontFamily: font,
@@ -541,11 +541,11 @@ function ReviewsArt({ seen, font }: { seen: boolean; font: string }) {
             <stop offset="1" stopColor="currentColor" stopOpacity=".1" />
           </linearGradient>
         </defs>
-        <path d="M52 30h136l10 18H42z" className="fill-white dark:fill-zinc-950" />
+        <path d="M52 30h136l10 18H42z" className="fill-[#fbfdfb] dark:fill-[#111e18]" />
         <path d="M52 30h136l10 18H42z" fill="#000" fillOpacity=".1" />
-        <path d="M42 48 16 40l12-20 24 10z" className="fill-white dark:fill-zinc-950" />
-        <path d="M198 48l28-14-14-20-24 16z" className="fill-white dark:fill-zinc-950" />
-        <rect x="42" y="48" width="156" height="86" className="fill-white dark:fill-zinc-950" />
+        <path d="M42 48 16 40l12-20 24 10z" className="fill-[#fbfdfb] dark:fill-[#111e18]" />
+        <path d="M198 48l28-14-14-20-24 16z" className="fill-[#fbfdfb] dark:fill-[#111e18]" />
+        <rect x="42" y="48" width="156" height="86" className="fill-[#fbfdfb] dark:fill-[#111e18]" />
         <rect x="42" y="48" width="156" height="86" fill={`url(#${shadeId})`} />
       </svg>
     </div>
@@ -632,7 +632,7 @@ function FlowArt({ labels, logo }: { labels: string[]; logo: React.ReactNode }) 
               cx={item.dot[0]}
               cy={item.dot[1]}
               r="3"
-              className="fill-white dark:fill-zinc-950"
+              className="fill-[#fbfdfb] dark:fill-[#111e18]"
               stroke="currentColor"
               strokeOpacity=".3"
               strokeWidth="1.5"
@@ -649,7 +649,7 @@ function FlowArt({ labels, logo }: { labels: string[]; logo: React.ReactNode }) 
                 width={item.chip.w}
                 height="24"
                 rx="12"
-                className="fill-white dark:fill-zinc-950"
+                className="fill-[#fbfdfb] dark:fill-[#111e18]"
               />
               <rect
                 x={item.chip.x}
@@ -795,14 +795,14 @@ export function WhyChooseBodlo({
       ref={ref}
       data-inview={inView}
       className={cn(
-        "bf-root relative w-full bg-white px-4 py-14 font-sans text-zinc-900 transition-colors duration-300 dark:bg-zinc-950 dark:text-zinc-100 sm:px-6 sm:py-20",
+        "bf-root relative w-full bg-transparent px-4 py-14 font-sans text-zinc-900 transition-colors duration-300 dark:bg-transparent dark:text-zinc-100 sm:px-6 sm:py-20",
         className
       )}
       style={{ ["--bf-accent" as string]: accent, ...style }}
       {...props}
     >
       <style>{STYLES}</style>
-      <div className="mx-auto max-w-[1040px] rounded-[2.25rem] border border-zinc-200/80 bg-zinc-50/80 px-4 pb-4 pt-10 dark:border-zinc-800/80 dark:bg-zinc-900/40 sm:px-9 sm:pb-9 sm:pt-14">
+      <div className="mx-auto max-w-[1040px] rounded-[2.25rem] border border-[#1b7a53]/15 bg-[#ebf3ee]/70 px-4 pb-4 pt-10 dark:border-[#1b7a53]/25 dark:bg-[#0f1c16]/70 sm:px-9 sm:pb-9 sm:pt-14">
         <h2
           {...enter(0)}
           className="mx-auto max-w-2xl text-balance text-center text-[2rem] font-semibold leading-[1.1] tracking-[-0.02em] sm:text-[2.75rem]"
@@ -817,7 +817,7 @@ export function WhyChooseBodlo({
               key={card.key}
               {...enter(i + 1)}
               className={cn(
-                "group relative flex flex-col overflow-hidden rounded-[1.75rem] border border-zinc-200/80 bg-white text-zinc-900 shadow-sm transition-shadow hover:shadow-lg dark:border-zinc-800 dark:bg-zinc-950 dark:text-zinc-100",
+                "group relative flex flex-col overflow-hidden rounded-[1.75rem] border border-[#1b7a53]/15 bg-[#fbfdfb] text-zinc-900 shadow-sm transition-shadow hover:shadow-lg dark:border-[#1b7a53]/25 dark:bg-[#111e18] dark:text-zinc-100",
                 card.wide ? "md:col-span-3" : "md:col-span-2"
               )}
             >
