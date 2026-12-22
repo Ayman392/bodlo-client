@@ -19,8 +19,14 @@ import {
   type SyntheticEvent,
 } from "react";
 import { toast } from "sonner";
-import { CloudinaryUploader } from "@/components/dashboard/CloudinaryUploader";
 import { useDashboardAnimations } from "@/components/dashboard/DashboardMotion";
+import { ImageUploader } from "@/components/dashboard/ImageUploader";
+import {
+  recordToSpecsArray,
+  SpecificationsEditor,
+  specsArrayToRecord,
+  type SpecRow,
+} from "@/components/dashboard/SpecificationsEditor";
 import {
   exportRowsToCsv,
   StatusBadge,
@@ -50,6 +56,7 @@ function SellerListingsContent() {
   const [editLocation, setEditLocation] = useState("");
   const [editNegotiable, setEditNegotiable] = useState(false);
   const [editImages, setEditImages] = useState<string[]>([]);
+  const [editSpecs, setEditSpecs] = useState<SpecRow[]>([]);
   const [saving, setSaving] = useState(false);
 
   const loadListings = useCallback(async () => {
@@ -125,6 +132,7 @@ function SellerListingsContent() {
     setEditLocation(listing.location);
     setEditNegotiable(Boolean(listing.isNegotiable));
     setEditImages(listing.images ?? []);
+    setEditSpecs(recordToSpecsArray(listing.specifications));
   };
 
   const handleSaveEdit = async (e: SyntheticEvent<HTMLFormElement>) => {
@@ -145,6 +153,7 @@ function SellerListingsContent() {
         location: editLocation.trim(),
         isNegotiable: editNegotiable,
         images: editImages,
+        specifications: specsArrayToRecord(editSpecs),
       });
       toast.success("Listing updated successfully.");
       setEditing(null);
@@ -514,12 +523,20 @@ function SellerListingsContent() {
 
               <div>
                 <label className="mb-1.5 block text-xs font-medium text-foreground">
-                  Images
+                  Photos
                 </label>
-                <CloudinaryUploader
+                <ImageUploader
                   images={editImages}
                   onChange={setEditImages}
+                  maxImages={6}
                 />
+              </div>
+
+              <div className="border-t border-border pt-3">
+                <label className="mb-1.5 block text-xs font-medium text-foreground">
+                  Specifications (Optional)
+                </label>
+                <SpecificationsEditor rows={editSpecs} onChange={setEditSpecs} />
               </div>
 
               <div className="flex justify-end gap-2 border-t border-border pt-4">
