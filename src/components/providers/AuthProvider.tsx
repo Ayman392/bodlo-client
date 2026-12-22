@@ -5,11 +5,13 @@ import {
   useCallback,
   useContext,
   useEffect,
+  useRef,
   useState,
   type ReactNode,
 } from "react";
 import { toast } from "sonner";
 import { apiFetch, authApi, notificationsApi } from "@/lib/api";
+import { invalidateDashboardCache } from "@/lib/dashboardCache";
 import {
   setStoredJwtToken,
   signIn as betterAuthSignIn,
@@ -49,6 +51,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<UserProfile | null>(null);
   const [unreadNotifications, setUnreadNotifications] = useState(0);
   const [initialLoading, setInitialLoading] = useState(true);
+  const sessionUserId = sessionData?.user?.id ?? null;
+  const lastHydratedSessionIdRef = useRef<string | null | undefined>(undefined);
+  const hasSessionUserRef = useRef(false);
+  hasSessionUserRef.current = Boolean(sessionData?.user);
 
   const refreshNotificationsCount = useCallback(async () => {
     try {
@@ -75,7 +81,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       }
 
       // 2. Fallback to BetterAuth session if active
-      if (sessionData?.user) {
+      if (hasSessionUserRef.current) {
         const res = await apiFetch<UserProfile>("/api/users/me", {
           auth: true,
         });
@@ -94,12 +100,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     } finally {
       setInitialLoading(false);
     }
-  }, [sessionData?.user, refreshNotificationsCount]);
+  }, [refreshNotificationsCount]);
 
   useEffect(() => {
     if (sessionPending) return;
+    if (lastHydratedSessionIdRef.current === sessionUserId) return;
+    lastHydratedSessionIdRef.current = sessionUserId;
     void refreshUser();
-  }, [sessionPending, sessionData?.user?.id, refreshUser]);
+  }, [sessionPending, sessionUserId, refreshUser]);
 
   // Subscribe to real-time user notifications via Pusher
   useEffect(() => {
@@ -166,6 +174,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       await authApi.logout().catch(() => undefined);
       await betterAuthSignOut().catch(() => undefined);
     } finally {
+      invalidateDashboardCache();
       setStoredJwtToken(null);
       setUser(null);
       setUnreadNotifications(0);

@@ -11,8 +11,6 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import {
-  useCallback,
-  useEffect,
   useMemo,
   useRef,
   useState,
@@ -36,6 +34,10 @@ import {
 import { ProtectedRoute } from "@/components/shared/RoleGuard";
 import { Button } from "@/components/ui/button";
 import { listingsApi } from "@/lib/api";
+import {
+  invalidateDashboardCache,
+  useCachedDashboardData,
+} from "@/lib/dashboardCache";
 import { formatBDT, formatDate } from "@/lib/format";
 import type { Listing, ListingCondition } from "@/types/marketplace";
 
@@ -43,8 +45,6 @@ function SellerListingsContent() {
   const containerRef = useRef<HTMLDivElement>(null);
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");
-  const [listings, setListings] = useState<Listing[]>([]);
-  const [loading, setLoading] = useState(true);
   const [deletingId, setDeletingId] = useState<string | null>(null);
 
   // Edit modal state
@@ -59,23 +59,21 @@ function SellerListingsContent() {
   const [editSpecs, setEditSpecs] = useState<SpecRow[]>([]);
   const [saving, setSaving] = useState(false);
 
-  const loadListings = useCallback(async () => {
-    setLoading(true);
-    try {
-      const res = await listingsApi.getMine({ limit: 50 });
-      setListings(res.data ?? []);
-    } catch (err) {
-      toast.error(
-        err instanceof Error ? err.message : "Failed to load listings"
-      );
-    } finally {
-      setLoading(false);
+  const {
+    data: listingsData,
+    setData: setListings,
+    isLoading: loading,
+    refetch,
+  } = useCachedDashboardData<Listing[]>(
+    "seller:listings",
+    () => listingsApi.getMine({ limit: 50 }).then((res) => res.data ?? []),
+    {
+      onError: (err) => {
+        toast.error(err.message || "Failed to load listings");
+      },
     }
-  }, []);
-
-  useEffect(() => {
-    void loadListings();
-  }, [loadListings]);
+  );
+  const listings = useMemo(() => listingsData ?? [], [listingsData]);
 
   const statusOptions = useMemo(() => {
     const counts: Record<string, number> = {};
@@ -155,9 +153,12 @@ function SellerListingsContent() {
         images: editImages,
         specifications: specsArrayToRecord(editSpecs),
       });
+      invalidateDashboardCache("seller:listings");
+      invalidateDashboardCache("seller:analytics");
+      invalidateDashboardCache("admin:listings");
       toast.success("Listing updated successfully.");
       setEditing(null);
-      await loadListings();
+      await refetch({ force: true, silent: true });
     } catch (err) {
       toast.error(
         err instanceof Error ? err.message : "Failed to update listing"
@@ -174,8 +175,11 @@ function SellerListingsContent() {
     try {
       setDeletingId(listing._id);
       await listingsApi.remove(listing._id);
+      invalidateDashboardCache("seller:listings");
+      invalidateDashboardCache("seller:analytics");
+      invalidateDashboardCache("admin:listings");
       toast.success("Listing deleted.");
-      setListings((prev) => prev.filter((item) => item._id !== listing._id));
+      setListings((prev) => (prev ?? []).filter((item) => item._id !== listing._id));
     } catch (err) {
       toast.error(
         err instanceof Error ? err.message : "Failed to delete listing"

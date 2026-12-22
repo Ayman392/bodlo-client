@@ -12,8 +12,6 @@ import {
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
-  useCallback,
-  useEffect,
   useMemo,
   useRef,
   useState,
@@ -29,20 +27,24 @@ import {
 } from "@/components/dashboard/TablePrimitives";
 import { Button } from "@/components/ui/button";
 import { ApiError, ordersApi, paymentsApi, reviewsApi } from "@/lib/api";
+import {
+  invalidateDashboardCache,
+  useCachedDashboardData,
+} from "@/lib/dashboardCache";
 import { formatBDT, formatDate } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import type { Order, Payment } from "@/types/marketplace";
 
+interface UserOrdersCacheData {
+  orders: Order[];
+  payments: Payment[];
+  reviewedOrderIds: string[];
+}
+
 export default function UserOrdersPage() {
   const router = useRouter();
   const containerRef = useRef<HTMLDivElement>(null);
-  const [orders, setOrders] = useState<Order[]>([]);
-  const [payments, setPayments] = useState<Payment[]>([]);
-  const [loading, setLoading] = useState(true);
   const [busyOrderId, setBusyOrderId] = useState<string | null>(null);
-  const [reviewedOrderIds, setReviewedOrderIds] = useState<Set<string>>(
-    () => new Set()
-  );
 
   // Toolbar state
   const [search, setSearch] = useState("");
@@ -54,9 +56,14 @@ export default function UserOrdersPage() {
   const [comment, setComment] = useState("");
   const [submittingReview, setSubmittingReview] = useState(false);
 
-  const loadData = useCallback(async () => {
-    setLoading(true);
-    try {
+  const {
+    data: ordersPayload,
+    setData: setOrdersPayload,
+    isLoading: loading,
+    refetch,
+  } = useCachedDashboardData<UserOrdersCacheData>(
+    "user:orders",
+    async () => {
       const [ordersRes, paymentsRes, reviewsRes] = await Promise.all([
         ordersApi.getBuyerOrders({ limit: 50 }),
         paymentsApi
@@ -67,29 +74,45 @@ export default function UserOrdersPage() {
           .catch(() => ({ data: [] })),
       ]);
 
-      setOrders(ordersRes.data ?? []);
-      setPayments(paymentsRes.data ?? []);
-      const ids = new Set<string>();
+      const ids: string[] = [];
       for (const rev of reviewsRes.data ?? []) {
         const oid =
           typeof rev.orderId === "object" && rev.orderId
             ? rev.orderId._id
             : String(rev.orderId);
-        if (oid) ids.add(oid);
+        if (oid) ids.push(oid);
       }
-      setReviewedOrderIds(ids);
-    } catch (err) {
-      toast.error(
-        err instanceof Error ? err.message : "Failed to load your orders"
-      );
-    } finally {
-      setLoading(false);
-    }
-  }, []);
 
-  useEffect(() => {
-    void loadData();
-  }, [loadData]);
+      return {
+        orders: ordersRes.data ?? [],
+        payments: paymentsRes.data ?? [],
+        reviewedOrderIds: ids,
+      };
+    },
+    {
+      onError: (err) => {
+        toast.error(err.message || "Failed to load your orders");
+      },
+    }
+  );
+
+  const orders = useMemo(() => ordersPayload?.orders ?? [], [ordersPayload]);
+  const payments = useMemo(() => ordersPayload?.payments ?? [], [ordersPayload]);
+  const reviewedOrderIds = useMemo(
+    () => new Set(ordersPayload?.reviewedOrderIds ?? []),
+    [ordersPayload]
+  );
+
+  const markOrderReviewed = (orderId: string) => {
+    setOrdersPayload((prev) => {
+      if (!prev) return prev;
+      if (prev.reviewedOrderIds.includes(orderId)) return prev;
+      return {
+        ...prev,
+        reviewedOrderIds: [...prev.reviewedOrderIds, orderId],
+      };
+    });
+  };
 
   const statusOptions = useMemo(() => {
     const counts: Record<string, number> = {};
@@ -172,8 +195,9 @@ export default function UserOrdersPage() {
     try {
       setBusyOrderId(orderId);
       await ordersApi.updateStatus(orderId, "cancelled");
+      invalidateDashboardCache("user:orders");
       toast.success("Order cancelled.");
-      await loadData();
+      await refetch({ force: true, silent: true });
     } catch (err) {
       toast.error(
         err instanceof Error ? err.message : "Failed to cancel order"
@@ -231,14 +255,15 @@ export default function UserOrdersPage() {
         rating,
         comment: comment.trim(),
       });
+      invalidateDashboardCache("admin:reviews");
       toast.success("Thank you! Your verified review has been posted.");
-      setReviewedOrderIds((prev) => new Set(prev).add(reviewOrder._id));
+      markOrderReviewed(reviewOrder._id);
       setReviewOrder(null);
       setRating(5);
       setComment("");
     } catch (err) {
       if (err instanceof ApiError && err.status === 409) {
-        setReviewedOrderIds((prev) => new Set(prev).add(reviewOrder._id));
+        markOrderReviewed(reviewOrder._id);
         setReviewOrder(null);
         toast.info("You have already reviewed this order.");
       } else {

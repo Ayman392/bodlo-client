@@ -1,16 +1,41 @@
 "use client";
 
 import { Loader2, Pencil, Plus, Trash2, X } from "lucide-react";
-import { useCallback, useEffect, useState, type SyntheticEvent } from "react";
+import { useState, type SyntheticEvent } from "react";
 import { toast } from "sonner";
 import { ProtectedRoute } from "@/components/shared/RoleGuard";
 import { Button } from "@/components/ui/button";
 import { apiFetch, categoriesApi } from "@/lib/api";
+import {
+  invalidateDashboardCache,
+  useCachedDashboardData,
+} from "@/lib/dashboardCache";
 import type { Category } from "@/types/marketplace";
 
 function AdminCategoriesContent() {
-  const [categories, setCategories] = useState<Category[]>([]);
-  const [loading, setLoading] = useState(true);
+  const {
+    data: categoriesData,
+    isLoading: loading,
+    refetch,
+  } = useCachedDashboardData<Category[]>(
+    "admin:categories",
+    () =>
+      apiFetch<Category[]>("/api/categories/admin", { auth: true })
+        .catch(() => categoriesApi.getAll())
+        .then((res) => res.data ?? []),
+    {
+      onError: (err) => {
+        toast.error(err.message || "Failed to load categories");
+      },
+    }
+  );
+  const categories = categoriesData ?? [];
+
+  const reloadCategories = async () => {
+    invalidateDashboardCache("admin:categories");
+    invalidateDashboardCache("admin:analytics");
+    await refetch({ force: true, silent: true });
+  };
 
   // Create form
   const [name, setName] = useState("");
@@ -25,26 +50,6 @@ function AdminCategoriesContent() {
   const [editSlug, setEditSlug] = useState("");
   const [editDescription, setEditDescription] = useState("");
   const [busyId, setBusyId] = useState<string | null>(null);
-
-  const loadCategories = useCallback(async () => {
-    setLoading(true);
-    try {
-      const res = await apiFetch<Category[]>("/api/categories/admin", {
-        auth: true,
-      }).catch(() => categoriesApi.getAll());
-      setCategories(res.data ?? []);
-    } catch (err) {
-      toast.error(
-        err instanceof Error ? err.message : "Failed to load categories"
-      );
-    } finally {
-      setLoading(false);
-    }
-  }, []);
-
-  useEffect(() => {
-    void loadCategories();
-  }, [loadCategories]);
 
   const handleCreate = async (e: SyntheticEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -63,7 +68,7 @@ function AdminCategoriesContent() {
       setSlug("");
       setIcon("");
       setDescription("");
-      await loadCategories();
+      await reloadCategories();
     } catch (err) {
       toast.error(
         err instanceof Error ? err.message : "Failed to create category"
@@ -90,7 +95,7 @@ function AdminCategoriesContent() {
       });
       toast.success("Category updated.");
       setEditingId(null);
-      await loadCategories();
+      await reloadCategories();
     } catch (err) {
       toast.error(
         err instanceof Error ? err.message : "Failed to update category"
@@ -107,7 +112,7 @@ function AdminCategoriesContent() {
       toast.success(
         cat.isActive ? "Category deactivated." : "Category activated."
       );
-      await loadCategories();
+      await reloadCategories();
     } catch (err) {
       toast.error(
         err instanceof Error ? err.message : "Failed to update category"
@@ -123,7 +128,7 @@ function AdminCategoriesContent() {
       setBusyId(cat._id);
       await categoriesApi.remove(cat._id);
       toast.success("Category deleted.");
-      await loadCategories();
+      await reloadCategories();
     } catch (err) {
       toast.error(
         err instanceof Error

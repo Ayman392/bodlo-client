@@ -110,8 +110,10 @@ export function DashboardShell({ children }: { children: ReactNode }) {
     }
   }, [pathname]);
 
+  const userId = user?._id || user?.id;
+
   useEffect(() => {
-    if (!user) {
+    if (!userId) {
       setUnreadMessages(0);
       return;
     }
@@ -134,7 +136,7 @@ export function DashboardShell({ children }: { children: ReactNode }) {
     return () => {
       cancelled = true;
     };
-  }, [user, pathname, unreadNotifications]);
+  }, [userId, unreadNotifications]);
 
   const isApprovedSeller =
     user?.role === "seller" && user?.sellerStatus === "approved";
@@ -190,8 +192,8 @@ export function DashboardShell({ children }: { children: ReactNode }) {
                   <AnimatedSidebarMenu>
                     <AnimatedSidebarMenuItem>
                       <AnimatedSidebarMenuButton
+                        href="/listings"
                         icon={<Search className="size-4" />}
-                        onSelect={() => router.push("/listings")}
                       >
                         Search
                       </AnimatedSidebarMenuButton>
@@ -206,6 +208,7 @@ export function DashboardShell({ children }: { children: ReactNode }) {
                     </AnimatedSidebarMenuItem>
                     <AnimatedSidebarMenuItem>
                       <AnimatedSidebarMenuButton
+                        href="/dashboard/messages"
                         isActive={pathname === "/dashboard/messages"}
                         icon={<MessageSquare className="size-4" />}
                         badge={
@@ -213,7 +216,6 @@ export function DashboardShell({ children }: { children: ReactNode }) {
                             ? String(unreadMessages)
                             : undefined
                         }
-                        onSelect={() => router.push("/dashboard/messages")}
                       >
                         Messages
                       </AnimatedSidebarMenuButton>
@@ -234,22 +236,18 @@ export function DashboardShell({ children }: { children: ReactNode }) {
                       <>
                         <AnimatedSidebarMenuItem>
                           <AnimatedSidebarMenuButton
+                            href="/dashboard/user/orders"
                             isActive={pathname === "/dashboard/user/orders"}
                             icon={<ShoppingBag className="size-4" />}
-                            onSelect={() =>
-                              router.push("/dashboard/user/orders")
-                            }
                           >
                             My Orders
                           </AnimatedSidebarMenuButton>
                         </AnimatedSidebarMenuItem>
                         <AnimatedSidebarMenuItem>
                           <AnimatedSidebarMenuButton
+                            href="/dashboard/user/wishlist"
                             isActive={pathname === "/dashboard/user/wishlist"}
                             icon={<Heart className="size-4" />}
-                            onSelect={() =>
-                              router.push("/dashboard/user/wishlist")
-                            }
                           >
                             Wishlist
                           </AnimatedSidebarMenuButton>
@@ -257,13 +255,11 @@ export function DashboardShell({ children }: { children: ReactNode }) {
                         {!isApprovedSeller && (
                           <AnimatedSidebarMenuItem>
                             <AnimatedSidebarMenuButton
+                              href="/dashboard/user/apply-seller"
                               isActive={
                                 pathname === "/dashboard/user/apply-seller"
                               }
                               icon={<Store className="size-4" />}
-                              onSelect={() =>
-                                router.push("/dashboard/user/apply-seller")
-                              }
                             >
                               Become a Seller
                             </AnimatedSidebarMenuButton>
@@ -277,9 +273,9 @@ export function DashboardShell({ children }: { children: ReactNode }) {
                       <>
                         <AnimatedSidebarMenuItem>
                           <AnimatedSidebarMenuButton
+                            href="/dashboard/seller"
                             isActive={pathname === "/dashboard/seller"}
                             icon={<LayoutDashboard className="size-4" />}
-                            onSelect={() => router.push("/dashboard/seller")}
                           >
                             Seller Analytics
                           </AnimatedSidebarMenuButton>
@@ -307,26 +303,22 @@ export function DashboardShell({ children }: { children: ReactNode }) {
                           >
                             <AnimatedSidebarMenuSubItem>
                               <AnimatedSidebarMenuSubButton
+                                href="/dashboard/seller/listings"
                                 isActive={
                                   pathname === "/dashboard/seller/listings"
                                 }
                                 icon={<Package className="size-3.5" />}
-                                onSelect={() =>
-                                  router.push("/dashboard/seller/listings")
-                                }
                               >
                                 My Listings
                               </AnimatedSidebarMenuSubButton>
                             </AnimatedSidebarMenuSubItem>
                             <AnimatedSidebarMenuSubItem>
                               <AnimatedSidebarMenuSubButton
+                                href="/dashboard/seller/listings/new"
                                 isActive={
                                   pathname === "/dashboard/seller/listings/new"
                                 }
                                 icon={<PlusSquare className="size-3.5" />}
-                                onSelect={() =>
-                                  router.push("/dashboard/seller/listings/new")
-                                }
                               >
                                 Create Listing
                               </AnimatedSidebarMenuSubButton>
@@ -336,11 +328,9 @@ export function DashboardShell({ children }: { children: ReactNode }) {
 
                         <AnimatedSidebarMenuItem>
                           <AnimatedSidebarMenuButton
+                            href="/dashboard/seller/orders"
                             isActive={pathname === "/dashboard/seller/orders"}
                             icon={<FolderKanban className="size-4" />}
-                            onSelect={() =>
-                              router.push("/dashboard/seller/orders")
-                            }
                           >
                             Seller Orders
                           </AnimatedSidebarMenuButton>
@@ -353,9 +343,9 @@ export function DashboardShell({ children }: { children: ReactNode }) {
                       <>
                         <AnimatedSidebarMenuItem>
                           <AnimatedSidebarMenuButton
+                            href="/dashboard/admin"
                             isActive={pathname === "/dashboard/admin"}
                             icon={<ShieldCheck className="size-4" />}
-                            onSelect={() => router.push("/dashboard/admin")}
                           >
                             Admin Analytics
                           </AnimatedSidebarMenuButton>
@@ -384,11 +374,9 @@ export function DashboardShell({ children }: { children: ReactNode }) {
                           >
                             <AnimatedSidebarMenuSubItem>
                               <AnimatedSidebarMenuSubButton
+                                href="/dashboard/admin/sellers"
                                 isActive={
                                   pathname === "/dashboard/admin/sellers"
-                                }
-                                onSelect={() =>
-                                  router.push("/dashboard/admin/sellers")
                                 }
                               >
                                 Seller Applications
@@ -396,11 +384,9 @@ export function DashboardShell({ children }: { children: ReactNode }) {
                             </AnimatedSidebarMenuSubItem>
                             <AnimatedSidebarMenuSubItem>
                               <AnimatedSidebarMenuSubButton
+                                href="/dashboard/admin/listings"
                                 isActive={
                                   pathname === "/dashboard/admin/listings"
-                                }
-                                onSelect={() =>
-                                  router.push("/dashboard/admin/listings")
                                 }
                               >
                                 Listing Moderation
@@ -411,13 +397,11 @@ export function DashboardShell({ children }: { children: ReactNode }) {
 
                         <AnimatedSidebarMenuItem>
                           <AnimatedSidebarMenuButton
+                            href="/dashboard/admin/categories"
                             isActive={
                               pathname === "/dashboard/admin/categories"
                             }
                             icon={<Tag className="size-4" />}
-                            onSelect={() =>
-                              router.push("/dashboard/admin/categories")
-                            }
                           >
                             Categories
                           </AnimatedSidebarMenuButton>
@@ -425,11 +409,9 @@ export function DashboardShell({ children }: { children: ReactNode }) {
 
                         <AnimatedSidebarMenuItem>
                           <AnimatedSidebarMenuButton
+                            href="/dashboard/admin/orders"
                             isActive={pathname === "/dashboard/admin/orders"}
                             icon={<FolderKanban className="size-4" />}
-                            onSelect={() =>
-                              router.push("/dashboard/admin/orders")
-                            }
                           >
                             All Orders
                           </AnimatedSidebarMenuButton>
@@ -437,11 +419,9 @@ export function DashboardShell({ children }: { children: ReactNode }) {
 
                         <AnimatedSidebarMenuItem>
                           <AnimatedSidebarMenuButton
+                            href="/dashboard/admin/users"
                             isActive={pathname === "/dashboard/admin/users"}
                             icon={<Users className="size-4" />}
-                            onSelect={() =>
-                              router.push("/dashboard/admin/users")
-                            }
                           >
                             Users
                           </AnimatedSidebarMenuButton>
@@ -449,13 +429,11 @@ export function DashboardShell({ children }: { children: ReactNode }) {
 
                         <AnimatedSidebarMenuItem>
                           <AnimatedSidebarMenuButton
+                            href="/dashboard/admin/transactions"
                             isActive={
                               pathname === "/dashboard/admin/transactions"
                             }
                             icon={<Receipt className="size-4" />}
-                            onSelect={() =>
-                              router.push("/dashboard/admin/transactions")
-                            }
                           >
                             Transactions
                           </AnimatedSidebarMenuButton>
@@ -463,11 +441,9 @@ export function DashboardShell({ children }: { children: ReactNode }) {
 
                         <AnimatedSidebarMenuItem>
                           <AnimatedSidebarMenuButton
+                            href="/dashboard/admin/reviews"
                             isActive={pathname === "/dashboard/admin/reviews"}
                             icon={<Star className="size-4" />}
-                            onSelect={() =>
-                              router.push("/dashboard/admin/reviews")
-                            }
                           >
                             Reviews
                           </AnimatedSidebarMenuButton>

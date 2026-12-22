@@ -1,7 +1,7 @@
 "use client";
 
 import { Loader2, Users } from "lucide-react";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import { ConfirmDialog } from "@/components/dashboard/ConfirmDialog";
 import { useDashboardAnimations } from "@/components/dashboard/DashboardMotion";
@@ -16,6 +16,10 @@ import { ProtectedRoute } from "@/components/shared/RoleGuard";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/context/AuthContext";
 import { adminApi } from "@/lib/api";
+import {
+  invalidateDashboardCache,
+  useCachedDashboardData,
+} from "@/lib/dashboardCache";
 import { formatDate } from "@/lib/format";
 import type { AdminUser } from "@/types/marketplace";
 
@@ -28,29 +32,26 @@ function AdminUsersContent() {
   const containerRef = useRef<HTMLDivElement>(null);
   const { user: currentAdmin } = useAuth();
 
-  const [users, setUsers] = useState<AdminUser[]>([]);
-  const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");
   const [selectedUser, setSelectedUser] = useState<AdminUser | null>(null);
   const [confirmAction, setConfirmAction] = useState<ConfirmAction>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
 
-  const loadUsers = useCallback(async () => {
-    setLoading(true);
-    try {
-      const res = await adminApi.getUsers({ limit: 200 });
-      setUsers(res.data ?? []);
-    } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Failed to load users");
-    } finally {
-      setLoading(false);
+  const {
+    data: usersData,
+    setData: setUsers,
+    isLoading: loading,
+  } = useCachedDashboardData<AdminUser[]>(
+    "admin:users",
+    () => adminApi.getUsers({ limit: 200 }).then((res) => res.data ?? []),
+    {
+      onError: (err) => {
+        toast.error(err.message || "Failed to load users");
+      },
     }
-  }, []);
-
-  useEffect(() => {
-    void loadUsers();
-  }, [loadUsers]);
+  );
+  const users = useMemo(() => usersData ?? [], [usersData]);
 
   const statusOptions = useMemo(() => {
     let activeCount = 0;
@@ -96,7 +97,7 @@ function AdminUsersContent() {
     if (type === "ban") {
       const nextBanned = !target.isBanned;
       setUsers((prev) =>
-        prev.map((u) =>
+        (prev ?? []).map((u) =>
           u._id === target._id ? { ...u, isBanned: nextBanned } : u
         )
       );
@@ -106,6 +107,7 @@ function AdminUsersContent() {
 
       try {
         await adminApi.toggleBanUser(target._id, nextBanned);
+        invalidateDashboardCache("admin:analytics");
         toast.success(
           nextBanned
             ? `${target.name} has been banned.`
@@ -125,7 +127,7 @@ function AdminUsersContent() {
 
     // Promote user to seller
     setUsers((prev) =>
-      prev.map((u) =>
+      (prev ?? []).map((u) =>
         u._id === target._id
           ? { ...u, role: "seller", sellerStatus: "approved", isVerified: true }
           : u
@@ -144,6 +146,7 @@ function AdminUsersContent() {
 
     try {
       await adminApi.promoteUser(target._id);
+      invalidateDashboardCache("admin:analytics");
       toast.success(`${target.name} promoted to approved seller.`);
     } catch (err) {
       setUsers(prevUsers);

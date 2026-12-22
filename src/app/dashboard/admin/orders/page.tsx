@@ -8,7 +8,7 @@ import {
   Loader2,
 } from "lucide-react";
 import Link from "next/link";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import { useDashboardAnimations } from "@/components/dashboard/DashboardMotion";
 import {
@@ -20,8 +20,18 @@ import {
 import { ProtectedRoute } from "@/components/shared/RoleGuard";
 import { Button } from "@/components/ui/button";
 import { ordersApi } from "@/lib/api";
+import {
+  invalidateDashboardCache,
+  useCachedDashboardData,
+} from "@/lib/dashboardCache";
 import { formatBDT, formatDate } from "@/lib/format";
 import type { Order, OrderStatus } from "@/types/marketplace";
+
+interface AdminOrdersCacheData {
+  orders: Order[];
+  totalPages: number;
+  totalCount: number;
+}
 
 const STATUS_OPTIONS = [
   { label: "All", value: "" },
@@ -39,36 +49,38 @@ function AdminOrdersContent() {
   const [orderStatus, setOrderStatus] = useState("");
   const [paymentStatus, setPaymentStatus] = useState("");
   const [page, setPage] = useState(1);
-  const [totalPages, setTotalPages] = useState(1);
-  const [totalCount, setTotalCount] = useState(0);
-  const [orders, setOrders] = useState<Order[]>([]);
-  const [loading, setLoading] = useState(true);
   const [busyId, setBusyId] = useState<string | null>(null);
 
-  const loadOrders = useCallback(async () => {
-    setLoading(true);
-    try {
+  const cacheKey = `admin:orders:${orderStatus}:${paymentStatus}:${page}`;
+  const {
+    data: ordersPayload,
+    isLoading: loading,
+    refetch,
+  } = useCachedDashboardData<AdminOrdersCacheData>(
+    cacheKey,
+    async () => {
       const res = await ordersApi.getAdminOrders({
         orderStatus: orderStatus || undefined,
         paymentStatus: paymentStatus || undefined,
         page,
         limit: 15,
       });
-      setOrders(res.data ?? []);
-      setTotalPages(Math.max(1, res.meta?.totalPages ?? 1));
-      setTotalCount(res.meta?.total ?? (res.data ?? []).length);
-    } catch (err) {
-      toast.error(
-        err instanceof Error ? err.message : "Failed to load orders"
-      );
-    } finally {
-      setLoading(false);
+      return {
+        orders: res.data ?? [],
+        totalPages: Math.max(1, res.meta?.totalPages ?? 1),
+        totalCount: res.meta?.total ?? (res.data ?? []).length,
+      };
+    },
+    {
+      onError: (err) => {
+        toast.error(err.message || "Failed to load orders");
+      },
     }
-  }, [orderStatus, paymentStatus, page]);
+  );
 
-  useEffect(() => {
-    void loadOrders();
-  }, [loadOrders]);
+  const orders = useMemo(() => ordersPayload?.orders ?? [], [ordersPayload]);
+  const totalPages = ordersPayload?.totalPages ?? 1;
+  const totalCount = ordersPayload?.totalCount ?? 0;
 
   const filteredOrders = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -109,8 +121,11 @@ function AdminOrdersContent() {
     try {
       setBusyId(orderId);
       await ordersApi.updateStatus(orderId, nextStatus);
+      invalidateDashboardCache("admin:orders");
+      invalidateDashboardCache("admin:analytics");
+      invalidateDashboardCache("admin:transactions");
       toast.success(`Order status updated to ${nextStatus}.`);
-      await loadOrders();
+      await refetch({ force: true, silent: true });
     } catch (err) {
       toast.error(
         err instanceof Error ? err.message : "Failed to update order status"

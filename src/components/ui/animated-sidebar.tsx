@@ -2,6 +2,7 @@
 // beui.dev/components/motion/animated-sidebar
 
 import { ChevronRight } from "lucide-react";
+import Link from "next/link";
 import {
   AnimatePresence,
   type HTMLMotionProps,
@@ -41,6 +42,7 @@ type SidebarCollapsible = "offcanvas" | "icon" | "none";
 
 const MOBILE_QUERY = "(max-width: 767px)";
 const SIDEBAR_KEYBOARD_SHORTCUT = "b";
+const MotionLink = motion.create(Link);
 
 const PANEL_TRANSITION = {
   duration: 0.36,
@@ -957,21 +959,41 @@ export function AnimatedSidebarMenuSubButton({
     className,
   );
 
+  const isInternalLink = Boolean(
+    href && href.startsWith("/") && target !== "_blank",
+  );
+
   return href ? (
-    <motion.a
-      href={href}
-      target={target}
-      rel={rel ?? (target === "_blank" ? "noreferrer noopener" : undefined)}
-      aria-current={isActive ? "page" : undefined}
-      aria-disabled={disabled || undefined}
-      tabIndex={disabled ? -1 : undefined}
-      onClick={select}
-      whileTap={context.reduce || disabled ? undefined : { scale: 0.98 }}
-      transition={SPRING_PRESS}
-      className={interactiveClassName}
-    >
-      {content}
-    </motion.a>
+    isInternalLink ? (
+      <MotionLink
+        href={href}
+        prefetch={true}
+        aria-current={isActive ? "page" : undefined}
+        aria-disabled={disabled || undefined}
+        tabIndex={disabled ? -1 : undefined}
+        onClick={select}
+        whileTap={context.reduce || disabled ? undefined : { scale: 0.98 }}
+        transition={SPRING_PRESS}
+        className={interactiveClassName}
+      >
+        {content}
+      </MotionLink>
+    ) : (
+      <motion.a
+        href={href}
+        target={target}
+        rel={rel ?? (target === "_blank" ? "noreferrer noopener" : undefined)}
+        aria-current={isActive ? "page" : undefined}
+        aria-disabled={disabled || undefined}
+        tabIndex={disabled ? -1 : undefined}
+        onClick={select}
+        whileTap={context.reduce || disabled ? undefined : { scale: 0.98 }}
+        transition={SPRING_PRESS}
+        className={interactiveClassName}
+      >
+        {content}
+      </motion.a>
+    )
   ) : (
     <motion.button
       type="button"
@@ -1111,24 +1133,47 @@ export function AnimatedSidebarMenuButton({
     className,
   );
 
+  const isInternalLink = Boolean(
+    href && href.startsWith("/") && target !== "_blank",
+  );
+
   return href ? (
-    <motion.a
-      href={href}
-      target={target}
-      rel={rel ?? (target === "_blank" ? "noreferrer noopener" : undefined)}
-      aria-current={isActive ? "page" : undefined}
-      aria-expanded={ariaExpanded}
-      aria-disabled={disabled || undefined}
-      aria-label={panel.collapsed ? textLabel : undefined}
-      title={panel.collapsed ? textLabel : undefined}
-      tabIndex={disabled ? -1 : undefined}
-      onClick={select}
-      whileTap={context.reduce || disabled ? undefined : { scale: 0.98 }}
-      transition={SPRING_PRESS}
-      className={interactiveClassName}
-    >
-      {content}
-    </motion.a>
+    isInternalLink ? (
+      <MotionLink
+        href={href}
+        prefetch={true}
+        aria-current={isActive ? "page" : undefined}
+        aria-expanded={ariaExpanded}
+        aria-disabled={disabled || undefined}
+        aria-label={panel.collapsed ? textLabel : undefined}
+        title={panel.collapsed ? textLabel : undefined}
+        tabIndex={disabled ? -1 : undefined}
+        onClick={select}
+        whileTap={context.reduce || disabled ? undefined : { scale: 0.98 }}
+        transition={SPRING_PRESS}
+        className={interactiveClassName}
+      >
+        {content}
+      </MotionLink>
+    ) : (
+      <motion.a
+        href={href}
+        target={target}
+        rel={rel ?? (target === "_blank" ? "noreferrer noopener" : undefined)}
+        aria-current={isActive ? "page" : undefined}
+        aria-expanded={ariaExpanded}
+        aria-disabled={disabled || undefined}
+        aria-label={panel.collapsed ? textLabel : undefined}
+        title={panel.collapsed ? textLabel : undefined}
+        tabIndex={disabled ? -1 : undefined}
+        onClick={select}
+        whileTap={context.reduce || disabled ? undefined : { scale: 0.98 }}
+        transition={SPRING_PRESS}
+        className={interactiveClassName}
+      >
+        {content}
+      </motion.a>
+    )
   ) : (
     <motion.button
       type="button"

@@ -1,7 +1,7 @@
 "use client";
 
 import { CheckCircle2, Loader2, Store, X, XCircle } from "lucide-react";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import { useDashboardAnimations } from "@/components/dashboard/DashboardMotion";
 import {
@@ -13,6 +13,10 @@ import {
 import { ProtectedRoute } from "@/components/shared/RoleGuard";
 import { Button } from "@/components/ui/button";
 import { sellerApplicationsApi } from "@/lib/api";
+import {
+  invalidateDashboardCache,
+  useCachedDashboardData,
+} from "@/lib/dashboardCache";
 import { formatDate } from "@/lib/format";
 import type { SellerApplicationItem } from "@/types/marketplace";
 
@@ -20,8 +24,6 @@ function AdminSellersContent() {
   const containerRef = useRef<HTMLDivElement>(null);
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("pending");
-  const [applications, setApplications] = useState<SellerApplicationItem[]>([]);
-  const [loading, setLoading] = useState(true);
   const [busyId, setBusyId] = useState<string | null>(null);
 
   // Optional review note modal for Reject / Approve with feedback
@@ -31,23 +33,20 @@ function AdminSellersContent() {
   } | null>(null);
   const [adminNote, setAdminNote] = useState("");
 
-  const loadApps = useCallback(async () => {
-    setLoading(true);
-    try {
-      const res = await sellerApplicationsApi.listAll({ limit: 100 });
-      setApplications(res.data ?? []);
-    } catch (err) {
-      toast.error(
-        err instanceof Error ? err.message : "Failed to load applications"
-      );
-    } finally {
-      setLoading(false);
+  const {
+    data: applicationsData,
+    setData: setApplications,
+    isLoading: loading,
+  } = useCachedDashboardData<SellerApplicationItem[]>(
+    "admin:sellers",
+    () => sellerApplicationsApi.listAll({ limit: 100 }).then((res) => res.data ?? []),
+    {
+      onError: (err) => {
+        toast.error(err.message || "Failed to load applications");
+      },
     }
-  }, []);
-
-  useEffect(() => {
-    void loadApps();
-  }, [loadApps]);
+  );
+  const applications = useMemo(() => applicationsData ?? [], [applicationsData]);
 
   const statusOptions = useMemo(() => {
     const counts: Record<string, number> = {};
@@ -96,7 +95,7 @@ function AdminSellersContent() {
 
     // Optimistic state update (< 50ms UI feedback, no full refetch)
     setApplications((prev) =>
-      prev.map((app) =>
+      (prev ?? []).map((app) =>
         app._id === id
           ? {
               ...app,
@@ -115,6 +114,8 @@ function AdminSellersContent() {
         status: decision,
         adminNote: trimmedNote || undefined,
       });
+      invalidateDashboardCache("admin:analytics");
+      invalidateDashboardCache("admin:users");
       toast.success(`Seller application ${decision}.`);
     } catch (err) {
       // Roll back on failure

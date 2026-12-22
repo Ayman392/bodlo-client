@@ -2,43 +2,39 @@
 
 import { Heart, Loader2, Trash2 } from "lucide-react";
 import Link from "next/link";
-import { useCallback, useEffect, useState } from "react";
+import { useState } from "react";
 import { toast } from "sonner";
 import { ListingCard } from "@/components/listings/ListingCard";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/context/AuthContext";
 import { usersApi } from "@/lib/api";
+import { useCachedDashboardData } from "@/lib/dashboardCache";
 import type { Listing } from "@/types/marketplace";
 
 export default function UserWishlistPage() {
   const { refreshUser } = useAuth();
-  const [items, setItems] = useState<Listing[]>([]);
-  const [loading, setLoading] = useState(true);
   const [removingId, setRemovingId] = useState<string | null>(null);
 
-  const loadWishlist = useCallback(async () => {
-    setLoading(true);
-    try {
-      const res = await usersApi.getWishlist();
-      setItems(res.data ?? []);
-    } catch (err) {
-      toast.error(
-        err instanceof Error ? err.message : "Failed to load wishlist"
-      );
-    } finally {
-      setLoading(false);
+  const {
+    data: itemsData,
+    setData: setItems,
+    isLoading: loading,
+  } = useCachedDashboardData<Listing[]>(
+    "user:wishlist",
+    () => usersApi.getWishlist().then((res) => res.data ?? []),
+    {
+      onError: (err) => {
+        toast.error(err.message || "Failed to load wishlist");
+      },
     }
-  }, []);
-
-  useEffect(() => {
-    void loadWishlist();
-  }, [loadWishlist]);
+  );
+  const items = itemsData ?? [];
 
   const handleRemove = async (listingId: string) => {
     try {
       setRemovingId(listingId);
       await usersApi.toggleWishlist(listingId);
-      setItems((prev) => prev.filter((item) => item._id !== listingId));
+      setItems((prev) => (prev ?? []).filter((item) => item._id !== listingId));
       void refreshUser();
       toast.success("Removed from wishlist.");
     } catch (err) {

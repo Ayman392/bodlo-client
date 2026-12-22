@@ -1,7 +1,7 @@
 "use client";
 
 import { Loader2, Receipt } from "lucide-react";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import { useDashboardAnimations } from "@/components/dashboard/DashboardMotion";
 import {
@@ -12,8 +12,10 @@ import {
 } from "@/components/dashboard/TablePrimitives";
 import { ProtectedRoute } from "@/components/shared/RoleGuard";
 import { adminApi } from "@/lib/api";
+import { useCachedDashboardData } from "@/lib/dashboardCache";
 import { formatBDT, formatDate } from "@/lib/format";
 import type {
+  AdminTransactionsData,
   AdminTransactionsSummary,
   OrderItem,
   PaymentRecord,
@@ -78,30 +80,29 @@ function resolveTxMeta(tx: PaymentRecord) {
 
 function AdminTransactionsContent() {
   const containerRef = useRef<HTMLDivElement>(null);
-  const [transactions, setTransactions] = useState<PaymentRecord[]>([]);
-  const [summary, setSummary] = useState<AdminTransactionsSummary>(EMPTY_SUMMARY);
-  const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");
 
-  const loadTransactions = useCallback(async () => {
-    setLoading(true);
-    try {
-      const res = await adminApi.getTransactions({ limit: 200 });
-      setTransactions(res.data?.transactions ?? []);
-      setSummary(res.data?.summary ?? EMPTY_SUMMARY);
-    } catch (err) {
-      toast.error(
-        err instanceof Error ? err.message : "Failed to load transactions"
-      );
-    } finally {
-      setLoading(false);
-    }
-  }, []);
+  const { data: txData, isLoading: loading } =
+    useCachedDashboardData<AdminTransactionsData>(
+      "admin:transactions",
+      () =>
+        adminApi.getTransactions({ limit: 200 }).then((res) => ({
+          transactions: res.data?.transactions ?? [],
+          summary: res.data?.summary ?? EMPTY_SUMMARY,
+        })),
+      {
+        onError: (err) => {
+          toast.error(err.message || "Failed to load transactions");
+        },
+      }
+    );
 
-  useEffect(() => {
-    void loadTransactions();
-  }, [loadTransactions]);
+  const transactions = useMemo(
+    () => txData?.transactions ?? [],
+    [txData]
+  );
+  const summary = txData?.summary ?? EMPTY_SUMMARY;
 
   const statusOptions = useMemo(() => {
     const counts = { paid: 0, pending: 0, failed: 0, refunded: 0 };

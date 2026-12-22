@@ -10,7 +10,7 @@ import {
   TrendingUp,
 } from "lucide-react";
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
+import { useRef } from "react";
 import {
   Area,
   AreaChart,
@@ -30,6 +30,7 @@ import {
 import { ProtectedRoute } from "@/components/shared/RoleGuard";
 import { Button } from "@/components/ui/button";
 import { analyticsApi } from "@/lib/api";
+import { useCachedDashboardData } from "@/lib/dashboardCache";
 import { formatBDT, getStatusBadgeColor } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
@@ -65,22 +66,20 @@ interface SellerAnalyticsData {
 
 function SellerAnalyticsContent() {
   const containerRef = useRef<HTMLDivElement>(null);
-  const [data, setData] = useState<SellerAnalyticsData | null>(null);
-  const [loading, setLoading] = useState(true);
+  const { data, isLoading: loading } = useCachedDashboardData<SellerAnalyticsData>(
+    "seller:analytics",
+    () =>
+      analyticsApi
+        .getSellerAnalytics()
+        .then((res) => res.data as SellerAnalyticsData),
+    {
+      onError: (err) => {
+        toast.error(err.message || "Failed to load seller analytics");
+      },
+    }
+  );
 
   useDashboardAnimations(containerRef, [loading, Boolean(data)]);
-
-  useEffect(() => {
-    analyticsApi
-      .getSellerAnalytics()
-      .then((res) => setData(res.data as SellerAnalyticsData))
-      .catch((err) => {
-        toast.error(
-          err instanceof Error ? err.message : "Failed to load seller analytics"
-        );
-      })
-      .finally(() => setLoading(false));
-  }, []);
 
   if (loading) {
     return (

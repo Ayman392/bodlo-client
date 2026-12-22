@@ -10,7 +10,7 @@ import {
   Users,
 } from "lucide-react";
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
+import { useRef } from "react";
 import {
   Area,
   AreaChart,
@@ -29,6 +29,7 @@ import {
 } from "@/components/dashboard/DashboardMotion";
 import { ProtectedRoute } from "@/components/shared/RoleGuard";
 import { analyticsApi } from "@/lib/api";
+import { useCachedDashboardData } from "@/lib/dashboardCache";
 import { formatBDT } from "@/lib/format";
 
 interface AdminAnalyticsData {
@@ -64,22 +65,17 @@ interface AdminAnalyticsData {
 
 function AdminAnalyticsContent() {
   const containerRef = useRef<HTMLDivElement>(null);
-  const [data, setData] = useState<AdminAnalyticsData | null>(null);
-  const [loading, setLoading] = useState(true);
+  const { data, isLoading: loading } = useCachedDashboardData<AdminAnalyticsData>(
+    "admin:analytics",
+    () => analyticsApi.getAdminAnalytics().then((res) => res.data as AdminAnalyticsData),
+    {
+      onError: (err) => {
+        toast.error(err.message || "Failed to load admin analytics");
+      },
+    }
+  );
 
   useDashboardAnimations(containerRef, [loading, Boolean(data)]);
-
-  useEffect(() => {
-    analyticsApi
-      .getAdminAnalytics()
-      .then((res) => setData(res.data as AdminAnalyticsData))
-      .catch((err) => {
-        toast.error(
-          err instanceof Error ? err.message : "Failed to load admin analytics"
-        );
-      })
-      .finally(() => setLoading(false));
-  }, []);
 
   if (loading) {
     return (

@@ -2,19 +2,21 @@
 
 import { CheckCircle2, Clock, Loader2, Store, XCircle } from "lucide-react";
 import Link from "next/link";
-import { useCallback, useEffect, useState, type SyntheticEvent } from "react";
+import { useEffect, useState, type SyntheticEvent } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/context/AuthContext";
 import { sellerApplicationsApi } from "@/lib/api";
+import {
+  invalidateDashboardCache,
+  useCachedDashboardData,
+} from "@/lib/dashboardCache";
 import { formatDate, getStatusBadgeColor } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import type { SellerApplicationItem } from "@/types/marketplace";
 
 export default function ApplySellerPage() {
   const { user, refreshUser } = useAuth();
-  const [applications, setApplications] = useState<SellerApplicationItem[]>([]);
-  const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
 
   const [shopName, setShopName] = useState("");
@@ -23,21 +25,19 @@ export default function ApplySellerPage() {
   const [phone, setPhone] = useState(user?.phone || "");
   const [location, setLocation] = useState(user?.location || user?.address || "");
 
-  const loadApplications = useCallback(async () => {
-    setLoading(true);
-    try {
-      const res = await sellerApplicationsApi.getMine();
-      setApplications(res.data ?? []);
-    } catch {
-      setApplications([]);
-    } finally {
-      setLoading(false);
-    }
-  }, []);
-
-  useEffect(() => {
-    void loadApplications();
-  }, [loadApplications]);
+  const {
+    data: applicationsData,
+    isLoading: loading,
+    refetch,
+  } = useCachedDashboardData<SellerApplicationItem[]>(
+    "user:seller-applications",
+    () =>
+      sellerApplicationsApi
+        .getMine()
+        .then((res) => res.data ?? [])
+        .catch(() => [])
+  );
+  const applications = applicationsData ?? [];
 
   useEffect(() => {
     if (user?.phone && !phone) setPhone(user.phone);
@@ -83,8 +83,10 @@ export default function ApplySellerPage() {
         phone: phone.trim() || undefined,
         address: location.trim() || undefined,
       });
+      invalidateDashboardCache("user:seller-applications");
+      invalidateDashboardCache("admin:sellers");
       toast.success("Seller application submitted! Admin review is pending.");
-      await Promise.all([loadApplications(), refreshUser()]);
+      await Promise.all([refetch({ force: true, silent: true }), refreshUser()]);
     } catch (err) {
       toast.error(
         err instanceof Error ? err.message : "Failed to submit application"

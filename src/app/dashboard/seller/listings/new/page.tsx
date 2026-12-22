@@ -22,6 +22,7 @@ import {
 import { ProtectedRoute } from "@/components/shared/RoleGuard";
 import { Button } from "@/components/ui/button";
 import { categoriesApi, listingsApi } from "@/lib/api";
+import { invalidateDashboardCache } from "@/lib/dashboardCache";
 import { formatBDT } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import type { Category, ListingCondition } from "@/types/marketplace";
@@ -196,6 +197,9 @@ function CreateListingContent() {
         images,
         specifications,
       });
+      invalidateDashboardCache("seller:listings");
+      invalidateDashboardCache("seller:analytics");
+      invalidateDashboardCache("admin:listings");
       toast.success("Listing submitted! It will go live after admin approval.");
       router.push("/dashboard/seller/listings");
     } catch (err) {

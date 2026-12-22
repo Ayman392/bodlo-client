@@ -2,7 +2,7 @@
 
 import { Loader2, Star } from "lucide-react";
 import Link from "next/link";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import { ConfirmDialog } from "@/components/dashboard/ConfirmDialog";
 import { useDashboardAnimations } from "@/components/dashboard/DashboardMotion";
@@ -13,36 +13,35 @@ import {
 import { ProtectedRoute } from "@/components/shared/RoleGuard";
 import { Button } from "@/components/ui/button";
 import { adminApi } from "@/lib/api";
+import {
+  invalidateDashboardCache,
+  useCachedDashboardData,
+} from "@/lib/dashboardCache";
 import { formatDate } from "@/lib/format";
 import type { Review } from "@/types/marketplace";
 
 function AdminReviewsContent() {
   const containerRef = useRef<HTMLDivElement>(null);
-  const [reviews, setReviews] = useState<Review[]>([]);
-  const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
   const [ratingFilter, setRatingFilter] = useState("all");
   const [expandedIds, setExpandedIds] = useState<Record<string, boolean>>({});
   const [deleteTarget, setDeleteTarget] = useState<Review | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
 
-  const loadReviews = useCallback(async () => {
-    setLoading(true);
-    try {
-      const res = await adminApi.getReviews({ limit: 200 });
-      setReviews(res.data ?? []);
-    } catch (err) {
-      toast.error(
-        err instanceof Error ? err.message : "Failed to load reviews"
-      );
-    } finally {
-      setLoading(false);
+  const {
+    data: reviewsData,
+    setData: setReviews,
+    isLoading: loading,
+  } = useCachedDashboardData<Review[]>(
+    "admin:reviews",
+    () => adminApi.getReviews({ limit: 200 }).then((res) => res.data ?? []),
+    {
+      onError: (err) => {
+        toast.error(err.message || "Failed to load reviews");
+      },
     }
-  }, []);
-
-  useEffect(() => {
-    void loadReviews();
-  }, [loadReviews]);
+  );
+  const reviews = useMemo(() => reviewsData ?? [], [reviewsData]);
 
   const ratingOptions = useMemo(() => {
     const counts = { r5: 0, r4: 0, r3: 0, low: 0 };
@@ -107,10 +106,11 @@ function AdminReviewsContent() {
 
     setDeleteTarget(null);
     setBusyId(target._id);
-    setReviews((prev) => prev.filter((r) => r._id !== target._id));
+    setReviews((prev) => (prev ?? []).filter((r) => r._id !== target._id));
 
     try {
       await adminApi.deleteReview(target._id);
+      invalidateDashboardCache("admin:analytics");
       toast.success("Review deleted.");
     } catch (err) {
       setReviews(prevReviews);

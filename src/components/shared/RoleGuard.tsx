@@ -25,6 +25,7 @@ export function RoleGuard({
   const { user, isLoading } = useAuth();
   const router = useRouter();
   const pathname = usePathname();
+  const allowedRolesKey = allowedRoles?.join(",") ?? "";
 
   useEffect(() => {
     if (isLoading) return;
@@ -37,7 +38,11 @@ export function RoleGuard({
       return;
     }
 
-    if (allowedRoles && !allowedRoles.includes(user.role)) {
+    const parsedAllowedRoles = allowedRolesKey
+      ? (allowedRolesKey.split(",") as UserRole[])
+      : null;
+
+    if (parsedAllowedRoles && !parsedAllowedRoles.includes(user.role)) {
       if (
         requireApprovedSeller &&
         (user.sellerStatus === "pending" || user.sellerStatus === "rejected")
@@ -46,7 +51,7 @@ export function RoleGuard({
       }
       router.replace("/unauthorized");
     }
-  }, [isLoading, user, allowedRoles, requireApprovedSeller, router, pathname]);
+  }, [isLoading, user, allowedRolesKey, requireApprovedSeller, router, pathname]);
 
   if (isLoading) {
     return (

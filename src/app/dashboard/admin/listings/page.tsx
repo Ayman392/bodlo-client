@@ -9,7 +9,7 @@ import {
   XCircle,
 } from "lucide-react";
 import Link from "next/link";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import { useDashboardAnimations } from "@/components/dashboard/DashboardMotion";
 import {
@@ -21,6 +21,10 @@ import {
 import { ProtectedRoute } from "@/components/shared/RoleGuard";
 import { Button } from "@/components/ui/button";
 import { listingsApi } from "@/lib/api";
+import {
+  invalidateDashboardCache,
+  useCachedDashboardData,
+} from "@/lib/dashboardCache";
 import { formatBDT, formatDate } from "@/lib/format";
 import type { Listing } from "@/types/marketplace";
 
@@ -28,27 +32,22 @@ function AdminListingsContent() {
   const containerRef = useRef<HTMLDivElement>(null);
   const [statusFilter, setStatusFilter] = useState("pending");
   const [search, setSearch] = useState("");
-  const [listings, setListings] = useState<Listing[]>([]);
-  const [loading, setLoading] = useState(true);
   const [busyId, setBusyId] = useState<string | null>(null);
 
-  const loadListings = useCallback(async () => {
-    setLoading(true);
-    try {
-      const res = await listingsApi.listAdmin({ limit: 100 });
-      setListings(res.data ?? []);
-    } catch (err) {
-      toast.error(
-        err instanceof Error ? err.message : "Failed to load listings"
-      );
-    } finally {
-      setLoading(false);
+  const {
+    data: listingsData,
+    setData: setListings,
+    isLoading: loading,
+  } = useCachedDashboardData<Listing[]>(
+    "admin:listings",
+    () => listingsApi.listAdmin({ limit: 100 }).then((res) => res.data ?? []),
+    {
+      onError: (err) => {
+        toast.error(err.message || "Failed to load listings");
+      },
     }
-  }, []);
-
-  useEffect(() => {
-    void loadListings();
-  }, [loadListings]);
+  );
+  const listings = useMemo(() => listingsData ?? [], [listingsData]);
 
   const statusOptions = useMemo(() => {
     const counts: Record<string, number> = {};
@@ -116,7 +115,7 @@ function AdminListingsContent() {
 
     // Optimistic state update (< 50ms UI feedback, no full refetch)
     setListings((prev) =>
-      prev.map((item) => {
+      (prev ?? []).map((item) => {
         if (item._id !== id) return item;
         const nextStatus = payload.status ?? item.status;
         const nextFeatured =
@@ -136,6 +135,8 @@ function AdminListingsContent() {
 
     try {
       await listingsApi.moderate(id, payload);
+      invalidateDashboardCache("admin:analytics");
+      invalidateDashboardCache("seller:listings");
       toast.success("Listing updated.");
     } catch (err) {
       // Roll back on failure

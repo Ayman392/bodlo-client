@@ -2,7 +2,7 @@
 
 import { CheckCircle2, FolderKanban, Loader2, Truck } from "lucide-react";
 import Link from "next/link";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import { useDashboardAnimations } from "@/components/dashboard/DashboardMotion";
 import {
@@ -14,34 +14,33 @@ import {
 import { ProtectedRoute } from "@/components/shared/RoleGuard";
 import { Button } from "@/components/ui/button";
 import { ordersApi } from "@/lib/api";
+import {
+  invalidateDashboardCache,
+  useCachedDashboardData,
+} from "@/lib/dashboardCache";
 import { formatBDT, formatDate } from "@/lib/format";
 import type { Order } from "@/types/marketplace";
 
 function SellerOrdersContent() {
   const containerRef = useRef<HTMLDivElement>(null);
-  const [orders, setOrders] = useState<Order[]>([]);
-  const [loading, setLoading] = useState(true);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");
 
-  const loadOrders = useCallback(async () => {
-    setLoading(true);
-    try {
-      const res = await ordersApi.getSellerOrders({ limit: 50 });
-      setOrders(res.data ?? []);
-    } catch (err) {
-      toast.error(
-        err instanceof Error ? err.message : "Failed to load seller orders"
-      );
-    } finally {
-      setLoading(false);
+  const {
+    data: ordersData,
+    isLoading: loading,
+    refetch,
+  } = useCachedDashboardData<Order[]>(
+    "seller:orders",
+    () => ordersApi.getSellerOrders({ limit: 50 }).then((res) => res.data ?? []),
+    {
+      onError: (err) => {
+        toast.error(err.message || "Failed to load seller orders");
+      },
     }
-  }, []);
-
-  useEffect(() => {
-    void loadOrders();
-  }, [loadOrders]);
+  );
+  const orders = useMemo(() => ordersData ?? [], [ordersData]);
 
   const statusOptions = useMemo(() => {
     const counts: Record<string, number> = {};
@@ -95,8 +94,10 @@ function SellerOrdersContent() {
     try {
       setBusyId(orderId);
       await ordersApi.updateStatus(orderId, nextStatus);
+      invalidateDashboardCache("seller:orders");
+      invalidateDashboardCache("seller:analytics");
       toast.success(`Order marked as ${nextStatus}.`);
-      await loadOrders();
+      await refetch({ force: true, silent: true });
     } catch (err) {
       toast.error(
         err instanceof Error ? err.message : "Failed to update order status"
