@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode, type SyntheticEvent } from "react";
 import { useRouter } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
 import {
@@ -158,7 +158,7 @@ function NotchSearchBar({
 }: {
   value: string;
   onChange: (value: string) => void;
-  onSubmit: (e: FormEvent) => void;
+  onSubmit: (e: SyntheticEvent<HTMLFormElement>) => void;
   widthClass?: string;
 }) {
   return (
@@ -392,7 +392,7 @@ export default function BodloNavbar({
     );
   };
 
-  const handleSearchSubmit = (e: FormEvent) => {
+  const handleSearchSubmit = (e: SyntheticEvent<HTMLFormElement>) => {
     e.preventDefault();
     const q = searchQuery.trim();
     setMobileOpen(false);
