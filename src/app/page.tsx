@@ -3,6 +3,7 @@
 import { BodloFeaturedListings } from "@/components/home/BodloFeaturedListings";
 import { BodloHero } from "@/components/home/BodloHero";
 import { HowBodloWorks } from "@/components/home/HowBodloWorks";
+import { LiveCategoryStrip } from "@/components/home/LiveCategoryStrip";
 import { PopularCategories } from "@/components/home/PopularCategories";
 import { SellerCTA } from "@/components/home/SellerCTA";
 import { Testimonials } from "@/components/home/Testimonials";
@@ -13,6 +14,9 @@ export default function HomePage() {
     <div className="flex flex-col">
       {/* 1. Hero Section (rendered directly below BodloNavbar from RootLayout) */}
       <BodloHero />
+
+      {/* Live Category Strip */}
+      <LiveCategoryStrip />
 
       {/* 2. Featured Listings */}
       <BodloFeaturedListings />

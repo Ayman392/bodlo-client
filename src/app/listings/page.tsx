@@ -1,68 +1,205 @@
 "use client";
 
-import { ChevronLeft, ChevronRight, Filter, Loader2, Search, X } from "lucide-react";
+import {
+  ChevronLeft,
+  ChevronRight,
+  Loader2,
+  Search,
+  SlidersHorizontal,
+  X,
+} from "lucide-react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Suspense, useCallback, useEffect, useState, type FormEvent } from "react";
+import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   ListingCard,
   ListingCardSkeleton,
 } from "@/components/listings/ListingCard";
 import { Button } from "@/components/ui/button";
-import { apiFetch } from "@/lib/api";
-import type { CategoryItem, ListingItem } from "@/types/marketplace";
+import { categoriesApi, listingsApi } from "@/lib/api";
+import { cn } from "@/lib/utils";
+import type { Category, Listing } from "@/types/marketplace";
 
-const CONDITIONS = ["new", "like-new", "used", "refurbished"] as const;
+const CONDITION_OPTIONS = [
+  { label: "All", value: "" },
+  { label: "Like New", value: "like-new" },
+  { label: "Good", value: "good" },
+  { label: "Fair", value: "fair" },
+] as const;
+
+const LOCATION_SUGGESTIONS = [
+  "Mirpur, Dhaka",
+  "Dhanmondi, Dhaka",
+  "Uttara, Dhaka",
+  "Banani, Dhaka",
+  "Gulshan, Dhaka",
+  "Mohammadpur, Dhaka",
+  "Chattogram",
+  "Sylhet",
+  "Rajshahi",
+] as const;
+
+function buildPaginationItems(currentPage: number, totalPages: number): Array<number | "..."> {
+  if (totalPages <= 7) {
+    return Array.from({ length: totalPages }, (_, i) => i + 1);
+  }
+  const items: Array<number | "..."> = [1];
+  const start = Math.max(2, currentPage - 1);
+  const end = Math.min(totalPages - 1, currentPage + 1);
+
+  if (start > 2) items.push("...");
+  for (let p = start; p <= end; p++) items.push(p);
+  if (end < totalPages - 1) items.push("...");
+  items.push(totalPages);
+  return items;
+}
 
 function BrowseListingsContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
+  const searchParamsStr = searchParams.toString();
 
-  const [search, setSearch] = useState(searchParams.get("search") || "");
-  const [category, setCategory] = useState(searchParams.get("category") || "");
+  const [searchInput, setSearchInput] = useState(
+    () => searchParams.get("search") || ""
+  );
+  const [search, setSearch] = useState(() => searchParams.get("search") || "");
+  const [category, setCategory] = useState(
+    () => searchParams.get("category") || ""
+  );
   const [condition, setCondition] = useState(
-    searchParams.get("condition") || ""
+    () => searchParams.get("condition") || ""
   );
-  const [location, setLocation] = useState(searchParams.get("location") || "");
-  const [minPrice, setMinPrice] = useState(searchParams.get("minPrice") || "");
-  const [maxPrice, setMaxPrice] = useState(searchParams.get("maxPrice") || "");
+  const [location, setLocation] = useState(
+    () => searchParams.get("location") || ""
+  );
+  const [minPrice, setMinPrice] = useState(
+    () => searchParams.get("minPrice") || ""
+  );
+  const [maxPrice, setMaxPrice] = useState(
+    () => searchParams.get("maxPrice") || ""
+  );
   const [featured, setFeatured] = useState(
-    searchParams.get("featured") === "true"
+    () => searchParams.get("featured") === "true"
   );
-  const [sort, setSort] = useState(searchParams.get("sort") || "newest");
-  const [page, setPage] = useState(Number(searchParams.get("page")) || 1);
+  const [sort, setSort] = useState(
+    () => searchParams.get("sort") || "newest"
+  );
+  const [page, setPage] = useState(() => {
+    const raw = Number(searchParams.get("page"));
+    return Number.isFinite(raw) && raw > 0 ? Math.floor(raw) : 1;
+  });
 
-  const [categories, setCategories] = useState<CategoryItem[]>([]);
-  const [listings, setListings] = useState<ListingItem[]>([]);
+  const [categories, setCategories] = useState<Category[]>([]);
+  const [listings, setListings] = useState<Listing[]>([]);
   const [total, setTotal] = useState(0);
   const [totalPages, setTotalPages] = useState(1);
   const [loading, setLoading] = useState(true);
 
+  const lastUrlRef = useRef<string>(searchParamsStr);
+
+  // Sync external URL changes (e.g., navbar search submission) into state
   useEffect(() => {
-    apiFetch<CategoryItem[]>("/api/categories")
+    if (searchParamsStr === lastUrlRef.current) return;
+    lastUrlRef.current = searchParamsStr;
+
+    const urlSearch = searchParams.get("search") || "";
+    const urlCategory = searchParams.get("category") || "";
+    const urlCondition = searchParams.get("condition") || "";
+    const urlLocation = searchParams.get("location") || "";
+    const urlMinPrice = searchParams.get("minPrice") || "";
+    const urlMaxPrice = searchParams.get("maxPrice") || "";
+    const urlFeatured = searchParams.get("featured") === "true";
+    const urlSort = searchParams.get("sort") || "newest";
+    const rawPage = Number(searchParams.get("page"));
+    const urlPage = Number.isFinite(rawPage) && rawPage > 0 ? Math.floor(rawPage) : 1;
+
+    setSearchInput(urlSearch);
+    setSearch(urlSearch);
+    setCategory(urlCategory);
+    setCondition(urlCondition);
+    setLocation(urlLocation);
+    setMinPrice(urlMinPrice);
+    setMaxPrice(urlMaxPrice);
+    setFeatured(urlFeatured);
+    setSort(urlSort);
+    setPage(urlPage);
+  }, [searchParams, searchParamsStr]);
+
+  // Debounce searchInput -> search (350ms)
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      const trimmed = searchInput.trim();
+      setSearch((prev) => {
+        if (prev !== trimmed) {
+          setPage(1);
+          return trimmed;
+        }
+        return prev;
+      });
+    }, 350);
+
+    return () => clearTimeout(timer);
+  }, [searchInput]);
+
+  // Sync local filter state back into the URL query string
+  useEffect(() => {
+    const params = new URLSearchParams();
+    if (search) params.set("search", search);
+    if (category) params.set("category", category);
+    if (condition) params.set("condition", condition);
+    if (location.trim()) params.set("location", location.trim());
+    if (minPrice) params.set("minPrice", minPrice);
+    if (maxPrice) params.set("maxPrice", maxPrice);
+    if (featured) params.set("featured", "true");
+    if (sort && sort !== "newest") params.set("sort", sort);
+    if (page > 1) params.set("page", String(page));
+
+    const nextQuery = params.toString();
+    if (nextQuery !== lastUrlRef.current) {
+      lastUrlRef.current = nextQuery;
+      router.replace(`/listings${nextQuery ? `?${nextQuery}` : ""}`, {
+        scroll: false,
+      });
+    }
+  }, [
+    search,
+    category,
+    condition,
+    location,
+    minPrice,
+    maxPrice,
+    featured,
+    sort,
+    page,
+    router,
+  ]);
+
+  // Load categories once
+  useEffect(() => {
+    categoriesApi
+      .getAll()
       .then((res) => setCategories(res.data ?? []))
       .catch(() => setCategories([]));
   }, []);
 
+  // Fetch filtered listings
   const fetchListings = useCallback(async () => {
     setLoading(true);
     try {
-      const res = await apiFetch<ListingItem[]>("/api/listings", {
-        query: {
-          search: search || undefined,
-          category: category || undefined,
-          condition: condition || undefined,
-          location: location || undefined,
-          minPrice: minPrice || undefined,
-          maxPrice: maxPrice || undefined,
-          featured: featured ? "true" : undefined,
-          sort,
-          page,
-          limit: 12,
-        },
+      const res = await listingsApi.list({
+        search: search || undefined,
+        category: category || undefined,
+        condition: condition || undefined,
+        location: location.trim() || undefined,
+        minPrice: minPrice || undefined,
+        maxPrice: maxPrice || undefined,
+        featured: featured ? "true" : undefined,
+        sort,
+        page,
+        limit: 12,
       });
       setListings(res.data ?? []);
-      setTotal(res.total ?? res.meta?.total ?? 0);
-      setTotalPages(Math.max(1, res.totalPages ?? res.meta?.totalPages ?? 1));
+      setTotal(res.meta?.total ?? res.total ?? 0);
+      setTotalPages(Math.max(1, res.meta?.totalPages ?? res.totalPages ?? 1));
     } catch {
       setListings([]);
       setTotal(0);
@@ -86,22 +223,21 @@ function BrowseListingsContent() {
     void fetchListings();
   }, [fetchListings]);
 
-  const handleApplyFilters = (e: FormEvent) => {
-    e.preventDefault();
-    setPage(1);
-    const params = new URLSearchParams();
-    if (search.trim()) params.set("search", search.trim());
-    if (category) params.set("category", category);
-    if (condition) params.set("condition", condition);
-    if (location.trim()) params.set("location", location.trim());
-    if (minPrice) params.set("minPrice", minPrice);
-    if (maxPrice) params.set("maxPrice", maxPrice);
-    if (featured) params.set("featured", "true");
-    if (sort !== "newest") params.set("sort", sort);
-    router.replace(`/listings${params.toString() ? `?${params.toString()}` : ""}`);
-  };
+  const activeFilterCount = useMemo(() => {
+    let count = 0;
+    if (search) count++;
+    if (category) count++;
+    if (condition) count++;
+    if (location.trim()) count++;
+    if (minPrice) count++;
+    if (maxPrice) count++;
+    if (featured) count++;
+    if (sort !== "newest") count++;
+    return count;
+  }, [search, category, condition, location, minPrice, maxPrice, featured, sort]);
 
-  const handleReset = () => {
+  const handleClearFilters = () => {
+    setSearchInput("");
     setSearch("");
     setCategory("");
     setCondition("");
@@ -111,117 +247,182 @@ function BrowseListingsContent() {
     setFeatured(false);
     setSort("newest");
     setPage(1);
-    router.replace("/listings");
+    lastUrlRef.current = "";
+    router.replace("/listings", { scroll: false });
   };
+
+  const handlePageChange = (nextPage: number) => {
+    setPage(nextPage);
+    if (typeof window !== "undefined") {
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+  };
+
+  const paginationItems = useMemo(
+    () => buildPaginationItems(page, totalPages),
+    [page, totalPages]
+  );
 
   return (
     <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
-      <div className="mb-8 flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
+      {/* Header */}
+      <div className="mb-8 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <h1 className="text-3xl font-bold tracking-tight">Browse Listings</h1>
+          <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[#1b7a53] dark:text-emerald-400">
+            Bodlo Marketplace
+          </p>
+          <h1 className="mt-1 text-3xl font-bold tracking-tight text-zinc-900 dark:text-white">
+            Browse Listings
+          </h1>
           <p className="mt-1 text-sm text-muted-foreground">
             {total} verified pre-owned {total === 1 ? "item" : "items"} available
-            on Bodlo
+            across Bangladesh
           </p>
         </div>
+
         <div className="flex items-center gap-2">
-          <label htmlFor="sort" className="text-xs font-medium text-muted-foreground">
+          <label
+            htmlFor="sort-select"
+            className="text-xs font-medium text-muted-foreground"
+          >
             Sort by:
           </label>
           <select
-            id="sort"
+            id="sort-select"
             value={sort}
             onChange={(e) => {
               setSort(e.target.value);
               setPage(1);
             }}
-            className="h-9 rounded-lg border bg-background px-3 text-sm"
+            className="h-9 rounded-xl border border-[#1b7a53]/20 bg-[#fbfdfb] px-3 text-sm text-zinc-900 focus:border-[#1b7a53] focus:outline-none focus:ring-2 focus:ring-[#1b7a53]/20 dark:border-[#1b7a53]/30 dark:bg-[#111e18] dark:text-zinc-100"
           >
-            <option value="newest">Newest First</option>
+            <option value="newest">Newest</option>
             <option value="price_asc">Price: Low to High</option>
             <option value="price_desc">Price: High to Low</option>
-            <option value="popular">Most Popular (Views)</option>
+            <option value="popular">Most Popular</option>
           </select>
         </div>
       </div>
 
-      {/* Filters Form */}
-      <form
-        onSubmit={handleApplyFilters}
-        className="mb-8 rounded-xl border bg-card p-4 sm:p-5 space-y-4"
-      >
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
-          <div className="relative">
+      {/* Filter Bar */}
+      <div className="mb-8 space-y-4 rounded-2xl border border-[#1b7a53]/15 bg-[#fbfdfb] p-4 shadow-xs sm:p-5 dark:border-[#1b7a53]/25 dark:bg-[#111e18]">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-12">
+          {/* Search Input */}
+          <div className="relative lg:col-span-4">
             <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
             <input
               type="search"
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              placeholder="Search title or description..."
-              className="h-9 w-full rounded-lg border bg-background pl-9 pr-3 text-sm"
+              value={searchInput}
+              onChange={(e) => setSearchInput(e.target.value)}
+              placeholder="Search laptops, phones, furniture..."
+              aria-label="Search listings"
+              className="h-10 w-full rounded-xl border border-[#1b7a53]/20 bg-white pl-9 pr-3 text-sm text-zinc-900 placeholder:text-zinc-400 focus:border-[#1b7a53] focus:outline-none focus:ring-2 focus:ring-[#1b7a53]/20 dark:border-[#1b7a53]/30 dark:bg-[#0b1410] dark:text-zinc-100"
             />
           </div>
 
-          <select
-            value={category}
-            onChange={(e) => {
-              setCategory(e.target.value);
-              setPage(1);
-            }}
-            className="h-9 rounded-lg border bg-background px-3 text-sm"
-          >
-            <option value="">All Categories</option>
-            {categories.map((cat) => (
-              <option key={cat._id} value={cat._id}>
-                {cat.name}
-              </option>
-            ))}
-          </select>
+          {/* Category Dropdown */}
+          <div className="lg:col-span-3">
+            <select
+              value={category}
+              onChange={(e) => {
+                setCategory(e.target.value);
+                setPage(1);
+              }}
+              aria-label="Filter by category"
+              className="h-10 w-full rounded-xl border border-[#1b7a53]/20 bg-white px-3 text-sm text-zinc-900 focus:border-[#1b7a53] focus:outline-none focus:ring-2 focus:ring-[#1b7a53]/20 dark:border-[#1b7a53]/30 dark:bg-[#0b1410] dark:text-zinc-100"
+            >
+              <option value="">All Categories</option>
+              {categories.map((cat) => (
+                <option key={cat._id} value={cat.slug || cat._id}>
+                  {cat.name}
+                  {typeof cat.listingCount === "number"
+                    ? ` (${cat.listingCount})`
+                    : ""}
+                </option>
+              ))}
+            </select>
+          </div>
 
-          <select
-            value={condition}
-            onChange={(e) => {
-              setCondition(e.target.value);
-              setPage(1);
-            }}
-            className="h-9 rounded-lg border bg-background px-3 text-sm capitalize"
-          >
-            <option value="">Any Condition</option>
-            {CONDITIONS.map((cond) => (
-              <option key={cond} value={cond}>
-                {cond}
-              </option>
-            ))}
-          </select>
+          {/* Location Input with quick Bangladesh suggestions */}
+          <div className="lg:col-span-3">
+            <input
+              type="text"
+              list="bodlo-location-options"
+              value={location}
+              onChange={(e) => {
+                setLocation(e.target.value);
+                setPage(1);
+              }}
+              placeholder="Location (e.g. Mirpur, Dhaka)"
+              aria-label="Filter by location"
+              className="h-10 w-full rounded-xl border border-[#1b7a53]/20 bg-white px-3 text-sm text-zinc-900 placeholder:text-zinc-400 focus:border-[#1b7a53] focus:outline-none focus:ring-2 focus:ring-[#1b7a53]/20 dark:border-[#1b7a53]/30 dark:bg-[#0b1410] dark:text-zinc-100"
+            />
+            <datalist id="bodlo-location-options">
+              {LOCATION_SUGGESTIONS.map((loc) => (
+                <option key={loc} value={loc} />
+              ))}
+            </datalist>
+          </div>
 
-          <input
-            type="text"
-            value={location}
-            onChange={(e) => setLocation(e.target.value)}
-            placeholder="Location (e.g. Dhaka)"
-            className="h-9 rounded-lg border bg-background px-3 text-sm"
-          />
-        </div>
-
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex flex-wrap items-center gap-3">
+          {/* Price Range */}
+          <div className="flex items-center gap-2 lg:col-span-2">
             <input
               type="number"
               min={0}
               value={minPrice}
-              onChange={(e) => setMinPrice(e.target.value)}
+              onChange={(e) => {
+                setMinPrice(e.target.value);
+                setPage(1);
+              }}
               placeholder="Min ৳"
-              className="h-9 w-28 rounded-lg border bg-background px-3 text-sm"
+              aria-label="Minimum price in BDT"
+              className="h-10 w-full rounded-xl border border-[#1b7a53]/20 bg-white px-2.5 text-sm text-zinc-900 placeholder:text-zinc-400 focus:border-[#1b7a53] focus:outline-none focus:ring-2 focus:ring-[#1b7a53]/20 dark:border-[#1b7a53]/30 dark:bg-[#0b1410] dark:text-zinc-100"
             />
             <input
               type="number"
               min={0}
               value={maxPrice}
-              onChange={(e) => setMaxPrice(e.target.value)}
+              onChange={(e) => {
+                setMaxPrice(e.target.value);
+                setPage(1);
+              }}
               placeholder="Max ৳"
-              className="h-9 w-28 rounded-lg border bg-background px-3 text-sm"
+              aria-label="Maximum price in BDT"
+              className="h-10 w-full rounded-xl border border-[#1b7a53]/20 bg-white px-2.5 text-sm text-zinc-900 placeholder:text-zinc-400 focus:border-[#1b7a53] focus:outline-none focus:ring-2 focus:ring-[#1b7a53]/20 dark:border-[#1b7a53]/30 dark:bg-[#0b1410] dark:text-zinc-100"
             />
-            <label className="inline-flex items-center gap-2 text-sm cursor-pointer">
+          </div>
+        </div>
+
+        {/* Bottom row: Condition Pills + Featured + Clear */}
+        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#1b7a53]/10 pt-3.5 dark:border-[#1b7a53]/20">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="inline-flex items-center gap-1 pr-1 text-xs font-medium text-muted-foreground">
+              <SlidersHorizontal className="h-3.5 w-3.5" />
+              Condition:
+            </span>
+            {CONDITION_OPTIONS.map((opt) => {
+              const active = condition === opt.value;
+              return (
+                <button
+                  key={opt.label}
+                  type="button"
+                  onClick={() => {
+                    setCondition(opt.value);
+                    setPage(1);
+                  }}
+                  className={cn(
+                    "rounded-full border px-3 py-1 text-xs font-medium transition-colors",
+                    active
+                      ? "border-[#1b7a53] bg-[#1b7a53] text-white shadow-xs"
+                      : "border-[#1b7a53]/20 bg-white text-zinc-700 hover:border-[#1b7a53]/50 hover:text-[#1b7a53] dark:border-[#1b7a53]/30 dark:bg-[#0b1410] dark:text-zinc-300 dark:hover:text-emerald-400"
+                  )}
+                >
+                  {opt.label}
+                </button>
+              );
+            })}
+
+            <label className="ml-2 inline-flex cursor-pointer items-center gap-2 text-xs font-medium text-zinc-700 dark:text-zinc-300">
               <input
                 type="checkbox"
                 checked={featured}
@@ -229,26 +430,34 @@ function BrowseListingsContent() {
                   setFeatured(e.target.checked);
                   setPage(1);
                 }}
-                className="rounded border"
+                className="h-4 w-4 rounded border-[#1b7a53]/30 accent-[#1b7a53]"
               />
               Featured only
             </label>
           </div>
 
           <div className="flex items-center gap-2">
-            <Button type="button" variant="ghost" size="sm" onClick={handleReset}>
+            {activeFilterCount > 0 && (
+              <span className="rounded-full bg-[#e8f3ee] px-2.5 py-0.5 text-[11px] font-semibold text-[#1b7a53] dark:bg-[#1b7a53]/20 dark:text-emerald-300">
+                {activeFilterCount} active
+              </span>
+            )}
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              onClick={handleClearFilters}
+              disabled={activeFilterCount === 0}
+              className="text-xs text-zinc-600 hover:text-[#1b7a53] dark:text-zinc-400 dark:hover:text-emerald-400"
+            >
               <X className="mr-1 h-3.5 w-3.5" />
-              Reset
-            </Button>
-            <Button type="submit" size="sm">
-              <Filter className="mr-1.5 h-3.5 w-3.5" />
-              Apply Filters
+              Clear Filters
             </Button>
           </div>
         </div>
-      </form>
+      </div>
 
-      {/* Listings Grid */}
+      {/* Results Grid */}
       {loading ? (
         <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
           {Array.from({ length: 6 }).map((_, i) => (
@@ -256,12 +465,21 @@ function BrowseListingsContent() {
           ))}
         </div>
       ) : listings.length === 0 ? (
-        <div className="rounded-xl border border-dashed p-14 text-center">
-          <p className="text-base font-medium">No matching listings found</p>
-          <p className="mt-1 text-sm text-muted-foreground">
-            Try adjusting your search keywords, price range, or filters.
+        <div className="rounded-2xl border border-dashed border-[#1b7a53]/30 bg-[#fbfdfb]/80 p-14 text-center dark:border-[#1b7a53]/40 dark:bg-[#111e18]/60">
+          <Search className="mx-auto h-9 w-9 text-[#1b7a53]/60 dark:text-emerald-400/60" />
+          <p className="mt-3 text-base font-semibold text-zinc-900 dark:text-white">
+            No matching listings found
           </p>
-          <Button variant="outline" size="sm" className="mt-4" onClick={handleReset}>
+          <p className="mt-1 text-sm text-muted-foreground">
+            Try adjusting your search keywords, location, condition, or BDT
+            price range.
+          </p>
+          <Button
+            variant="outline"
+            size="sm"
+            className="mt-5 border-[#1b7a53]/30 hover:border-[#1b7a53] hover:text-[#1b7a53]"
+            onClick={handleClearFilters}
+          >
             Clear All Filters
           </Button>
         </div>
@@ -273,31 +491,60 @@ function BrowseListingsContent() {
             ))}
           </div>
 
-          {/* Pagination */}
+          {/* Numbered Pagination */}
           {totalPages > 1 && (
-            <div className="mt-10 flex items-center justify-center gap-3">
+            <nav
+              aria-label="Listings pagination"
+              className="mt-10 flex flex-wrap items-center justify-center gap-1.5"
+            >
               <Button
                 variant="outline"
                 size="sm"
                 disabled={page <= 1}
-                onClick={() => setPage((p) => Math.max(1, p - 1))}
+                onClick={() => handlePageChange(Math.max(1, page - 1))}
+                className="border-[#1b7a53]/20 bg-[#fbfdfb] hover:border-[#1b7a53] hover:text-[#1b7a53] dark:border-[#1b7a53]/30 dark:bg-[#111e18]"
               >
                 <ChevronLeft className="mr-1 h-4 w-4" />
                 Previous
               </Button>
-              <span className="text-sm text-muted-foreground">
-                Page <strong>{page}</strong> of <strong>{totalPages}</strong>
-              </span>
+
+              {paginationItems.map((item, idx) =>
+                item === "..." ? (
+                  <span
+                    key={`ellipsis-${idx}`}
+                    className="px-2 text-sm text-muted-foreground"
+                  >
+                    …
+                  </span>
+                ) : (
+                  <button
+                    key={item}
+                    type="button"
+                    aria-current={item === page ? "page" : undefined}
+                    onClick={() => handlePageChange(item)}
+                    className={cn(
+                      "grid h-8 min-w-8 place-items-center rounded-lg border px-2 text-xs font-semibold transition-colors",
+                      item === page
+                        ? "border-[#1b7a53] bg-[#1b7a53] text-white shadow-xs"
+                        : "border-[#1b7a53]/20 bg-[#fbfdfb] text-zinc-700 hover:border-[#1b7a53] hover:text-[#1b7a53] dark:border-[#1b7a53]/30 dark:bg-[#111e18] dark:text-zinc-300"
+                    )}
+                  >
+                    {item}
+                  </button>
+                )
+              )}
+
               <Button
                 variant="outline"
                 size="sm"
                 disabled={page >= totalPages}
-                onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+                onClick={() => handlePageChange(Math.min(totalPages, page + 1))}
+                className="border-[#1b7a53]/20 bg-[#fbfdfb] hover:border-[#1b7a53] hover:text-[#1b7a53] dark:border-[#1b7a53]/30 dark:bg-[#111e18]"
               >
                 Next
                 <ChevronRight className="ml-1 h-4 w-4" />
               </Button>
-            </div>
+            </nav>
           )}
         </>
       )}
@@ -310,7 +557,7 @@ export default function BrowseListingsPage() {
     <Suspense
       fallback={
         <div className="flex min-h-[60vh] items-center justify-center">
-          <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
+          <Loader2 className="h-6 w-6 animate-spin text-[#1b7a53]" />
         </div>
       }
     >

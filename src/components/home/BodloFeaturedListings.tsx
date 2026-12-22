@@ -6,8 +6,9 @@ import Link from "next/link";
 import { ArrowRight, Heart, ShoppingBag } from "lucide-react";
 import { toast } from "sonner";
 import { useAuth } from "@/components/providers/AuthProvider";
-import { apiFetch } from "@/lib/api";
-import { cn, formatTaka } from "@/lib/utils";
+import { apiFetch, listingsApi } from "@/lib/api";
+import { formatBDT } from "@/lib/format";
+import { cn } from "@/lib/utils";
 import type { ListingItem } from "@/types/marketplace";
 
 export type ProductItem = {
@@ -18,6 +19,7 @@ export type ProductItem = {
   price: number;
   salePrice?: number;
   badges: string[];
+  location?: string;
   href?: string;
   isLive?: boolean;
 };
@@ -95,13 +97,12 @@ function mapListingToProduct(item: ListingItem): ProductItem {
 
   return {
     id: item._id,
-    image:
-      item.images?.[0] ||
-      defaultProducts[0].image,
+    image: item.images?.[0] || defaultProducts[0].image,
     imgAlt: item.title,
     name: item.title,
     price: item.price,
     badges: badges.length > 0 ? badges : ["Pre-Owned"],
+    location: item.location,
     href: `/listings/${item._id}`,
     isLive: true,
   };
@@ -131,24 +132,14 @@ export function BodloFeaturedListings({
 
     let cancelled = false;
 
-    apiFetch<ListingItem[]>("/api/listings", {
-      query: { featured: true, limit: 6 },
-    })
-      .then(async (res) => {
+    listingsApi
+      .getFeatured()
+      .then((res) => {
         if (cancelled) return;
         if (res.data && res.data.length > 0) {
-          setItems(res.data.map(mapListingToProduct));
+          setItems(res.data.slice(0, 6).map(mapListingToProduct));
         } else {
-          const fallback = await apiFetch<ListingItem[]>("/api/listings", {
-            query: { sort: "newest", limit: 6 },
-          });
-          if (!cancelled) {
-            setItems(
-              fallback.data && fallback.data.length > 0
-                ? fallback.data.map(mapListingToProduct)
-                : defaultProducts
-            );
-          }
+          setItems(defaultProducts);
         }
       })
       .catch(() => {
@@ -307,6 +298,11 @@ export function BodloFeaturedListings({
                             {badge}
                           </span>
                         ))}
+                        {product.isLive && product.location && (
+                          <span className="inline-flex h-5 items-center rounded-md bg-zinc-200/70 px-2 text-xs font-medium text-zinc-700 dark:bg-zinc-800 dark:text-zinc-300">
+                            {product.location}
+                          </span>
+                        )}
                       </div>
                     </div>
 
@@ -317,15 +313,15 @@ export function BodloFeaturedListings({
                     <div className="flex items-center justify-between">
                       {!product.salePrice ? (
                         <span className="text-2xl font-semibold tracking-tight text-zinc-900 dark:text-white">
-                          {formatTaka(product.price)}
+                          {formatBDT(product.price)}
                         </span>
                       ) : (
                         <div className="flex items-baseline gap-2.5">
                           <span className="text-2xl font-semibold tracking-tight text-zinc-900 dark:text-white">
-                            {formatTaka(product.salePrice)}
+                            {formatBDT(product.salePrice)}
                           </span>
                           <span className="text-sm font-medium text-zinc-400 line-through">
-                            {formatTaka(product.price)}
+                            {formatBDT(product.price)}
                           </span>
                         </div>
                       )}
