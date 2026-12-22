@@ -48,7 +48,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const { data: sessionData, isPending: sessionPending } = useSession();
   const [user, setUser] = useState<UserProfile | null>(null);
   const [unreadNotifications, setUnreadNotifications] = useState(0);
-  const [profileLoading, setProfileLoading] = useState(true);
+  const [initialLoading, setInitialLoading] = useState(true);
 
   const refreshNotificationsCount = useCallback(async () => {
     try {
@@ -62,7 +62,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const refreshUser = useCallback(async (): Promise<UserProfile | null> => {
     try {
-      setProfileLoading(true);
       // 1. Try custom JWT/cookie session on bodlo-server first
       try {
         const meRes = await authApi.getMe();
@@ -93,7 +92,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setUnreadNotifications(0);
       return null;
     } finally {
-      setProfileLoading(false);
+      setInitialLoading(false);
     }
   }, [sessionData?.user, refreshNotificationsCount]);
 
@@ -141,6 +140,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         setStoredJwtToken(res.data.token);
       }
       setUser(res.data.user);
+      setInitialLoading(false);
       void refreshNotificationsCount();
       return res.data.user;
     },
@@ -154,6 +154,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         setStoredJwtToken(res.data.token);
       }
       setUser(res.data.user);
+      setInitialLoading(false);
       setUnreadNotifications(0);
       return res.data.user;
     },
@@ -187,7 +188,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   }, []);
 
-  const isLoading = sessionPending || profileLoading;
+  const isLoading = initialLoading;
 
   return (
     <AuthContext.Provider
