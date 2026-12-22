@@ -1,13 +1,15 @@
 import { createAuthClient } from "better-auth/react";
 
-export const API_BASE_URL =
+const rawApiUrl =
   process.env.NEXT_PUBLIC_API_URL?.replace(/\/$/, "") || "http://localhost:5000";
 
+export const API_BASE_URL = rawApiUrl.replace(/\/api$/, "");
+
+export const APP_BASE_URL =
+  process.env.NEXT_PUBLIC_APP_URL?.replace(/\/$/, "") || "http://localhost:3000";
+
 export const authClient = createAuthClient({
-  baseURL: API_BASE_URL,
-  fetchOptions: {
-    credentials: "include",
-  },
+  baseURL: APP_BASE_URL,
 });
 
 const JWT_CACHE_KEY = "bodlo_auth_jwt";
@@ -37,7 +39,9 @@ export function setStoredJwtToken(token: string | null): void {
 /**
  * Fetches a fresh JWT from BetterAuth's `/api/auth/token` endpoint using the active session cookie.
  */
-export async function fetchBetterAuthJwt(forceRefresh = false): Promise<string | null> {
+export async function fetchBetterAuthJwt(
+  forceRefresh = false
+): Promise<string | null> {
   if (!forceRefresh) {
     const cached = getStoredJwtToken();
     if (cached) return cached;
