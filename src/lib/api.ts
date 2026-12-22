@@ -1,9 +1,23 @@
 import {
   API_BASE_URL,
   fetchBetterAuthJwt,
+  getStoredJwtToken,
   setStoredJwtToken,
 } from "./auth-client";
-import type { ApiResponse } from "@/types/marketplace";
+import type {
+  ApiResponse,
+  Category,
+  Conversation,
+  Listing,
+  Message,
+  Notification,
+  Order,
+  Payment,
+  Receipt,
+  Review,
+  SellerApplicationItem,
+  User,
+} from "@/types/marketplace";
 
 export class ApiError extends Error {
   status: number;
@@ -23,7 +37,7 @@ export class ApiError extends Error {
   }
 }
 
-interface ApiFetchOptions extends Omit<RequestInit, "body"> {
+export interface ApiFetchOptions extends Omit<RequestInit, "body"> {
   body?: unknown;
   auth?: boolean;
   query?: Record<string, string | number | boolean | undefined | null>;
@@ -34,7 +48,13 @@ function buildUrl(
   query?: Record<string, string | number | boolean | undefined | null>
 ): string {
   const normalizedPath = path.startsWith("/") ? path : `/${path}`;
-  const url = new URL(`${API_BASE_URL}${normalizedPath}`);
+  const fullPath = normalizedPath.startsWith("/api/")
+    ? normalizedPath
+    : normalizedPath === "/api"
+      ? normalizedPath
+      : `/api${normalizedPath}`;
+
+  const url = new URL(`${API_BASE_URL}${fullPath}`);
 
   if (query) {
     for (const [key, value] of Object.entries(query)) {
@@ -59,7 +79,8 @@ export async function apiFetch<T = unknown>(
   }
 
   if (auth) {
-    const jwt = await fetchBetterAuthJwt();
+    const cached = getStoredJwtToken();
+    const jwt = cached || (await fetchBetterAuthJwt());
     if (jwt) {
       headers.set("Authorization", `Bearer ${jwt}`);
     }
@@ -77,7 +98,7 @@ export async function apiFetch<T = unknown>(
 
   let response = await executeRequest(headers);
 
-  // If JWT expired, refresh once from BetterAuth session cookie and retry
+  // If JWT expired, try refreshing once from BetterAuth session cookie and retry
   if (response.status === 401 && auth) {
     const refreshedJwt = await fetchBetterAuthJwt(true);
     if (refreshedJwt) {
@@ -116,3 +137,271 @@ export async function apiFetch<T = unknown>(
 
   return payload;
 }
+
+/* ---------------- Typed API Namespaces ---------------- */
+
+export const authApi = {
+  register: (payload: {
+    name: string;
+    email: string;
+    password: string;
+    phone?: string;
+    location?: string;
+    address?: string;
+    intent?: "buy" | "sell";
+  }) =>
+    apiFetch<{ user: User; token: string }>("/api/auth/register", {
+      method: "POST",
+      body: payload,
+    }),
+  login: (payload: { email: string; password: string }) =>
+    apiFetch<{ user: User; token: string }>("/api/auth/login", {
+      method: "POST",
+      body: payload,
+    }),
+  logout: () =>
+    apiFetch<null>("/api/auth/logout", {
+      method: "POST",
+    }),
+  getMe: () =>
+    apiFetch<{ user: User; unreadNotificationCount: number }>("/api/auth/me", {
+      auth: true,
+    }),
+};
+
+export const usersApi = {
+  getProfile: () => apiFetch<User>("/api/users/me", { auth: true }),
+  updateProfile: (payload: Partial<Pick<User, "name" | "phone" | "location" | "address" | "image" | "profileImage">>) =>
+    apiFetch<User>("/api/users/profile", {
+      method: "PATCH",
+      auth: true,
+      body: payload,
+    }),
+  getWishlist: () => apiFetch<Listing[]>("/api/users/wishlist", { auth: true }),
+  toggleWishlist: (listingId: string) =>
+    apiFetch<{ wishlisted: boolean; wishlist: string[] }>(
+      `/api/users/wishlist/${listingId}`,
+      { method: "POST", auth: true }
+    ),
+  listUsers: (query?: { role?: string; search?: string; page?: number; limit?: number }) =>
+    apiFetch<User[]>("/api/users", { auth: true, query }),
+  updateRole: (id: string, payload: { role?: User["role"]; isVerified?: boolean }) =>
+    apiFetch<User>(`/api/users/${id}/role`, {
+      method: "PATCH",
+      auth: true,
+      body: payload,
+    }),
+};
+
+export const sellerApplicationsApi = {
+  submit: (payload: {
+    businessName: string;
+    businessDescription?: string;
+    reason?: string;
+    nidNumber?: string;
+    nidOrDocument?: string;
+    phone?: string;
+    address?: string;
+  }) =>
+    apiFetch<SellerApplicationItem>("/api/seller-applications", {
+      method: "POST",
+      auth: true,
+      body: payload,
+    }),
+  getMine: () =>
+    apiFetch<SellerApplicationItem[]>("/api/seller-applications/me", {
+      auth: true,
+    }),
+  listAll: (query?: { status?: string; page?: number; limit?: number }) =>
+    apiFetch<SellerApplicationItem[]>("/api/seller-applications", {
+      auth: true,
+      query,
+    }),
+  review: (id: string, payload: { status: "approved" | "rejected"; adminNote?: string }) =>
+    apiFetch<SellerApplicationItem>(`/api/seller-applications/${id}/review`, {
+      method: "PATCH",
+      auth: true,
+      body: payload,
+    }),
+};
+
+export const categoriesApi = {
+  getAll: () => apiFetch<Category[]>("/api/categories"),
+  create: (payload: { name: string; slug?: string; icon?: string; description?: string; image?: string }) =>
+    apiFetch<Category>("/api/categories", {
+      method: "POST",
+      auth: true,
+      body: payload,
+    }),
+  update: (id: string, payload: Partial<Category>) =>
+    apiFetch<Category>(`/api/categories/${id}`, {
+      method: "PATCH",
+      auth: true,
+      body: payload,
+    }),
+  remove: (id: string) =>
+    apiFetch<{ id: string }>(`/api/categories/${id}`, {
+      method: "DELETE",
+      auth: true,
+    }),
+};
+
+export const listingsApi = {
+  list: (query?: Record<string, string | number | boolean | undefined>) =>
+    apiFetch<Listing[]>("/api/listings", { query }),
+  getFeatured: () => apiFetch<Listing[]>("/api/listings/featured"),
+  getById: (id: string) => apiFetch<Listing>(`/api/listings/${id}`),
+  getMine: (query?: { status?: string; page?: number; limit?: number }) =>
+    apiFetch<Listing[]>("/api/listings/mine", { auth: true, query }),
+  create: (payload: Record<string, unknown>) =>
+    apiFetch<Listing>("/api/listings", {
+      method: "POST",
+      auth: true,
+      body: payload,
+    }),
+  update: (id: string, payload: Record<string, unknown>) =>
+    apiFetch<Listing>(`/api/listings/${id}`, {
+      method: "PATCH",
+      auth: true,
+      body: payload,
+    }),
+  remove: (id: string) =>
+    apiFetch<{ id: string }>(`/api/listings/${id}`, {
+      method: "DELETE",
+      auth: true,
+    }),
+  listAdmin: (query?: { status?: string; search?: string; category?: string; page?: number; limit?: number }) =>
+    apiFetch<Listing[]>("/api/listings/admin/all", { auth: true, query }),
+  moderate: (id: string, payload: { status?: "approved" | "rejected" | "pending"; isFeatured?: boolean; adminNote?: string }) =>
+    apiFetch<Listing>(`/api/listings/${id}/moderate`, {
+      method: "PATCH",
+      auth: true,
+      body: payload,
+    }),
+};
+
+export const ordersApi = {
+  create: (payload: {
+    listingId: string;
+    deliveryAddress: string;
+    phone?: string;
+    notes?: string;
+  }) =>
+    apiFetch<Order>("/api/orders", {
+      method: "POST",
+      auth: true,
+      body: payload,
+    }),
+  getBuyerOrders: (query?: { orderStatus?: string; paymentStatus?: string; page?: number; limit?: number }) =>
+    apiFetch<Order[]>("/api/orders/buyer", { auth: true, query }),
+  getSellerOrders: (query?: { orderStatus?: string; paymentStatus?: string; page?: number; limit?: number }) =>
+    apiFetch<Order[]>("/api/orders/seller", { auth: true, query }),
+  getAdminOrders: (query?: { orderStatus?: string; paymentStatus?: string; page?: number; limit?: number }) =>
+    apiFetch<Order[]>("/api/orders/admin/all", { auth: true, query }),
+  getById: (id: string) => apiFetch<Order>(`/api/orders/${id}`, { auth: true }),
+  updateStatus: (id: string, orderStatus: Order["status"], reason?: string) =>
+    apiFetch<Order>(`/api/orders/${id}/status`, {
+      method: "PATCH",
+      auth: true,
+      body: { orderStatus, reason },
+    }),
+};
+
+export const paymentsApi = {
+  init: (orderId: string) =>
+    apiFetch<{ gatewayUrl: string; transactionId: string; paymentId: string; receiptNumber: string }>(
+      "/api/payments/init",
+      { method: "POST", auth: true, body: { orderId } }
+    ),
+  getMyPayments: (query?: { status?: string; page?: number; limit?: number }) =>
+    apiFetch<Payment[]>("/api/payments/my", { auth: true, query }),
+  getReceipt: (idOrTranId: string) =>
+    apiFetch<Receipt>(`/api/payments/${encodeURIComponent(idOrTranId)}/receipt`, {
+      auth: true,
+    }),
+  getAdminPayments: (query?: { status?: string; page?: number; limit?: number }) =>
+    apiFetch<Payment[]>("/api/payments/admin", { auth: true, query }),
+};
+
+export const reviewsApi = {
+  create: (payload: { orderId: string; rating: number; comment: string }) =>
+    apiFetch<Review>("/api/reviews", {
+      method: "POST",
+      auth: true,
+      body: payload,
+    }),
+  getSellerReviews: (sellerId: string, query?: { page?: number; limit?: number }) =>
+    apiFetch<Review[]>(`/api/reviews/seller/${sellerId}`, { query }),
+  getListingReviews: (listingId: string, query?: { page?: number; limit?: number }) =>
+    apiFetch<Review[]>(`/api/reviews/listing/${listingId}`, { query }),
+  getMyReviews: (query?: { scope?: "written" | "received"; page?: number; limit?: number }) =>
+    apiFetch<Review[]>("/api/reviews/my", { auth: true, query }),
+};
+
+export const notificationsApi = {
+  list: (query?: { unreadOnly?: boolean; page?: number; limit?: number }) =>
+    apiFetch<Notification[]>("/api/notifications", { auth: true, query }),
+  markRead: (id: string) =>
+    apiFetch<Notification>(`/api/notifications/${id}/read`, {
+      method: "PATCH",
+      auth: true,
+    }),
+  markAllRead: () =>
+    apiFetch<{ modifiedCount: number }>("/api/notifications/read-all", {
+      method: "PATCH",
+      auth: true,
+    }),
+};
+
+export const messagesApi = {
+  getConversations: () =>
+    apiFetch<Conversation[]>("/api/messages/conversations", { auth: true }),
+  getByConversationId: (conversationId: string) =>
+    apiFetch<Message[]>(`/api/messages/${encodeURIComponent(conversationId)}`, {
+      auth: true,
+    }),
+  getHistory: (listingId: string, otherUserId: string) =>
+    apiFetch<{ listing: Listing; channelName: string; conversationId?: string; messages: Message[] }>(
+      `/api/messages/${listingId}/${otherUserId}`,
+      { auth: true }
+    ),
+  send: (payload: { listingId: string; receiverId: string; text: string }) =>
+    apiFetch<Message>("/api/messages", {
+      method: "POST",
+      auth: true,
+      body: payload,
+    }),
+};
+
+export const aiApi = {
+  chat: (payload: {
+    message: string;
+    history?: Array<{ role: "user" | "model" | "assistant"; text?: string; content?: string }>;
+  }) =>
+    apiFetch<{
+      reply: string;
+      recommendedListings: Array<{
+        _id: string;
+        id: string;
+        title: string;
+        price: number;
+        condition: string;
+        location: string;
+        categorySlug: string;
+        image: string;
+      }>;
+      suggestedPrompts?: string[];
+    }>("/api/ai/chat", {
+      method: "POST",
+      body: payload,
+    }),
+};
+
+export const analyticsApi = {
+  getUserAnalytics: () =>
+    apiFetch<Record<string, unknown>>("/api/analytics/user", { auth: true }),
+  getSellerAnalytics: () =>
+    apiFetch<Record<string, unknown>>("/api/analytics/seller", { auth: true }),
+  getAdminAnalytics: () =>
+    apiFetch<Record<string, unknown>>("/api/analytics/admin", { auth: true }),
+};

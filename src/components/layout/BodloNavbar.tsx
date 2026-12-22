@@ -8,12 +8,17 @@ import {
   Bell,
   ChevronDown,
   Menu,
+  MessageSquare,
   Moon,
   Search,
   Sun,
   X,
 } from "lucide-react";
+import { toast } from "sonner";
 import { BorderBeam } from "@/components/ui/border-beam-search";
+import { useAuth } from "@/context/AuthContext";
+import { notificationsApi } from "@/lib/api";
+import { formatDate } from "@/lib/format";
 
 type NavItem = {
   label: string;
@@ -315,11 +320,30 @@ function DropdownPanel({ panel }: { panel: MenuPanel }) {
 }
 
 export default function BodloNavbar({
-  user = null,
-  onLogout,
-  notifications: initialNotifications = defaultNotifications,
-}: BodloNavbarProps) {
+  user: propUser,
+  onLogout: propOnLogout,
+  notifications: initialNotifications,
+}: BodloNavbarProps = {}) {
   const router = useRouter();
+  const {
+    user: authUser,
+    unreadNotifications,
+    logout: authLogout,
+    refreshNotificationsCount,
+  } = useAuth();
+
+  const resolvedUser: NavbarUser | null =
+    propUser !== undefined
+      ? propUser
+      : authUser
+        ? {
+            name: authUser.name,
+            email: authUser.email,
+            image: authUser.profileImage || authUser.image || null,
+            role: authUser.role,
+          }
+        : null;
+
   const [activeMenu, setActiveMenu] = useState<string | null>(null);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [mobileActiveMenu, setMobileActiveMenu] = useState<string | null>(null);
@@ -327,7 +351,12 @@ export default function BodloNavbar({
   const closeTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const [notifOpen, setNotifOpen] = useState(false);
-  const [notifications, setNotifications] = useState<NotificationItem[]>(initialNotifications);
+  const [notifications, setNotifications] = useState<NotificationItem[]>(
+    initialNotifications ?? defaultNotifications
+  );
+  const [serverUnreadCount, setServerUnreadCount] = useState<number | null>(
+    null
+  );
   const notifRef = useRef<HTMLDivElement>(null);
 
   const [accountOpen, setAccountOpen] = useState(false);
@@ -336,8 +365,36 @@ export default function BodloNavbar({
   const [isDark, setIsDark] = useState(false);
 
   const activePanel = getPanel(activeMenu);
-  const unreadCount = notifications.filter((n) => !n.isRead).length;
-  const userInitial = user?.name?.trim()?.charAt(0)?.toUpperCase() || "U";
+  const unreadCount = authUser
+    ? (serverUnreadCount ?? unreadNotifications)
+    : notifications.filter((n) => !n.isRead).length;
+  const userInitial = resolvedUser?.name?.trim()?.charAt(0)?.toUpperCase() || "U";
+
+  const loadLiveNotifications = async () => {
+    if (!authUser || initialNotifications) return;
+    try {
+      const res = await notificationsApi.list({ limit: 8 });
+      const mapped: NotificationItem[] = (res.data ?? []).map((n) => ({
+        id: n._id,
+        title: n.title || n.type.replace(/_/g, " "),
+        description: n.message,
+        timeAgo: formatDate(n.createdAt),
+        isRead: n.isRead,
+        href: n.href || getDashboardHref(authUser.role),
+      }));
+      setNotifications(mapped);
+      setServerUnreadCount(res.unreadCount ?? res.meta?.unreadCount ?? 0);
+    } catch {
+      // Leave current list if fetch fails
+    }
+  };
+
+  useEffect(() => {
+    if (authUser && !initialNotifications) {
+      void loadLiveNotifications();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [authUser?._id]);
 
   useEffect(() => {
     setIsDark(document.documentElement.classList.contains("dark"));
@@ -386,10 +443,47 @@ export default function BodloNavbar({
     setActiveMenu(activeMenu === menuName ? null : menuName);
   };
 
-  const markAsRead = (id: string) => {
+  const markAsRead = async (id: string) => {
     setNotifications((prev) =>
       prev.map((n) => (n.id === id ? { ...n, isRead: true } : n))
     );
+    if (authUser && !initialNotifications) {
+      try {
+        await notificationsApi.markRead(id);
+        setServerUnreadCount((prev) =>
+          prev !== null ? Math.max(0, prev - 1) : null
+        );
+        void refreshNotificationsCount();
+      } catch {
+        // Ignore silent read errors
+      }
+    }
+  };
+
+  const handleMarkAllRead = async () => {
+    setNotifications((prev) => prev.map((n) => ({ ...n, isRead: true })));
+    setServerUnreadCount(0);
+    if (authUser && !initialNotifications) {
+      try {
+        await notificationsApi.markAllRead();
+        void refreshNotificationsCount();
+        toast.success("All notifications marked as read");
+      } catch {
+        // Ignore silent read errors
+      }
+    }
+  };
+
+  const handleLogout = async () => {
+    if (propOnLogout) {
+      propOnLogout();
+      return;
+    }
+    await authLogout();
+    setNotifications([]);
+    setServerUnreadCount(0);
+    toast.success("Logged out successfully");
+    router.push("/");
   };
 
   const handleSearchSubmit = (e: SyntheticEvent<HTMLFormElement>) => {
@@ -419,15 +513,27 @@ export default function BodloNavbar({
             {isDark ? <Sun className="size-4" /> : <Moon className="size-4" />}
           </button>
 
-          {user ? (
+          {resolvedUser ? (
             <>
+              <a
+                href="/dashboard/messages"
+                aria-label="Messages"
+                className="grid size-8 place-items-center rounded-lg border border-[#1b7a53]/20 bg-[#fbfdfb]/60 text-[#11241c] transition-colors hover:bg-[#ebf3ee]/80 dark:border-[#1b7a53]/30 dark:bg-[#111e18]/60 dark:text-[#edf3ef] dark:hover:bg-[#16261f]"
+              >
+                <MessageSquare className="size-4" />
+              </a>
+
               <div ref={notifRef} className="relative">
                 <button
                   type="button"
                   onClick={() => {
                     setActiveMenu(null);
                     setAccountOpen(false);
-                    setNotifOpen((prev) => !prev);
+                    setNotifOpen((prev) => {
+                      const next = !prev;
+                      if (next) void loadLiveNotifications();
+                      return next;
+                    });
                   }}
                   aria-label="Notifications"
                   className="relative grid size-8 place-items-center rounded-lg border border-[#1b7a53]/20 bg-[#fbfdfb]/60 text-[#11241c] transition-colors hover:bg-[#ebf3ee]/80 dark:border-[#1b7a53]/30 dark:bg-[#111e18]/60 dark:text-[#edf3ef] dark:hover:bg-[#16261f]"
@@ -453,9 +559,20 @@ export default function BodloNavbar({
                         <span className="text-sm font-medium text-zinc-900 dark:text-zinc-100">
                           Notifications
                         </span>
-                        <span className="rounded-full bg-zinc-100 px-2 py-0.5 text-[11px] font-semibold text-zinc-700 dark:bg-zinc-800 dark:text-zinc-200">
-                          {unreadCount} new
-                        </span>
+                        <div className="flex items-center gap-2">
+                          <span className="rounded-full bg-zinc-100 px-2 py-0.5 text-[11px] font-semibold text-zinc-700 dark:bg-zinc-800 dark:text-zinc-200">
+                            {unreadCount} new
+                          </span>
+                          {unreadCount > 0 && (
+                            <button
+                              type="button"
+                              onClick={() => void handleMarkAllRead()}
+                              className="text-[11px] font-medium text-[#1b7a53] hover:underline dark:text-emerald-400"
+                            >
+                              Mark all read
+                            </button>
+                          )}
+                        </div>
                       </div>
 
                       <div className="max-h-80 divide-y divide-zinc-100 overflow-y-auto dark:divide-zinc-900">
@@ -468,7 +585,7 @@ export default function BodloNavbar({
                             <a
                               key={item.id}
                               href={item.href || "#"}
-                              onClick={() => markAsRead(item.id)}
+                              onClick={() => void markAsRead(item.id)}
                               className={`block px-4 py-3 transition-colors hover:bg-zinc-50 dark:hover:bg-zinc-900/70 ${
                                 !item.isRead ? "bg-[#e8f3ee]/70 dark:bg-[#1b7a53]/15" : ""
                               }`}
@@ -490,10 +607,10 @@ export default function BodloNavbar({
                       </div>
 
                       <a
-                        href={getDashboardHref(user.role)}
+                        href={getDashboardHref(resolvedUser.role)}
                         className="block border-t border-zinc-200 px-4 py-2.5 text-center text-xs font-medium text-zinc-700 transition-colors hover:bg-zinc-50 dark:border-zinc-800 dark:text-zinc-200 dark:hover:bg-zinc-900"
                       >
-                        View all notifications
+                        View dashboard
                       </a>
                     </motion.div>
                   )}
@@ -511,8 +628,12 @@ export default function BodloNavbar({
                   aria-label="Open account menu"
                   className="flex size-8 items-center justify-center overflow-hidden rounded-full bg-zinc-200 text-xs font-semibold text-zinc-900 transition hover:ring-2 hover:ring-zinc-300 dark:bg-zinc-100 dark:text-zinc-950 dark:hover:ring-zinc-700"
                 >
-                  {user.image ? (
-                    <img src={user.image} alt={user.name} className="h-full w-full object-cover" />
+                  {resolvedUser.image ? (
+                    <img
+                      src={resolvedUser.image}
+                      alt={resolvedUser.name}
+                      className="h-full w-full object-cover"
+                    />
                   ) : (
                     userInitial
                   )}
@@ -528,20 +649,30 @@ export default function BodloNavbar({
                       className="absolute right-0 top-10 z-50 w-56 overflow-hidden rounded-xl border border-[#1b7a53]/20 bg-[#fbfdfb] shadow-2xl dark:border-[#1b7a53]/30 dark:bg-[#111e18]"
                     >
                       <div className="border-b border-zinc-200 px-4 py-3 dark:border-zinc-800">
-                        <p className="text-xs font-medium text-zinc-500 dark:text-zinc-400">
-                          My Account
+                        <p className="truncate text-xs font-semibold text-zinc-900 dark:text-white">
+                          {resolvedUser.name}
+                        </p>
+                        <p className="truncate text-[11px] capitalize text-zinc-500 dark:text-zinc-400">
+                          {resolvedUser.role}
                         </p>
                       </div>
 
                       <div className="py-1.5">
                         <a
-                          href={getDashboardHref(user.role)}
+                          href={getDashboardHref(resolvedUser.role)}
                           onClick={() => setAccountOpen(false)}
                           className="block px-4 py-2 text-sm font-medium text-zinc-800 transition-colors hover:bg-zinc-100 dark:text-zinc-100 dark:hover:bg-zinc-900"
                         >
                           Dashboard
                         </a>
-                        {user.role === "seller" && (
+                        <a
+                          href="/dashboard/messages"
+                          onClick={() => setAccountOpen(false)}
+                          className="block px-4 py-2 text-sm font-medium text-zinc-800 transition-colors hover:bg-zinc-100 dark:text-zinc-100 dark:hover:bg-zinc-900"
+                        >
+                          Messages
+                        </a>
+                        {resolvedUser.role === "seller" && (
                           <a
                             href="/dashboard/seller/listings"
                             onClick={() => setAccountOpen(false)}
@@ -551,14 +682,14 @@ export default function BodloNavbar({
                           </a>
                         )}
                         <a
-                          href={`${getDashboardHref(user.role)}/${user.role === "seller" ? "purchases" : "orders"}`}
+                          href={`${getDashboardHref(resolvedUser.role)}/${resolvedUser.role === "seller" ? "purchases" : "orders"}`}
                           onClick={() => setAccountOpen(false)}
                           className="block px-4 py-2 text-sm font-medium text-zinc-800 transition-colors hover:bg-zinc-100 dark:text-zinc-100 dark:hover:bg-zinc-900"
                         >
                           My Orders
                         </a>
                         <a
-                          href={`${getDashboardHref(user.role)}/profile`}
+                          href={`${getDashboardHref(resolvedUser.role)}/profile`}
                           onClick={() => setAccountOpen(false)}
                           className="block px-4 py-2 text-sm font-medium text-zinc-800 transition-colors hover:bg-zinc-100 dark:text-zinc-100 dark:hover:bg-zinc-900"
                         >
@@ -571,9 +702,9 @@ export default function BodloNavbar({
                           type="button"
                           onClick={() => {
                             setAccountOpen(false);
-                            onLogout?.();
+                            void handleLogout();
                           }}
-                          className="block w-full px-4 py-2 text-left text-sm font-medium text-zinc-800 transition-colors hover:bg-zinc-100 dark:text-zinc-100 dark:hover:bg-zinc-900"
+                          className="block w-full px-4 py-2 text-left text-sm font-medium text-rose-600 transition-colors hover:bg-zinc-100 dark:text-rose-400 dark:hover:bg-zinc-900"
                         >
                           Log out
                         </button>
@@ -793,22 +924,28 @@ export default function BodloNavbar({
               })}
 
               <div className="mt-3 border-t border-white/10 pt-3">
-                {user ? (
+                {resolvedUser ? (
                   <div className="grid gap-1">
-                    <a href={getDashboardHref(user.role)} className="rounded-lg px-3 py-2 text-sm text-zinc-200 hover:bg-white/10">
+                    <a href={getDashboardHref(resolvedUser.role)} className="rounded-lg px-3 py-2 text-sm text-zinc-200 hover:bg-white/10">
                       Dashboard
                     </a>
-                    {user.role === "seller" && (
+                    <a href="/dashboard/messages" className="rounded-lg px-3 py-2 text-sm text-zinc-200 hover:bg-white/10">
+                      Messages
+                    </a>
+                    {resolvedUser.role === "seller" && (
                       <a href="/dashboard/seller/listings" className="rounded-lg px-3 py-2 text-sm text-zinc-200 hover:bg-white/10">
                         My Listings
                       </a>
                     )}
-                    <a href={`${getDashboardHref(user.role)}/profile`} className="rounded-lg px-3 py-2 text-sm text-zinc-200 hover:bg-white/10">
+                    <a href={`${getDashboardHref(resolvedUser.role)}/profile`} className="rounded-lg px-3 py-2 text-sm text-zinc-200 hover:bg-white/10">
                       Profile Settings
                     </a>
                     <button
                       type="button"
-                      onClick={onLogout}
+                      onClick={() => {
+                        setMobileOpen(false);
+                        void handleLogout();
+                      }}
                       className="rounded-lg px-3 py-2 text-left text-sm text-rose-400 hover:bg-white/10"
                     >
                       Log out
