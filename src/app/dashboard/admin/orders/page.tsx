@@ -1,23 +1,49 @@
 "use client";
 
-import { ChevronLeft, ChevronRight, Loader2 } from "lucide-react";
+import {
+  ChevronLeft,
+  ChevronRight,
+  ExternalLink,
+  FolderKanban,
+  Loader2,
+} from "lucide-react";
 import Link from "next/link";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
+import { useDashboardAnimations } from "@/components/dashboard/DashboardMotion";
+import {
+  exportRowsToCsv,
+  StatusBadge,
+  TableEmptyState,
+  TableToolbar,
+} from "@/components/dashboard/TablePrimitives";
 import { ProtectedRoute } from "@/components/shared/RoleGuard";
 import { Button } from "@/components/ui/button";
 import { ordersApi } from "@/lib/api";
-import { formatBDT, formatDate, getStatusBadgeColor } from "@/lib/format";
-import { cn } from "@/lib/utils";
-import type { Order } from "@/types/marketplace";
+import { formatBDT, formatDate } from "@/lib/format";
+import type { Order, OrderStatus } from "@/types/marketplace";
+
+const STATUS_OPTIONS = [
+  { label: "All", value: "" },
+  { label: "Pending", value: "pending" },
+  { label: "Confirmed", value: "confirmed" },
+  { label: "Shipped", value: "shipped" },
+  { label: "Delivered", value: "delivered" },
+  { label: "Cancelled", value: "cancelled" },
+  { label: "Refunded", value: "refunded" },
+];
 
 function AdminOrdersContent() {
+  const containerRef = useRef<HTMLDivElement>(null);
+  const [search, setSearch] = useState("");
   const [orderStatus, setOrderStatus] = useState("");
   const [paymentStatus, setPaymentStatus] = useState("");
   const [page, setPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
+  const [totalCount, setTotalCount] = useState(0);
   const [orders, setOrders] = useState<Order[]>([]);
   const [loading, setLoading] = useState(true);
+  const [busyId, setBusyId] = useState<string | null>(null);
 
   const loadOrders = useCallback(async () => {
     setLoading(true);
@@ -30,6 +56,7 @@ function AdminOrdersContent() {
       });
       setOrders(res.data ?? []);
       setTotalPages(Math.max(1, res.meta?.totalPages ?? 1));
+      setTotalCount(res.meta?.total ?? (res.data ?? []).length);
     } catch (err) {
       toast.error(
         err instanceof Error ? err.message : "Failed to load orders"
@@ -43,152 +70,294 @@ function AdminOrdersContent() {
     void loadOrders();
   }, [loadOrders]);
 
+  const filteredOrders = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    if (!q) return orders;
+    return orders.filter((order) => {
+      const listing =
+        typeof order.listingId === "object" && order.listingId
+          ? order.listingId
+          : null;
+      const buyer =
+        typeof order.buyerId === "object" && order.buyerId
+          ? order.buyerId
+          : null;
+      const seller =
+        typeof order.sellerId === "object" && order.sellerId
+          ? order.sellerId
+          : null;
+      return (
+        order._id.toLowerCase().includes(q) ||
+        (listing?.title || "").toLowerCase().includes(q) ||
+        (buyer?.name || "").toLowerCase().includes(q) ||
+        (buyer?.email || "").toLowerCase().includes(q) ||
+        (seller?.businessName || seller?.name || "").toLowerCase().includes(q) ||
+        (seller?.email || "").toLowerCase().includes(q)
+      );
+    });
+  }, [orders, search]);
+
+  useDashboardAnimations(containerRef, [
+    loading,
+    orderStatus,
+    paymentStatus,
+    page,
+    filteredOrders.length,
+  ]);
+
+  const handleStatusChange = async (orderId: string, nextStatus: OrderStatus) => {
+    try {
+      setBusyId(orderId);
+      await ordersApi.updateStatus(orderId, nextStatus);
+      toast.success(`Order status updated to ${nextStatus}.`);
+      await loadOrders();
+    } catch (err) {
+      toast.error(
+        err instanceof Error ? err.message : "Failed to update order status"
+      );
+    } finally {
+      setBusyId(null);
+    }
+  };
+
+  const handleExportCsv = () => {
+    exportRowsToCsv(
+      "bodlo-admin-orders.csv",
+      ["Order ID", "Listing", "Buyer", "Seller", "Amount (BDT)", "Payment", "Status", "Date"],
+      filteredOrders.map((order) => {
+        const listing =
+          typeof order.listingId === "object" && order.listingId
+            ? order.listingId.title
+            : "—";
+        const buyer =
+          typeof order.buyerId === "object" && order.buyerId
+            ? order.buyerId.name
+            : "—";
+        const seller =
+          typeof order.sellerId === "object" && order.sellerId
+            ? order.sellerId.businessName || order.sellerId.name
+            : "—";
+        return [
+          order._id,
+          listing,
+          buyer,
+          seller,
+          order.amount,
+          order.paymentStatus,
+          order.orderStatus || order.status,
+          formatDate(order.createdAt),
+        ];
+      })
+    );
+  };
+
+  const isFiltered = Boolean(search.trim() || orderStatus || paymentStatus);
+
   return (
-    <div className="space-y-6">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-        <div>
-          <h1 className="text-2xl font-semibold tracking-tight text-foreground">
-            All Orders
-          </h1>
-          <p className="text-sm text-muted-foreground">
-            Platform-wide order monitoring and SSLCommerz payment status.
-          </p>
-        </div>
+    <div ref={containerRef} className="space-y-4">
+      <div data-animate-enter>
+        <h1 className="text-xl font-semibold tracking-tight text-foreground">
+          All Orders
+        </h1>
+        <p className="text-xs text-muted-foreground">
+          Platform-wide order monitoring, SSLCommerz payment status, and admin
+          overrides.
+        </p>
+      </div>
 
-        <div className="flex flex-wrap gap-2">
-          <select
-            value={orderStatus}
-            onChange={(e) => {
-              setOrderStatus(e.target.value);
-              setPage(1);
-            }}
-            className="h-9 rounded-lg border border-border bg-background px-3 text-xs"
-          >
-            <option value="">All Order Statuses</option>
-            <option value="pending">Pending</option>
-            <option value="confirmed">Confirmed</option>
-            <option value="shipped">Shipped</option>
-            <option value="delivered">Delivered</option>
-            <option value="cancelled">Cancelled</option>
-            <option value="refunded">Refunded</option>
-          </select>
-
+      <TableToolbar
+        searchValue={search}
+        onSearchChange={setSearch}
+        searchPlaceholder="Search by order ID, item, buyer, or seller..."
+        statusOptions={STATUS_OPTIONS}
+        activeStatus={orderStatus}
+        onStatusChange={(val) => {
+          setOrderStatus(val);
+          setPage(1);
+        }}
+        secondaryFilter={
           <select
             value={paymentStatus}
             onChange={(e) => {
               setPaymentStatus(e.target.value);
               setPage(1);
             }}
-            className="h-9 rounded-lg border border-border bg-background px-3 text-xs"
+            aria-label="Filter by payment status"
+            className="h-9 rounded-lg border border-border bg-background px-3 text-xs text-foreground outline-none focus:border-ring focus:ring-2 focus:ring-ring/20"
           >
-            <option value="">All Payment Statuses</option>
-            <option value="unpaid">Unpaid</option>
+            <option value="">All Payments</option>
             <option value="paid">Paid</option>
+            <option value="unpaid">Unpaid</option>
             <option value="failed">Failed</option>
             <option value="refunded">Refunded</option>
           </select>
-        </div>
-      </div>
+        }
+        shownCount={filteredOrders.length}
+        totalCount={totalCount}
+        onExportCsv={filteredOrders.length > 0 ? handleExportCsv : undefined}
+      />
 
       {loading ? (
-        <div className="flex min-h-[30vh] items-center justify-center">
+        <div className="flex min-h-[30vh] items-center justify-center rounded-xl border bg-card">
           <Loader2 className="size-6 animate-spin text-muted-foreground" />
         </div>
       ) : (
         <>
-          <div className="overflow-x-auto rounded-2xl border border-border bg-background">
-            <table className="w-full min-w-[720px] text-sm">
-              <thead>
-                <tr className="border-b border-border bg-muted/30 text-left text-xs text-muted-foreground">
-                  <th className="px-4 py-3 font-medium">Item</th>
-                  <th className="px-4 py-3 font-medium">Buyer</th>
-                  <th className="px-4 py-3 font-medium">Seller</th>
-                  <th className="px-4 py-3 font-medium">Amount</th>
-                  <th className="px-4 py-3 font-medium">Payment</th>
-                  <th className="px-4 py-3 font-medium">Status</th>
-                  <th className="px-4 py-3 font-medium">Date</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-border">
-                {orders.length === 0 ? (
-                  <tr>
-                    <td
-                      colSpan={7}
-                      className="px-4 py-10 text-center text-xs text-muted-foreground"
-                    >
-                      No orders found matching these filters.
-                    </td>
-                  </tr>
-                ) : (
-                  orders.map((order) => {
-                    const listing =
-                      typeof order.listingId === "object" && order.listingId
-                        ? order.listingId
-                        : null;
-                    const buyer =
-                      typeof order.buyerId === "object" && order.buyerId
-                        ? order.buyerId
-                        : null;
-                    const seller =
-                      typeof order.sellerId === "object" && order.sellerId
-                        ? order.sellerId
-                        : null;
-                    const statusVal = order.orderStatus || order.status;
+          <div
+            data-animate-enter
+            className="overflow-hidden rounded-xl border bg-card"
+          >
+            {filteredOrders.length === 0 ? (
+              <TableEmptyState
+                icon={<FolderKanban className="size-5" />}
+                title={
+                  isFiltered ? "No matching orders" : "No orders on platform yet"
+                }
+                description={
+                  isFiltered
+                    ? "Try adjusting your search or status filters."
+                    : "Orders placed by buyers will appear here."
+                }
+                isFiltered={isFiltered}
+                onResetFilters={() => {
+                  setSearch("");
+                  setOrderStatus("");
+                  setPaymentStatus("");
+                  setPage(1);
+                }}
+              />
+            ) : (
+              <div className="overflow-x-auto">
+                <table className="w-full min-w-[920px] text-sm">
+                  <thead className="border-b bg-muted/50 text-left text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                    <tr>
+                      <th className="px-4 py-3">Order ID</th>
+                      <th className="px-4 py-3">Listing</th>
+                      <th className="px-4 py-3">Buyer</th>
+                      <th className="px-4 py-3">Seller</th>
+                      <th className="px-4 py-3 text-right">Amount</th>
+                      <th className="px-4 py-3">Payment</th>
+                      <th className="px-4 py-3">Order</th>
+                      <th className="px-4 py-3">Date</th>
+                      <th className="px-4 py-3 text-right">Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-border">
+                    {filteredOrders.map((order) => {
+                      const listing =
+                        typeof order.listingId === "object" && order.listingId
+                          ? order.listingId
+                          : null;
+                      const buyer =
+                        typeof order.buyerId === "object" && order.buyerId
+                          ? order.buyerId
+                          : null;
+                      const seller =
+                        typeof order.sellerId === "object" && order.sellerId
+                          ? order.sellerId
+                          : null;
+                      const statusVal = (order.orderStatus || order.status) as OrderStatus;
+                      const isBusy = busyId === order._id;
 
-                    return (
-                      <tr key={order._id} className="hover:bg-muted/20">
-                        <td className="px-4 py-3">
-                          {listing ? (
-                            <Link
-                              href={`/listings/${listing._id}`}
-                              className="font-medium text-foreground hover:underline"
-                            >
-                              {listing.title}
-                            </Link>
-                          ) : (
-                            <span className="font-mono text-xs text-muted-foreground">
-                              #{order._id.slice(-6)}
-                            </span>
-                          )}
-                        </td>
-                        <td className="px-4 py-3 text-xs text-muted-foreground">
-                          {buyer?.name || "—"}
-                        </td>
-                        <td className="px-4 py-3 text-xs text-muted-foreground">
-                          {seller?.businessName || seller?.name || "—"}
-                        </td>
-                        <td className="px-4 py-3 font-semibold text-foreground">
-                          {formatBDT(order.amount)}
-                        </td>
-                        <td className="px-4 py-3">
-                          <span
-                            className={cn(
-                              "rounded-full border px-2 py-0.5 text-[10px] font-semibold uppercase",
-                              getStatusBadgeColor(order.paymentStatus)
+                      return (
+                        <tr
+                          key={order._id}
+                          className="transition-colors hover:bg-muted/40"
+                        >
+                          <td className="whitespace-nowrap px-4 py-3 font-mono text-xs text-muted-foreground">
+                            #{order._id.slice(-8).toUpperCase()}
+                          </td>
+                          <td className="px-4 py-3">
+                            <div className="flex items-center gap-2.5 min-w-[170px]">
+                              {listing?.images?.[0] ? (
+                                <img
+                                  src={listing.images[0]}
+                                  alt={listing.title}
+                                  className="size-9 shrink-0 rounded-lg border border-border object-cover"
+                                />
+                              ) : (
+                                <div className="grid size-9 shrink-0 place-items-center rounded-lg border border-border bg-muted text-muted-foreground">
+                                  <FolderKanban className="size-3.5" />
+                                </div>
+                              )}
+                              {listing ? (
+                                <Link
+                                  href={`/listings/${listing._id}`}
+                                  className="block max-w-[180px] truncate font-medium text-foreground hover:underline"
+                                >
+                                  {listing.title}
+                                </Link>
+                              ) : (
+                                <span className="text-muted-foreground">—</span>
+                              )}
+                            </div>
+                          </td>
+                          <td className="px-4 py-3 text-xs text-muted-foreground">
+                            <p className="max-w-[130px] truncate font-medium text-foreground">
+                              {buyer?.name || "—"}
+                            </p>
+                            {buyer?.email && (
+                              <p className="max-w-[130px] truncate">
+                                {buyer.email}
+                              </p>
                             )}
-                          >
-                            {order.paymentStatus}
-                          </span>
-                        </td>
-                        <td className="px-4 py-3">
-                          <span
-                            className={cn(
-                              "rounded-full border px-2 py-0.5 text-[10px] font-semibold uppercase",
-                              getStatusBadgeColor(statusVal)
-                            )}
-                          >
-                            {statusVal}
-                          </span>
-                        </td>
-                        <td className="px-4 py-3 text-xs text-muted-foreground">
-                          {formatDate(order.createdAt)}
-                        </td>
-                      </tr>
-                    );
-                  })
-                )}
-              </tbody>
-            </table>
+                          </td>
+                          <td className="px-4 py-3 text-xs text-muted-foreground">
+                            <p className="max-w-[130px] truncate font-medium text-foreground">
+                              {seller?.businessName || seller?.name || "—"}
+                            </p>
+                          </td>
+                          <td className="whitespace-nowrap px-4 py-3 text-right font-semibold tabular-nums text-foreground">
+                            {formatBDT(order.amount)}
+                          </td>
+                          <td className="whitespace-nowrap px-4 py-3">
+                            <StatusBadge status={order.paymentStatus} />
+                          </td>
+                          <td className="whitespace-nowrap px-4 py-3">
+                            <StatusBadge status={statusVal} />
+                          </td>
+                          <td className="whitespace-nowrap px-4 py-3 text-xs text-muted-foreground">
+                            {formatDate(order.createdAt)}
+                          </td>
+                          <td className="whitespace-nowrap px-4 py-3 text-right">
+                            <div className="inline-flex items-center justify-end gap-1.5">
+                              <select
+                                value={statusVal}
+                                disabled={isBusy}
+                                onChange={(e) =>
+                                  void handleStatusChange(
+                                    order._id,
+                                    e.target.value as OrderStatus
+                                  )
+                                }
+                                aria-label="Update order status"
+                                className="h-7 rounded-lg border border-border bg-background px-2 text-[11px] font-medium text-foreground outline-none focus:border-ring disabled:opacity-50"
+                              >
+                                <option value="pending">Pending</option>
+                                <option value="confirmed">Confirmed</option>
+                                <option value="shipped">Shipped</option>
+                                <option value="delivered">Delivered</option>
+                                <option value="cancelled">Cancelled</option>
+                                <option value="refunded">Refunded</option>
+                              </select>
+                              {listing && (
+                                <Link
+                                  href={`/listings/${listing._id}`}
+                                  aria-label="View listing"
+                                  className="grid size-7 place-items-center rounded-lg border border-border text-muted-foreground hover:bg-muted hover:text-foreground"
+                                >
+                                  <ExternalLink className="size-3.5" />
+                                </Link>
+                              )}
+                            </div>
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            )}
           </div>
 
           {totalPages > 1 && (
@@ -202,7 +371,7 @@ function AdminOrdersContent() {
                 <ChevronLeft className="mr-1 size-4" />
                 Previous
               </Button>
-              <span className="text-xs text-muted-foreground">
+              <span className="text-xs tabular-nums text-muted-foreground">
                 Page <strong>{page}</strong> of <strong>{totalPages}</strong>
               </span>
               <Button

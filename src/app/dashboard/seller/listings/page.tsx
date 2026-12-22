@@ -10,28 +10,36 @@ import {
   X,
 } from "lucide-react";
 import Link from "next/link";
-import { useCallback, useEffect, useRef, useState, type SyntheticEvent } from "react";
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type SyntheticEvent,
+} from "react";
 import { toast } from "sonner";
 import { CloudinaryUploader } from "@/components/dashboard/CloudinaryUploader";
 import { useDashboardAnimations } from "@/components/dashboard/DashboardMotion";
+import {
+  exportRowsToCsv,
+  StatusBadge,
+  TableEmptyState,
+  TableToolbar,
+} from "@/components/dashboard/TablePrimitives";
 import { ProtectedRoute } from "@/components/shared/RoleGuard";
 import { Button } from "@/components/ui/button";
 import { listingsApi } from "@/lib/api";
-import { formatBDT, formatDate, getStatusBadgeColor } from "@/lib/format";
-import { cn } from "@/lib/utils";
+import { formatBDT, formatDate } from "@/lib/format";
 import type { Listing, ListingCondition } from "@/types/marketplace";
-
-const STATUS_TABS = ["all", "approved", "pending", "sold", "rejected"] as const;
 
 function SellerListingsContent() {
   const containerRef = useRef<HTMLDivElement>(null);
-  const [statusFilter, setStatusFilter] =
-    useState<(typeof STATUS_TABS)[number]>("all");
+  const [search, setSearch] = useState("");
+  const [statusFilter, setStatusFilter] = useState("all");
   const [listings, setListings] = useState<Listing[]>([]);
   const [loading, setLoading] = useState(true);
   const [deletingId, setDeletingId] = useState<string | null>(null);
-
-  useDashboardAnimations(containerRef, [loading, statusFilter, listings.length]);
 
   // Edit modal state
   const [editing, setEditing] = useState<Listing | null>(null);
@@ -47,10 +55,7 @@ function SellerListingsContent() {
   const loadListings = useCallback(async () => {
     setLoading(true);
     try {
-      const res = await listingsApi.getMine({
-        status: statusFilter === "all" ? undefined : statusFilter,
-        limit: 50,
-      });
+      const res = await listingsApi.getMine({ limit: 50 });
       setListings(res.data ?? []);
     } catch (err) {
       toast.error(
@@ -59,11 +64,57 @@ function SellerListingsContent() {
     } finally {
       setLoading(false);
     }
-  }, [statusFilter]);
+  }, []);
 
   useEffect(() => {
     void loadListings();
   }, [loadListings]);
+
+  const statusOptions = useMemo(() => {
+    const counts: Record<string, number> = {};
+    for (const item of listings) {
+      const s = item.status.toLowerCase();
+      counts[s] = (counts[s] ?? 0) + 1;
+    }
+    return [
+      { label: "All", value: "all", count: listings.length },
+      { label: "Approved", value: "approved", count: (counts.approved ?? 0) + (counts.active ?? 0) },
+      { label: "Pending", value: "pending", count: counts.pending ?? 0 },
+      { label: "Sold", value: "sold", count: counts.sold ?? 0 },
+      { label: "Rejected", value: "rejected", count: counts.rejected ?? 0 },
+    ];
+  }, [listings]);
+
+  const filteredListings = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    return listings.filter((item) => {
+      const s = item.status.toLowerCase();
+      if (statusFilter !== "all") {
+        if (statusFilter === "approved") {
+          if (s !== "approved" && s !== "active") return false;
+        } else if (s !== statusFilter) {
+          return false;
+        }
+      }
+      if (!q) return true;
+      const categoryName =
+        typeof item.categoryId === "object" && item.categoryId
+          ? item.categoryId.name
+          : item.categorySlug || "";
+      return (
+        item.title.toLowerCase().includes(q) ||
+        item._id.toLowerCase().includes(q) ||
+        categoryName.toLowerCase().includes(q) ||
+        item.location.toLowerCase().includes(q)
+      );
+    });
+  }, [listings, search, statusFilter]);
+
+  useDashboardAnimations(containerRef, [
+    loading,
+    statusFilter,
+    filteredListings.length,
+  ]);
 
   const openEditModal = (listing: Listing) => {
     setEditing(listing);
@@ -125,154 +176,224 @@ function SellerListingsContent() {
     }
   };
 
+  const handleExportCsv = () => {
+    exportRowsToCsv(
+      "bodlo-seller-listings.csv",
+      ["ID", "Title", "Category", "Price (BDT)", "Condition", "Status", "Views", "Created"],
+      filteredListings.map((item) => {
+        const categoryName =
+          typeof item.categoryId === "object" && item.categoryId
+            ? item.categoryId.name
+            : item.categorySlug || "—";
+        return [
+          item._id,
+          item.title,
+          categoryName,
+          item.price,
+          item.condition,
+          item.status,
+          item.views,
+          formatDate(item.createdAt),
+        ];
+      })
+    );
+  };
+
+  const isFiltered = Boolean(search.trim() || statusFilter !== "all");
+
   return (
-    <div ref={containerRef} className="space-y-6">
+    <div ref={containerRef} className="space-y-4">
       <div
         data-animate-enter
-        className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between"
+        className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between"
       >
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight text-foreground">
+          <h1 className="text-xl font-semibold tracking-tight text-foreground">
             My Listings
           </h1>
-          <p className="text-sm text-muted-foreground">
+          <p className="text-xs text-muted-foreground">
             Manage your pre-owned inventory, edit prices (triggers price-drop
             alerts), or remove unsold items.
           </p>
         </div>
         <Link href="/dashboard/seller/listings/new">
-          <Button className="bg-[#1b7a53] text-white hover:bg-[#145e40]">
+          <Button
+            size="sm"
+            className="bg-[#1b7a53] text-white hover:bg-[#145e40]"
+          >
             <Plus className="mr-1.5 size-4" />
             Create Listing
           </Button>
         </Link>
       </div>
 
-      {/* Status Filter Tabs */}
-      <div data-animate-enter className="flex flex-wrap gap-2">
-        {STATUS_TABS.map((tab) => (
-          <button
-            key={tab}
-            type="button"
-            onClick={() => setStatusFilter(tab)}
-            className={cn(
-              "rounded-full border px-3.5 py-1.5 text-xs font-medium capitalize transition-colors",
-              statusFilter === tab
-                ? "border-[#1b7a53] bg-[#1b7a53] text-white"
-                : "border-border bg-background text-muted-foreground hover:text-foreground"
-            )}
-          >
-            {tab}
-          </button>
-        ))}
-      </div>
+      <TableToolbar
+        searchValue={search}
+        onSearchChange={setSearch}
+        searchPlaceholder="Search by title, ID, category, or location..."
+        statusOptions={statusOptions}
+        activeStatus={statusFilter}
+        onStatusChange={setStatusFilter}
+        shownCount={filteredListings.length}
+        totalCount={listings.length}
+        onExportCsv={filteredListings.length > 0 ? handleExportCsv : undefined}
+      />
 
       {loading ? (
-        <div className="flex min-h-[30vh] items-center justify-center">
+        <div className="flex min-h-[30vh] items-center justify-center rounded-xl border bg-card">
           <Loader2 className="size-6 animate-spin text-muted-foreground" />
         </div>
-      ) : listings.length === 0 ? (
-        <div className="rounded-2xl border border-dashed border-border p-12 text-center">
-          <Package className="mx-auto size-9 text-muted-foreground" />
-          <p className="mt-3 text-sm font-medium text-foreground">
-            No {statusFilter === "all" ? "" : statusFilter} listings found
-          </p>
-          <Link href="/dashboard/seller/listings/new" className="mt-4 inline-block">
-            <Button variant="outline" size="sm">
-              Create your first listing
-            </Button>
-          </Link>
-        </div>
       ) : (
-        <div className="space-y-3">
-          {listings.map((item) => (
-            <div
-              key={item._id}
-              data-animate-enter
-              className="flex flex-col gap-4 rounded-2xl border border-border bg-background p-4 sm:flex-row sm:items-center sm:justify-between"
-            >
-              <div className="flex items-start gap-3.5 min-w-0">
-                {item.images?.[0] ? (
-                  <img
-                    src={item.images[0]}
-                    alt={item.title}
-                    className="size-16 shrink-0 rounded-xl border border-border object-cover"
-                  />
-                ) : (
-                  <div className="grid size-16 shrink-0 place-items-center rounded-xl border border-border bg-muted text-muted-foreground">
-                    <Package className="size-5" />
-                  </div>
-                )}
-
-                <div className="min-w-0 space-y-1">
-                  <Link
-                    href={`/listings/${item._id}`}
-                    className="block truncate text-sm font-semibold text-foreground hover:underline"
-                  >
-                    {item.title}
-                  </Link>
-                  <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
-                    <span className="font-semibold text-foreground">
-                      {formatBDT(item.price)}
-                    </span>
-                    <span>•</span>
-                    <span className="capitalize">{item.condition}</span>
-                    <span>•</span>
-                    <span>{item.location}</span>
-                    <span>•</span>
-                    <span className="inline-flex items-center gap-1">
-                      <Eye className="size-3" />
-                      {item.views}
-                    </span>
-                  </div>
-                  <div className="flex flex-wrap items-center gap-2 pt-0.5">
-                    <span
-                      className={cn(
-                        "rounded-full border px-2 py-0.5 text-[10px] font-semibold uppercase",
-                        getStatusBadgeColor(item.status)
-                      )}
+        <div
+          data-animate-enter
+          className="overflow-hidden rounded-xl border bg-card"
+        >
+          {filteredListings.length === 0 ? (
+            <TableEmptyState
+              icon={<Package className="size-5" />}
+              title={isFiltered ? "No matching listings" : "No listings yet"}
+              description={
+                isFiltered
+                  ? "No listings match your current search or status filter."
+                  : "Create your first pre-owned listing to start selling on Bodlo."
+              }
+              isFiltered={isFiltered}
+              onResetFilters={() => {
+                setSearch("");
+                setStatusFilter("all");
+              }}
+              action={
+                !isFiltered ? (
+                  <Link href="/dashboard/seller/listings/new">
+                    <Button
+                      size="sm"
+                      className="bg-[#1b7a53] text-white hover:bg-[#145e40]"
                     >
-                      {item.status}
-                    </span>
-                    {item.isFeatured && (
-                      <span className="rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2 py-0.5 text-[10px] font-semibold text-emerald-700 dark:text-emerald-300">
-                        Featured
-                      </span>
-                    )}
-                    <span className="text-[11px] text-muted-foreground">
-                      {formatDate(item.createdAt)}
-                    </span>
-                  </div>
-                </div>
-              </div>
+                      Create Listing
+                    </Button>
+                  </Link>
+                ) : undefined
+              }
+            />
+          ) : (
+            <div className="overflow-x-auto">
+              <table className="w-full min-w-[780px] text-sm">
+                <thead className="border-b bg-muted/50 text-left text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                  <tr>
+                    <th className="px-4 py-3">Listing</th>
+                    <th className="px-4 py-3 text-right">Price</th>
+                    <th className="px-4 py-3">Condition</th>
+                    <th className="px-4 py-3">Status</th>
+                    <th className="px-4 py-3">Views / Date</th>
+                    <th className="px-4 py-3 text-right">Actions</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-border">
+                  {filteredListings.map((item) => {
+                    const categoryName =
+                      typeof item.categoryId === "object" && item.categoryId
+                        ? item.categoryId.name
+                        : item.categorySlug || "Uncategorized";
+                    const isSold = item.status === "sold";
+                    const isDeleting = deletingId === item._id;
 
-              <div className="flex shrink-0 items-center gap-2">
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={() => openEditModal(item)}
-                  disabled={item.status === "sold"}
-                >
-                  <Pencil className="mr-1.5 size-3.5" />
-                  Edit
-                </Button>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  disabled={item.status === "sold" || deletingId === item._id}
-                  onClick={() => void handleDelete(item)}
-                  className="text-rose-600 hover:bg-rose-500/10 hover:text-rose-700 dark:text-rose-400"
-                >
-                  {deletingId === item._id ? (
-                    <Loader2 className="mr-1.5 size-3.5 animate-spin" />
-                  ) : (
-                    <Trash2 className="mr-1.5 size-3.5" />
-                  )}
-                  Delete
-                </Button>
-              </div>
+                    return (
+                      <tr
+                        key={item._id}
+                        className="transition-colors hover:bg-muted/40"
+                      >
+                        <td className="px-4 py-3">
+                          <div className="flex items-center gap-3 min-w-[220px]">
+                            {item.images?.[0] ? (
+                              <img
+                                src={item.images[0]}
+                                alt={item.title}
+                                className="size-11 shrink-0 rounded-lg border border-border object-cover"
+                              />
+                            ) : (
+                              <div className="grid size-11 shrink-0 place-items-center rounded-lg border border-border bg-muted text-muted-foreground">
+                                <Package className="size-4" />
+                              </div>
+                            )}
+                            <div className="min-w-0">
+                              <Link
+                                href={`/listings/${item._id}`}
+                                className="block max-w-[240px] truncate font-medium text-foreground hover:underline"
+                              >
+                                {item.title}
+                              </Link>
+                              <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
+                                <span className="truncate">{categoryName}</span>
+                                {item.isFeatured && (
+                                  <span className="rounded bg-emerald-500/10 px-1.5 py-px text-[10px] font-medium text-emerald-700 dark:text-emerald-300">
+                                    Featured
+                                  </span>
+                                )}
+                              </div>
+                            </div>
+                          </div>
+                        </td>
+                        <td className="whitespace-nowrap px-4 py-3 text-right font-semibold tabular-nums text-foreground">
+                          {formatBDT(item.price)}
+                        </td>
+                        <td className="whitespace-nowrap px-4 py-3 text-xs capitalize text-muted-foreground">
+                          {item.condition}
+                        </td>
+                        <td className="whitespace-nowrap px-4 py-3">
+                          <StatusBadge status={item.status} />
+                        </td>
+                        <td className="whitespace-nowrap px-4 py-3 text-xs text-muted-foreground">
+                          <p className="inline-flex items-center gap-1 font-medium tabular-nums text-foreground">
+                            <Eye className="size-3 text-muted-foreground" />
+                            {item.views}
+                          </p>
+                          <p>{formatDate(item.createdAt)}</p>
+                        </td>
+                        <td className="whitespace-nowrap px-4 py-3 text-right">
+                          <div className="inline-flex items-center justify-end gap-1.5">
+                            <Link
+                              href={`/listings/${item._id}`}
+                              title="View listing"
+                              aria-label="View listing"
+                              className="grid size-8 place-items-center rounded-lg border border-border text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+                            >
+                              <Eye className="size-3.5" />
+                            </Link>
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              disabled={isSold}
+                              onClick={() => openEditModal(item)}
+                              title="Edit listing"
+                              aria-label="Edit listing"
+                              className="size-8 p-0"
+                            >
+                              <Pencil className="size-3.5" />
+                            </Button>
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              disabled={isSold || isDeleting}
+                              onClick={() => void handleDelete(item)}
+                              title="Delete listing"
+                              aria-label="Delete listing"
+                              className="size-8 p-0 text-rose-600 hover:bg-rose-500/10 hover:text-rose-700 dark:text-rose-400"
+                            >
+                              {isDeleting ? (
+                                <Loader2 className="size-3.5 animate-spin" />
+                              ) : (
+                                <Trash2 className="size-3.5" />
+                              )}
+                            </Button>
+                          </div>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
             </div>
-          ))}
+          )}
         </div>
       )}
 

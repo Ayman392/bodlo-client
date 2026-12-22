@@ -1,32 +1,40 @@
 "use client";
 
-import { CheckCircle2, Loader2, Store, XCircle } from "lucide-react";
-import { useCallback, useEffect, useState } from "react";
+import { CheckCircle2, Loader2, Store, X, XCircle } from "lucide-react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
+import { useDashboardAnimations } from "@/components/dashboard/DashboardMotion";
+import {
+  exportRowsToCsv,
+  StatusBadge,
+  TableEmptyState,
+  TableToolbar,
+} from "@/components/dashboard/TablePrimitives";
 import { ProtectedRoute } from "@/components/shared/RoleGuard";
 import { Button } from "@/components/ui/button";
 import { sellerApplicationsApi } from "@/lib/api";
-import { formatDate, getStatusBadgeColor } from "@/lib/format";
-import { cn } from "@/lib/utils";
+import { formatDate } from "@/lib/format";
 import type { SellerApplicationItem } from "@/types/marketplace";
 
-const STATUS_TABS = ["all", "pending", "approved", "rejected"] as const;
-
 function AdminSellersContent() {
-  const [statusFilter, setStatusFilter] =
-    useState<(typeof STATUS_TABS)[number]>("pending");
+  const containerRef = useRef<HTMLDivElement>(null);
+  const [search, setSearch] = useState("");
+  const [statusFilter, setStatusFilter] = useState("pending");
   const [applications, setApplications] = useState<SellerApplicationItem[]>([]);
   const [loading, setLoading] = useState(true);
-  const [notes, setNotes] = useState<Record<string, string>>({});
   const [busyId, setBusyId] = useState<string | null>(null);
+
+  // Optional review note modal for Reject / Approve with feedback
+  const [reviewTarget, setReviewTarget] = useState<{
+    app: SellerApplicationItem;
+    decision: "approved" | "rejected";
+  } | null>(null);
+  const [adminNote, setAdminNote] = useState("");
 
   const loadApps = useCallback(async () => {
     setLoading(true);
     try {
-      const res = await sellerApplicationsApi.listAll({
-        status: statusFilter === "all" ? undefined : statusFilter,
-        limit: 50,
-      });
+      const res = await sellerApplicationsApi.listAll({ limit: 100 });
       setApplications(res.data ?? []);
     } catch (err) {
       toast.error(
@@ -35,23 +43,63 @@ function AdminSellersContent() {
     } finally {
       setLoading(false);
     }
-  }, [statusFilter]);
+  }, []);
 
   useEffect(() => {
     void loadApps();
   }, [loadApps]);
 
+  const statusOptions = useMemo(() => {
+    const counts: Record<string, number> = {};
+    for (const app of applications) {
+      const s = (app.status || "").toLowerCase();
+      counts[s] = (counts[s] ?? 0) + 1;
+    }
+    return [
+      { label: "Pending", value: "pending", count: counts.pending ?? 0 },
+      { label: "All", value: "all", count: applications.length },
+      { label: "Approved", value: "approved", count: counts.approved ?? 0 },
+      { label: "Rejected", value: "rejected", count: counts.rejected ?? 0 },
+    ];
+  }, [applications]);
+
+  const filteredApps = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    return applications.filter((app) => {
+      if (statusFilter !== "all" && app.status !== statusFilter) return false;
+      if (!q) return true;
+      const applicant =
+        typeof app.userId === "object" && app.userId ? app.userId : null;
+      return (
+        app._id.toLowerCase().includes(q) ||
+        app.businessName.toLowerCase().includes(q) ||
+        (applicant?.name || "").toLowerCase().includes(q) ||
+        (applicant?.email || "").toLowerCase().includes(q) ||
+        (app.address || "").toLowerCase().includes(q)
+      );
+    });
+  }, [applications, search, statusFilter]);
+
+  useDashboardAnimations(containerRef, [
+    loading,
+    statusFilter,
+    filteredApps.length,
+  ]);
+
   const handleReview = async (
     id: string,
-    decision: "approved" | "rejected"
+    decision: "approved" | "rejected",
+    note?: string
   ) => {
     try {
       setBusyId(id);
       await sellerApplicationsApi.review(id, {
         status: decision,
-        adminNote: notes[id]?.trim() || undefined,
+        adminNote: note?.trim() || undefined,
       });
       toast.success(`Seller application ${decision}.`);
+      setReviewTarget(null);
+      setAdminNote("");
       await loadApps();
     } catch (err) {
       toast.error(
@@ -62,144 +110,254 @@ function AdminSellersContent() {
     }
   };
 
+  const handleExportCsv = () => {
+    exportRowsToCsv(
+      "bodlo-seller-applications.csv",
+      ["ID", "Applicant", "Email", "Shop Name", "Location", "NID / Doc", "Status", "Submitted"],
+      filteredApps.map((app) => {
+        const applicant =
+          typeof app.userId === "object" && app.userId ? app.userId : null;
+        return [
+          app._id,
+          applicant?.name || "—",
+          applicant?.email || "—",
+          app.businessName,
+          app.address || "—",
+          app.nidOrDocument,
+          app.status,
+          formatDate(app.createdAt),
+        ];
+      })
+    );
+  };
+
+  const isFiltered = Boolean(search.trim() || statusFilter !== "all");
+
   return (
-    <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold tracking-tight text-foreground">
+    <div ref={containerRef} className="space-y-4">
+      <div data-animate-enter>
+        <h1 className="text-xl font-semibold tracking-tight text-foreground">
           Seller Applications
         </h1>
-        <p className="text-sm text-muted-foreground">
+        <p className="text-xs text-muted-foreground">
           Review NID/business details and approve or reject seller requests.
         </p>
       </div>
 
-      <div className="flex flex-wrap gap-2">
-        {STATUS_TABS.map((tab) => (
-          <button
-            key={tab}
-            type="button"
-            onClick={() => setStatusFilter(tab)}
-            className={cn(
-              "rounded-full border px-3.5 py-1.5 text-xs font-medium capitalize transition-colors",
-              statusFilter === tab
-                ? "border-[#1b7a53] bg-[#1b7a53] text-white"
-                : "border-border bg-background text-muted-foreground hover:text-foreground"
-            )}
-          >
-            {tab}
-          </button>
-        ))}
-      </div>
+      <TableToolbar
+        searchValue={search}
+        onSearchChange={setSearch}
+        searchPlaceholder="Search by applicant, email, shop, or location..."
+        statusOptions={statusOptions}
+        activeStatus={statusFilter}
+        onStatusChange={setStatusFilter}
+        shownCount={filteredApps.length}
+        totalCount={applications.length}
+        onExportCsv={filteredApps.length > 0 ? handleExportCsv : undefined}
+      />
 
       {loading ? (
-        <div className="flex min-h-[30vh] items-center justify-center">
+        <div className="flex min-h-[30vh] items-center justify-center rounded-xl border bg-card">
           <Loader2 className="size-6 animate-spin text-muted-foreground" />
         </div>
-      ) : applications.length === 0 ? (
-        <div className="rounded-2xl border border-dashed border-border p-12 text-center">
-          <Store className="mx-auto size-9 text-muted-foreground" />
-          <p className="mt-3 text-sm font-medium text-foreground">
-            No {statusFilter === "all" ? "" : statusFilter} seller applications
-          </p>
-        </div>
       ) : (
-        <div className="space-y-4">
-          {applications.map((app) => {
-            const applicant =
-              typeof app.userId === "object" && app.userId ? app.userId : null;
-            const isBusy = busyId === app._id;
+        <div
+          data-animate-enter
+          className="overflow-hidden rounded-xl border bg-card"
+        >
+          {filteredApps.length === 0 ? (
+            <TableEmptyState
+              icon={<Store className="size-5" />}
+              title={
+                isFiltered
+                  ? "No matching applications"
+                  : "No seller applications yet"
+              }
+              description={
+                isFiltered
+                  ? "No applications match your current search or status tab."
+                  : "Submitted seller applications will appear here for review."
+              }
+              isFiltered={isFiltered}
+              onResetFilters={() => {
+                setSearch("");
+                setStatusFilter("all");
+              }}
+            />
+          ) : (
+            <div className="overflow-x-auto">
+              <table className="w-full min-w-[820px] text-sm">
+                <thead className="border-b bg-muted/50 text-left text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                  <tr>
+                    <th className="px-4 py-3">Applicant</th>
+                    <th className="px-4 py-3">Shop / Business</th>
+                    <th className="px-4 py-3">Location</th>
+                    <th className="px-4 py-3">Submitted</th>
+                    <th className="px-4 py-3">Status</th>
+                    <th className="px-4 py-3 text-right">Actions</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-border">
+                  {filteredApps.map((app) => {
+                    const applicant =
+                      typeof app.userId === "object" && app.userId
+                        ? app.userId
+                        : null;
+                    const isBusy = busyId === app._id;
 
-            return (
-              <div
-                key={app._id}
-                className="space-y-3 rounded-2xl border border-border bg-background p-5"
+                    return (
+                      <tr
+                        key={app._id}
+                        className="transition-colors hover:bg-muted/40"
+                      >
+                        <td className="px-4 py-3">
+                          <p className="font-medium text-foreground">
+                            {applicant?.name || "User"}
+                          </p>
+                          <p className="max-w-[200px] truncate text-xs text-muted-foreground">
+                            {applicant?.email || "—"}
+                          </p>
+                        </td>
+                        <td className="px-4 py-3">
+                          <p className="max-w-[200px] truncate font-medium text-foreground">
+                            {app.businessName}
+                          </p>
+                          <p className="max-w-[200px] truncate font-mono text-[11px] text-muted-foreground">
+                            NID/Doc: {app.nidOrDocument}
+                          </p>
+                        </td>
+                        <td className="px-4 py-3 text-xs text-muted-foreground">
+                          <p className="max-w-[160px] truncate">
+                            {app.address || "—"}
+                          </p>
+                          {app.phone && <p>{app.phone}</p>}
+                        </td>
+                        <td className="whitespace-nowrap px-4 py-3 text-xs text-muted-foreground">
+                          {formatDate(app.createdAt)}
+                        </td>
+                        <td className="whitespace-nowrap px-4 py-3">
+                          <StatusBadge status={app.status || "pending"} />
+                        </td>
+                        <td className="whitespace-nowrap px-4 py-3 text-right">
+                          {app.status === "pending" ? (
+                            <div className="inline-flex items-center justify-end gap-1.5">
+                              <Button
+                                size="sm"
+                                disabled={isBusy}
+                                onClick={() =>
+                                  void handleReview(app._id, "approved")
+                                }
+                                className="h-7 bg-[#1b7a53] px-2.5 text-xs text-white hover:bg-[#145e40]"
+                              >
+                                {isBusy ? (
+                                  <Loader2 className="mr-1 size-3 animate-spin" />
+                                ) : (
+                                  <CheckCircle2 className="mr-1 size-3" />
+                                )}
+                                Approve
+                              </Button>
+                              <Button
+                                variant="outline"
+                                size="sm"
+                                disabled={isBusy}
+                                onClick={() => {
+                                  setReviewTarget({ app, decision: "rejected" });
+                                  setAdminNote("");
+                                }}
+                                className="h-7 px-2.5 text-xs text-rose-600 hover:bg-rose-500/10 hover:text-rose-700 dark:text-rose-400"
+                              >
+                                <XCircle className="mr-1 size-3" />
+                                Reject
+                              </Button>
+                            </div>
+                          ) : (
+                            <span
+                              title={app.adminNote || undefined}
+                              className="max-w-[160px] truncate text-xs text-muted-foreground"
+                            >
+                              {app.adminNote || "Reviewed"}
+                            </span>
+                          )}
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* Reject Note Modal */}
+      {reviewTarget && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-xs"
+          role="dialog"
+          aria-modal="true"
+          onClick={() => {
+            if (!busyId) setReviewTarget(null);
+          }}
+        >
+          <div
+            className="w-full max-w-md rounded-2xl border border-border bg-background p-6 shadow-xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between">
+              <h2 className="text-base font-semibold text-foreground">
+                Reject Seller Application
+              </h2>
+              <button
+                type="button"
+                disabled={Boolean(busyId)}
+                onClick={() => setReviewTarget(null)}
+                className="rounded-lg p-1 text-muted-foreground hover:bg-muted"
               >
-                <div className="flex flex-wrap items-start justify-between gap-3">
-                  <div>
-                    <h2 className="text-base font-semibold text-foreground">
-                      {app.businessName}
-                    </h2>
-                    <p className="text-xs text-muted-foreground">
-                      Applicant: {applicant?.name || "User"} (
-                      {applicant?.email || "—"}) • {formatDate(app.createdAt)}
-                    </p>
-                  </div>
-                  <span
-                    className={cn(
-                      "rounded-full border px-2.5 py-0.5 text-[10px] font-semibold uppercase",
-                      getStatusBadgeColor(app.status)
-                    )}
-                  >
-                    {app.status}
-                  </span>
-                </div>
-
-                <p className="text-sm text-muted-foreground">
-                  {app.businessDescription || app.reason}
-                </p>
-
-                <div className="grid grid-cols-1 gap-2 rounded-xl border border-border bg-muted/20 p-3 text-xs sm:grid-cols-3">
-                  <p>
-                    <strong>NID / Doc:</strong> {app.nidOrDocument}
-                  </p>
-                  <p>
-                    <strong>Phone:</strong> {app.phone || "—"}
-                  </p>
-                  <p>
-                    <strong>Address:</strong> {app.address || "—"}
-                  </p>
-                </div>
-
-                {app.adminNote && app.status !== "pending" && (
-                  <p className="text-xs text-muted-foreground">
-                    <strong>Admin Note:</strong> {app.adminNote}
-                  </p>
+                <X className="size-4" />
+              </button>
+            </div>
+            <p className="mt-1 text-xs text-muted-foreground">
+              Add an optional reason for rejecting{" "}
+              <strong className="text-foreground">
+                {reviewTarget.app.businessName}
+              </strong>
+              .
+            </p>
+            <textarea
+              rows={3}
+              value={adminNote}
+              onChange={(e) => setAdminNote(e.target.value)}
+              placeholder="e.g. NID photo is unreadable, please resubmit..."
+              className="mt-3 w-full rounded-xl border border-border bg-background p-3 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-ring"
+            />
+            <div className="mt-4 flex justify-end gap-2">
+              <Button
+                variant="ghost"
+                size="sm"
+                disabled={Boolean(busyId)}
+                onClick={() => setReviewTarget(null)}
+              >
+                Cancel
+              </Button>
+              <Button
+                size="sm"
+                disabled={Boolean(busyId)}
+                onClick={() =>
+                  void handleReview(
+                    reviewTarget.app._id,
+                    reviewTarget.decision,
+                    adminNote
+                  )
+                }
+                className="bg-rose-600 text-white hover:bg-rose-700"
+              >
+                {busyId === reviewTarget.app._id && (
+                  <Loader2 className="mr-1.5 size-3.5 animate-spin" />
                 )}
-
-                {app.status === "pending" && (
-                  <div className="flex flex-col gap-2 border-t border-border pt-3 sm:flex-row sm:items-center">
-                    <input
-                      type="text"
-                      value={notes[app._id] || ""}
-                      onChange={(e) =>
-                        setNotes((prev) => ({
-                          ...prev,
-                          [app._id]: e.target.value,
-                        }))
-                      }
-                      placeholder="Optional admin note..."
-                      className="h-9 flex-1 rounded-lg border border-border bg-background px-3 text-xs focus:outline-none focus:ring-2 focus:ring-ring"
-                    />
-                    <div className="flex gap-2">
-                      <Button
-                        size="sm"
-                        disabled={isBusy}
-                        onClick={() => void handleReview(app._id, "approved")}
-                        className="bg-[#1b7a53] text-white hover:bg-[#145e40]"
-                      >
-                        {isBusy ? (
-                          <Loader2 className="mr-1.5 size-3.5 animate-spin" />
-                        ) : (
-                          <CheckCircle2 className="mr-1.5 size-3.5" />
-                        )}
-                        Approve
-                      </Button>
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        disabled={isBusy}
-                        onClick={() => void handleReview(app._id, "rejected")}
-                        className="text-rose-600 hover:bg-rose-500/10"
-                      >
-                        <XCircle className="mr-1.5 size-3.5" />
-                        Reject
-                      </Button>
-                    </div>
-                  </div>
-                )}
-              </div>
-            );
-          })}
+                Confirm Reject
+              </Button>
+            </div>
+          </div>
         </div>
       )}
     </div>

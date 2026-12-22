@@ -11,12 +11,25 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useMemo, useRef, useState, type SyntheticEvent } from "react";
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type SyntheticEvent,
+} from "react";
 import { toast } from "sonner";
 import { useDashboardAnimations } from "@/components/dashboard/DashboardMotion";
+import {
+  exportRowsToCsv,
+  StatusBadge,
+  TableEmptyState,
+  TableToolbar,
+} from "@/components/dashboard/TablePrimitives";
 import { Button } from "@/components/ui/button";
 import { ApiError, ordersApi, paymentsApi, reviewsApi } from "@/lib/api";
-import { formatBDT, formatDate, getStatusBadgeColor } from "@/lib/format";
+import { formatBDT, formatDate } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import type { Order, Payment } from "@/types/marketplace";
 
@@ -26,12 +39,14 @@ export default function UserOrdersPage() {
   const [orders, setOrders] = useState<Order[]>([]);
   const [payments, setPayments] = useState<Payment[]>([]);
   const [loading, setLoading] = useState(true);
-
-  useDashboardAnimations(containerRef, [loading, orders.length]);
   const [busyOrderId, setBusyOrderId] = useState<string | null>(null);
   const [reviewedOrderIds, setReviewedOrderIds] = useState<Set<string>>(
     () => new Set()
   );
+
+  // Toolbar state
+  const [search, setSearch] = useState("");
+  const [statusFilter, setStatusFilter] = useState("all");
 
   // Review modal state
   const [reviewOrder, setReviewOrder] = useState<Order | null>(null);
@@ -44,8 +59,12 @@ export default function UserOrdersPage() {
     try {
       const [ordersRes, paymentsRes, reviewsRes] = await Promise.all([
         ordersApi.getBuyerOrders({ limit: 50 }),
-        paymentsApi.getMyPayments({ limit: 100 }).catch(() => ({ data: [] as Payment[] })),
-        reviewsApi.getMyReviews({ scope: "written", limit: 100 }).catch(() => ({ data: [] })),
+        paymentsApi
+          .getMyPayments({ limit: 100 })
+          .catch(() => ({ data: [] as Payment[] })),
+        reviewsApi
+          .getMyReviews({ scope: "written", limit: 100 })
+          .catch(() => ({ data: [] })),
       ]);
 
       setOrders(ordersRes.data ?? []);
@@ -71,6 +90,51 @@ export default function UserOrdersPage() {
   useEffect(() => {
     void loadData();
   }, [loadData]);
+
+  const statusOptions = useMemo(() => {
+    const counts: Record<string, number> = {};
+    for (const o of orders) {
+      const s = (o.orderStatus || o.status).toLowerCase();
+      counts[s] = (counts[s] ?? 0) + 1;
+    }
+    return [
+      { label: "All", value: "all", count: orders.length },
+      { label: "Pending", value: "pending", count: counts.pending ?? 0 },
+      { label: "Confirmed", value: "confirmed", count: counts.confirmed ?? 0 },
+      { label: "Shipped", value: "shipped", count: counts.shipped ?? 0 },
+      { label: "Delivered", value: "delivered", count: counts.delivered ?? 0 },
+      { label: "Cancelled", value: "cancelled", count: counts.cancelled ?? 0 },
+    ];
+  }, [orders]);
+
+  const filteredOrders = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    return orders.filter((order) => {
+      const orderStatus = (order.orderStatus || order.status).toLowerCase();
+      if (statusFilter !== "all" && orderStatus !== statusFilter) return false;
+      if (!q) return true;
+      const listing =
+        typeof order.listingId === "object" && order.listingId
+          ? order.listingId
+          : null;
+      const seller =
+        typeof order.sellerId === "object" && order.sellerId
+          ? order.sellerId
+          : null;
+      return (
+        order._id.toLowerCase().includes(q) ||
+        (listing?.title || "").toLowerCase().includes(q) ||
+        (seller?.businessName || seller?.name || "").toLowerCase().includes(q) ||
+        (seller?.email || "").toLowerCase().includes(q)
+      );
+    });
+  }, [orders, search, statusFilter]);
+
+  useDashboardAnimations(containerRef, [
+    loading,
+    statusFilter,
+    filteredOrders.length,
+  ]);
 
   const paymentByOrderId = useMemo(() => {
     const map = new Map<string, Payment>();
@@ -187,17 +251,45 @@ export default function UserOrdersPage() {
     }
   };
 
+  const handleExportCsv = () => {
+    exportRowsToCsv(
+      "bodlo-my-orders.csv",
+      ["Order ID", "Listing", "Seller", "Amount (BDT)", "Payment", "Status", "Date"],
+      filteredOrders.map((order) => {
+        const listing =
+          typeof order.listingId === "object" && order.listingId
+            ? order.listingId.title
+            : "—";
+        const seller =
+          typeof order.sellerId === "object" && order.sellerId
+            ? order.sellerId.businessName || order.sellerId.name
+            : "—";
+        return [
+          order._id,
+          listing,
+          seller,
+          order.amount,
+          order.paymentStatus,
+          order.orderStatus || order.status,
+          formatDate(order.createdAt),
+        ];
+      })
+    );
+  };
+
+  const isFiltered = Boolean(search.trim() || statusFilter !== "all");
+
   return (
-    <div ref={containerRef} className="space-y-6">
+    <div ref={containerRef} className="space-y-4">
       <div
         data-animate-enter
-        className="flex flex-col gap-1 sm:flex-row sm:items-end sm:justify-between"
+        className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between"
       >
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight text-foreground">
+          <h1 className="text-xl font-semibold tracking-tight text-foreground">
             My Orders
           </h1>
-          <p className="text-sm text-muted-foreground">
+          <p className="text-xs text-muted-foreground">
             Track your purchases, complete SSLCommerz payments, view receipts,
             and review delivered orders.
           </p>
@@ -209,182 +301,227 @@ export default function UserOrdersPage() {
         </Link>
       </div>
 
+      <TableToolbar
+        searchValue={search}
+        onSearchChange={setSearch}
+        searchPlaceholder="Search by order ID, item, or seller..."
+        statusOptions={statusOptions}
+        activeStatus={statusFilter}
+        onStatusChange={setStatusFilter}
+        shownCount={filteredOrders.length}
+        totalCount={orders.length}
+        onExportCsv={filteredOrders.length > 0 ? handleExportCsv : undefined}
+      />
+
       {loading ? (
-        <div className="flex min-h-[30vh] items-center justify-center">
+        <div className="flex min-h-[30vh] items-center justify-center rounded-xl border bg-card">
           <Loader2 className="size-6 animate-spin text-muted-foreground" />
         </div>
-      ) : orders.length === 0 ? (
-        <div className="rounded-2xl border border-dashed border-border p-12 text-center">
-          <ShoppingBag className="mx-auto size-9 text-muted-foreground" />
-          <h2 className="mt-3 text-base font-semibold text-foreground">
-            No orders yet
-          </h2>
-          <p className="mt-1 text-sm text-muted-foreground">
-            Explore verified pre-owned items on Bodlo and place your first
-            order.
-          </p>
-          <Link href="/listings" className="mt-4 inline-block">
-            <Button className="bg-[#1b7a53] text-white hover:bg-[#145e40]">
-              Explore Listings
-            </Button>
-          </Link>
-        </div>
       ) : (
-        <div className="space-y-4">
-          {orders.map((order) => {
-            const listing =
-              typeof order.listingId === "object" && order.listingId
-                ? order.listingId
-                : null;
-            const orderStatus = order.orderStatus || order.status;
-            const isPaid = order.paymentStatus === "paid";
-            const isCancelledOrRefunded =
-              orderStatus === "cancelled" || orderStatus === "refunded";
-            const canPay = !isPaid && !isCancelledOrRefunded;
-            const canCancel =
-              orderStatus === "pending" && order.paymentStatus === "unpaid";
-            const canReview =
-              isPaid &&
-              orderStatus === "delivered" &&
-              !reviewedOrderIds.has(order._id);
-            const alreadyReviewed = reviewedOrderIds.has(order._id);
-            const isBusy = busyOrderId === order._id;
-
-            return (
-              <div
-                key={order._id}
-                data-animate-enter
-                className="flex flex-col gap-4 rounded-2xl border border-border bg-background p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5"
-              >
-                <div className="flex items-start gap-4 min-w-0">
-                  {listing?.images?.[0] ? (
-                    <img
-                      src={listing.images[0]}
-                      alt={listing.title}
-                      className="size-16 shrink-0 rounded-xl border border-border object-cover"
-                    />
-                  ) : (
-                    <div className="grid size-16 shrink-0 place-items-center rounded-xl border border-border bg-muted text-muted-foreground">
-                      <ShoppingBag className="size-5" />
-                    </div>
-                  )}
-
-                  <div className="min-w-0 space-y-1">
-                    {listing ? (
-                      <Link
-                        href={`/listings/${listing._id}`}
-                        className="block truncate text-sm font-semibold text-foreground hover:underline"
-                      >
-                        {listing.title}
-                      </Link>
-                    ) : (
-                      <p className="text-sm font-semibold text-foreground">
-                        Bodlo Order
-                      </p>
-                    )}
-
-                    <div className="flex flex-wrap items-center gap-2 text-xs">
-                      <span className="font-semibold text-foreground">
-                        {formatBDT(order.amount)}
-                      </span>
-                      <span className="text-muted-foreground">•</span>
-                      <span className="text-muted-foreground">
-                        {formatDate(order.createdAt)}
-                      </span>
-                    </div>
-
-                    <div className="flex flex-wrap items-center gap-1.5 pt-1">
-                      <span
-                        className={cn(
-                          "rounded-full border px-2 py-0.5 text-[10px] font-semibold uppercase",
-                          getStatusBadgeColor(order.paymentStatus)
-                        )}
-                      >
-                        Payment: {order.paymentStatus}
-                      </span>
-                      <span
-                        className={cn(
-                          "rounded-full border px-2 py-0.5 text-[10px] font-semibold uppercase",
-                          getStatusBadgeColor(orderStatus)
-                        )}
-                      >
-                        Order: {orderStatus}
-                      </span>
-                      {alreadyReviewed && (
-                        <span className="rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2 py-0.5 text-[10px] font-semibold text-emerald-700 dark:text-emerald-300">
-                          Reviewed
-                        </span>
-                      )}
-                    </div>
-
-                    {order.shippingAddress && (
-                      <p className="truncate text-xs text-muted-foreground">
-                        Ship to: {order.shippingAddress}
-                      </p>
-                    )}
-                  </div>
-                </div>
-
-                {/* Actions */}
-                <div className="flex flex-wrap items-center gap-2 sm:shrink-0 sm:justify-end">
-                  {canPay && (
+        <div
+          data-animate-enter
+          className="overflow-hidden rounded-xl border bg-card"
+        >
+          {filteredOrders.length === 0 ? (
+            <TableEmptyState
+              icon={<ShoppingBag className="size-5" />}
+              title={
+                isFiltered ? "No matching orders" : "No orders yet"
+              }
+              description={
+                isFiltered
+                  ? "No orders match your current search or status filter."
+                  : "Explore verified pre-owned items on Bodlo and place your first order."
+              }
+              isFiltered={isFiltered}
+              onResetFilters={() => {
+                setSearch("");
+                setStatusFilter("all");
+              }}
+              action={
+                !isFiltered ? (
+                  <Link href="/listings">
                     <Button
                       size="sm"
-                      disabled={isBusy}
-                      onClick={() => void handlePayNow(order._id)}
                       className="bg-[#1b7a53] text-white hover:bg-[#145e40]"
                     >
-                      {isBusy ? (
-                        <Loader2 className="mr-1.5 size-3.5 animate-spin" />
-                      ) : (
-                        <CreditCard className="mr-1.5 size-3.5" />
-                      )}
-                      Pay Now
+                      Explore Listings
                     </Button>
-                  )}
+                  </Link>
+                ) : undefined
+              }
+            />
+          ) : (
+            <div className="overflow-x-auto">
+              <table className="w-full min-w-[820px] text-sm">
+                <thead className="border-b bg-muted/50 text-left text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                  <tr>
+                    <th className="px-4 py-3">Order ID</th>
+                    <th className="px-4 py-3">Listing</th>
+                    <th className="px-4 py-3">Seller</th>
+                    <th className="px-4 py-3 text-right">Amount</th>
+                    <th className="px-4 py-3">Payment</th>
+                    <th className="px-4 py-3">Order</th>
+                    <th className="px-4 py-3">Date</th>
+                    <th className="px-4 py-3 text-right">Actions</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-border">
+                  {filteredOrders.map((order) => {
+                    const listing =
+                      typeof order.listingId === "object" && order.listingId
+                        ? order.listingId
+                        : null;
+                    const seller =
+                      typeof order.sellerId === "object" && order.sellerId
+                        ? order.sellerId
+                        : null;
+                    const orderStatus = order.orderStatus || order.status;
+                    const isPaid = order.paymentStatus === "paid";
+                    const isCancelledOrRefunded =
+                      orderStatus === "cancelled" || orderStatus === "refunded";
+                    const canPay = !isPaid && !isCancelledOrRefunded;
+                    const canCancel =
+                      orderStatus === "pending" &&
+                      order.paymentStatus === "unpaid";
+                    const canReview =
+                      isPaid &&
+                      orderStatus === "delivered" &&
+                      !reviewedOrderIds.has(order._id);
+                    const alreadyReviewed = reviewedOrderIds.has(order._id);
+                    const isBusy = busyOrderId === order._id;
 
-                  {canCancel && (
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      disabled={isBusy}
-                      onClick={() => void handleCancelOrder(order._id)}
-                    >
-                      <XCircle className="mr-1.5 size-3.5" />
-                      Cancel Order
-                    </Button>
-                  )}
-
-                  {isPaid && (
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      disabled={isBusy}
-                      onClick={() => void handleViewReceipt(order)}
-                    >
-                      <ReceiptText className="mr-1.5 size-3.5" />
-                      View Receipt
-                    </Button>
-                  )}
-
-                  {canReview && (
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      onClick={() => {
-                        setReviewOrder(order);
-                        setRating(5);
-                        setComment("");
-                      }}
-                    >
-                      <Star className="mr-1.5 size-3.5" />
-                      Leave Review
-                    </Button>
-                  )}
-                </div>
-              </div>
-            );
-          })}
+                    return (
+                      <tr
+                        key={order._id}
+                        className="transition-colors hover:bg-muted/40"
+                      >
+                        <td className="whitespace-nowrap px-4 py-3 font-mono text-xs text-muted-foreground">
+                          #{order._id.slice(-8).toUpperCase()}
+                        </td>
+                        <td className="px-4 py-3">
+                          <div className="flex items-center gap-2.5 min-w-[180px]">
+                            {listing?.images?.[0] ? (
+                              <img
+                                src={listing.images[0]}
+                                alt={listing.title}
+                                className="size-10 shrink-0 rounded-lg border border-border object-cover"
+                              />
+                            ) : (
+                              <div className="grid size-10 shrink-0 place-items-center rounded-lg border border-border bg-muted text-muted-foreground">
+                                <ShoppingBag className="size-4" />
+                              </div>
+                            )}
+                            <div className="min-w-0">
+                              {listing ? (
+                                <Link
+                                  href={`/listings/${listing._id}`}
+                                  className="block max-w-[200px] truncate font-medium text-foreground hover:underline"
+                                >
+                                  {listing.title}
+                                </Link>
+                              ) : (
+                                <span className="font-medium text-foreground">
+                                  Bodlo Order
+                                </span>
+                              )}
+                              {alreadyReviewed && (
+                                <span className="text-[10px] font-medium text-emerald-600 dark:text-emerald-400">
+                                  Reviewed
+                                </span>
+                              )}
+                            </div>
+                          </div>
+                        </td>
+                        <td className="px-4 py-3 text-xs text-muted-foreground">
+                          <p className="max-w-[140px] truncate font-medium text-foreground">
+                            {seller?.businessName || seller?.name || "—"}
+                          </p>
+                          {seller?.location && (
+                            <p className="max-w-[140px] truncate">
+                              {seller.location}
+                            </p>
+                          )}
+                        </td>
+                        <td className="whitespace-nowrap px-4 py-3 text-right font-semibold tabular-nums text-foreground">
+                          {formatBDT(order.amount)}
+                        </td>
+                        <td className="whitespace-nowrap px-4 py-3">
+                          <StatusBadge status={order.paymentStatus} />
+                        </td>
+                        <td className="whitespace-nowrap px-4 py-3">
+                          <StatusBadge status={orderStatus} />
+                        </td>
+                        <td className="whitespace-nowrap px-4 py-3 text-xs text-muted-foreground">
+                          {formatDate(order.createdAt)}
+                        </td>
+                        <td className="whitespace-nowrap px-4 py-3 text-right">
+                          <div className="inline-flex items-center justify-end gap-1.5">
+                            {canPay && (
+                              <Button
+                                size="sm"
+                                disabled={isBusy}
+                                onClick={() => void handlePayNow(order._id)}
+                                className="h-7 bg-[#1b7a53] px-2.5 text-xs text-white hover:bg-[#145e40]"
+                              >
+                                {isBusy ? (
+                                  <Loader2 className="mr-1 size-3 animate-spin" />
+                                ) : (
+                                  <CreditCard className="mr-1 size-3" />
+                                )}
+                                Pay Now
+                              </Button>
+                            )}
+                            {canCancel && (
+                              <Button
+                                variant="outline"
+                                size="sm"
+                                disabled={isBusy}
+                                onClick={() =>
+                                  void handleCancelOrder(order._id)
+                                }
+                                className="h-7 px-2 text-xs text-rose-600 hover:bg-rose-500/10 hover:text-rose-700 dark:text-rose-400"
+                              >
+                                <XCircle className="mr-1 size-3" />
+                                Cancel
+                              </Button>
+                            )}
+                            {isPaid && (
+                              <Button
+                                variant="outline"
+                                size="sm"
+                                disabled={isBusy}
+                                onClick={() => void handleViewReceipt(order)}
+                                className="h-7 px-2 text-xs"
+                              >
+                                <ReceiptText className="mr-1 size-3" />
+                                Receipt
+                              </Button>
+                            )}
+                            {canReview && (
+                              <Button
+                                variant="outline"
+                                size="sm"
+                                onClick={() => {
+                                  setReviewOrder(order);
+                                  setRating(5);
+                                  setComment("");
+                                }}
+                                className="h-7 px-2 text-xs"
+                              >
+                                <Star className="mr-1 size-3" />
+                                Review
+                              </Button>
+                            )}
+                          </div>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          )}
         </div>
       )}
 

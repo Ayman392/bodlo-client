@@ -1,25 +1,29 @@
 "use client";
 
-import {
-  CheckCircle2,
-  FolderKanban,
-  Loader2,
-  Truck,
-} from "lucide-react";
+import { CheckCircle2, FolderKanban, Loader2, Truck } from "lucide-react";
 import Link from "next/link";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
+import { useDashboardAnimations } from "@/components/dashboard/DashboardMotion";
+import {
+  exportRowsToCsv,
+  StatusBadge,
+  TableEmptyState,
+  TableToolbar,
+} from "@/components/dashboard/TablePrimitives";
 import { ProtectedRoute } from "@/components/shared/RoleGuard";
 import { Button } from "@/components/ui/button";
 import { ordersApi } from "@/lib/api";
-import { formatBDT, formatDate, getStatusBadgeColor } from "@/lib/format";
-import { cn } from "@/lib/utils";
+import { formatBDT, formatDate } from "@/lib/format";
 import type { Order } from "@/types/marketplace";
 
 function SellerOrdersContent() {
+  const containerRef = useRef<HTMLDivElement>(null);
   const [orders, setOrders] = useState<Order[]>([]);
   const [loading, setLoading] = useState(true);
   const [busyId, setBusyId] = useState<string | null>(null);
+  const [search, setSearch] = useState("");
+  const [statusFilter, setStatusFilter] = useState("all");
 
   const loadOrders = useCallback(async () => {
     setLoading(true);
@@ -39,6 +43,51 @@ function SellerOrdersContent() {
     void loadOrders();
   }, [loadOrders]);
 
+  const statusOptions = useMemo(() => {
+    const counts: Record<string, number> = {};
+    for (const o of orders) {
+      const s = (o.orderStatus || o.status).toLowerCase();
+      counts[s] = (counts[s] ?? 0) + 1;
+    }
+    return [
+      { label: "All", value: "all", count: orders.length },
+      { label: "Confirmed", value: "confirmed", count: counts.confirmed ?? 0 },
+      { label: "Pending", value: "pending", count: counts.pending ?? 0 },
+      { label: "Shipped", value: "shipped", count: counts.shipped ?? 0 },
+      { label: "Delivered", value: "delivered", count: counts.delivered ?? 0 },
+      { label: "Cancelled", value: "cancelled", count: counts.cancelled ?? 0 },
+    ];
+  }, [orders]);
+
+  const filteredOrders = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    return orders.filter((order) => {
+      const orderStatus = (order.orderStatus || order.status).toLowerCase();
+      if (statusFilter !== "all" && orderStatus !== statusFilter) return false;
+      if (!q) return true;
+      const listing =
+        typeof order.listingId === "object" && order.listingId
+          ? order.listingId
+          : null;
+      const buyer =
+        typeof order.buyerId === "object" && order.buyerId
+          ? order.buyerId
+          : null;
+      return (
+        order._id.toLowerCase().includes(q) ||
+        (listing?.title || "").toLowerCase().includes(q) ||
+        (buyer?.name || "").toLowerCase().includes(q) ||
+        (buyer?.email || "").toLowerCase().includes(q)
+      );
+    });
+  }, [orders, search, statusFilter]);
+
+  useDashboardAnimations(containerRef, [
+    loading,
+    statusFilter,
+    filteredOrders.length,
+  ]);
+
   const handleUpdateStatus = async (
     orderId: string,
     nextStatus: "shipped" | "delivered"
@@ -57,147 +106,227 @@ function SellerOrdersContent() {
     }
   };
 
+  const handleExportCsv = () => {
+    exportRowsToCsv(
+      "bodlo-seller-orders.csv",
+      ["Order ID", "Listing", "Buyer", "Phone", "Amount (BDT)", "Payment", "Status", "Date"],
+      filteredOrders.map((order) => {
+        const listing =
+          typeof order.listingId === "object" && order.listingId
+            ? order.listingId.title
+            : "—";
+        const buyer =
+          typeof order.buyerId === "object" && order.buyerId
+            ? order.buyerId
+            : null;
+        return [
+          order._id,
+          listing,
+          buyer?.name || "—",
+          buyer?.phone || order.phone || "—",
+          order.amount,
+          order.paymentStatus,
+          order.orderStatus || order.status,
+          formatDate(order.createdAt),
+        ];
+      })
+    );
+  };
+
+  const isFiltered = Boolean(search.trim() || statusFilter !== "all");
+
   return (
-    <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold tracking-tight text-foreground">
+    <div ref={containerRef} className="space-y-4">
+      <div data-animate-enter>
+        <h1 className="text-xl font-semibold tracking-tight text-foreground">
           Seller Orders
         </h1>
-        <p className="text-sm text-muted-foreground">
+        <p className="text-xs text-muted-foreground">
           Track incoming sales and mark paid orders as shipped or delivered.
         </p>
       </div>
 
+      <TableToolbar
+        searchValue={search}
+        onSearchChange={setSearch}
+        searchPlaceholder="Search by order ID, item, or buyer..."
+        statusOptions={statusOptions}
+        activeStatus={statusFilter}
+        onStatusChange={setStatusFilter}
+        shownCount={filteredOrders.length}
+        totalCount={orders.length}
+        onExportCsv={filteredOrders.length > 0 ? handleExportCsv : undefined}
+      />
+
       {loading ? (
-        <div className="flex min-h-[30vh] items-center justify-center">
+        <div className="flex min-h-[30vh] items-center justify-center rounded-xl border bg-card">
           <Loader2 className="size-6 animate-spin text-muted-foreground" />
         </div>
-      ) : orders.length === 0 ? (
-        <div className="rounded-2xl border border-dashed border-border p-12 text-center">
-          <FolderKanban className="mx-auto size-9 text-muted-foreground" />
-          <p className="mt-3 text-sm font-medium text-foreground">
-            No incoming orders yet
-          </p>
-          <p className="mt-1 text-xs text-muted-foreground">
-            Once buyers purchase your approved listings, orders will appear
-            here.
-          </p>
-        </div>
       ) : (
-        <div className="space-y-4">
-          {orders.map((order) => {
-            const listing =
-              typeof order.listingId === "object" && order.listingId
-                ? order.listingId
-                : null;
-            const buyer =
-              typeof order.buyerId === "object" && order.buyerId
-                ? order.buyerId
-                : null;
-            const orderStatus = order.orderStatus || order.status;
-            const isPaid = order.paymentStatus === "paid";
-            const canShip =
-              isPaid &&
-              (orderStatus === "confirmed" || orderStatus === "pending");
-            const canDeliver = isPaid && orderStatus === "shipped";
-            const isBusy = busyId === order._id;
+        <div
+          data-animate-enter
+          className="overflow-hidden rounded-xl border bg-card"
+        >
+          {filteredOrders.length === 0 ? (
+            <TableEmptyState
+              icon={<FolderKanban className="size-5" />}
+              title={
+                isFiltered ? "No matching orders" : "No incoming orders yet"
+              }
+              description={
+                isFiltered
+                  ? "No seller orders match your current search or filter."
+                  : "Once buyers purchase your approved listings, orders will appear here."
+              }
+              isFiltered={isFiltered}
+              onResetFilters={() => {
+                setSearch("");
+                setStatusFilter("all");
+              }}
+            />
+          ) : (
+            <div className="overflow-x-auto">
+              <table className="w-full min-w-[820px] text-sm">
+                <thead className="border-b bg-muted/50 text-left text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                  <tr>
+                    <th className="px-4 py-3">Order ID</th>
+                    <th className="px-4 py-3">Listing</th>
+                    <th className="px-4 py-3">Buyer</th>
+                    <th className="px-4 py-3 text-right">Amount</th>
+                    <th className="px-4 py-3">Payment</th>
+                    <th className="px-4 py-3">Order</th>
+                    <th className="px-4 py-3">Date</th>
+                    <th className="px-4 py-3 text-right">Actions</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-border">
+                  {filteredOrders.map((order) => {
+                    const listing =
+                      typeof order.listingId === "object" && order.listingId
+                        ? order.listingId
+                        : null;
+                    const buyer =
+                      typeof order.buyerId === "object" && order.buyerId
+                        ? order.buyerId
+                        : null;
+                    const orderStatus = order.orderStatus || order.status;
+                    const isPaid = order.paymentStatus === "paid";
+                    const canShip =
+                      isPaid &&
+                      (orderStatus === "confirmed" ||
+                        orderStatus === "pending");
+                    const canDeliver = isPaid && orderStatus === "shipped";
+                    const isBusy = busyId === order._id;
 
-            return (
-              <div
-                key={order._id}
-                className="flex flex-col gap-4 rounded-2xl border border-border bg-background p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5"
-              >
-                <div className="space-y-1.5 min-w-0">
-                  {listing ? (
-                    <Link
-                      href={`/listings/${listing._id}`}
-                      className="block truncate text-sm font-semibold text-foreground hover:underline"
-                    >
-                      {listing.title}
-                    </Link>
-                  ) : (
-                    <p className="text-sm font-semibold text-foreground">
-                      Order #{order._id.slice(-6)}
-                    </p>
-                  )}
-
-                  <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
-                    <span className="font-semibold text-foreground">
-                      {formatBDT(order.amount)}
-                    </span>
-                    <span>•</span>
-                    <span>Buyer: {buyer?.name || "Bodlo Buyer"}</span>
-                    {buyer?.phone && (
-                      <>
-                        <span>•</span>
-                        <span>{buyer.phone}</span>
-                      </>
-                    )}
-                    <span>•</span>
-                    <span>{formatDate(order.createdAt)}</span>
-                  </div>
-
-                  <p className="truncate text-xs text-muted-foreground">
-                    Delivery: {order.shippingAddress}
-                  </p>
-
-                  <div className="flex flex-wrap items-center gap-1.5 pt-1">
-                    <span
-                      className={cn(
-                        "rounded-full border px-2 py-0.5 text-[10px] font-semibold uppercase",
-                        getStatusBadgeColor(order.paymentStatus)
-                      )}
-                    >
-                      Payment: {order.paymentStatus}
-                    </span>
-                    <span
-                      className={cn(
-                        "rounded-full border px-2 py-0.5 text-[10px] font-semibold uppercase",
-                        getStatusBadgeColor(orderStatus)
-                      )}
-                    >
-                      Order: {orderStatus}
-                    </span>
-                  </div>
-                </div>
-
-                <div className="flex shrink-0 flex-wrap items-center gap-2">
-                  {canShip && (
-                    <Button
-                      size="sm"
-                      disabled={isBusy}
-                      onClick={() => void handleUpdateStatus(order._id, "shipped")}
-                      className="bg-[#1b7a53] text-white hover:bg-[#145e40]"
-                    >
-                      {isBusy ? (
-                        <Loader2 className="mr-1.5 size-3.5 animate-spin" />
-                      ) : (
-                        <Truck className="mr-1.5 size-3.5" />
-                      )}
-                      Mark Shipped
-                    </Button>
-                  )}
-                  {canDeliver && (
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      disabled={isBusy}
-                      onClick={() =>
-                        void handleUpdateStatus(order._id, "delivered")
-                      }
-                    >
-                      {isBusy ? (
-                        <Loader2 className="mr-1.5 size-3.5 animate-spin" />
-                      ) : (
-                        <CheckCircle2 className="mr-1.5 size-3.5" />
-                      )}
-                      Mark Delivered
-                    </Button>
-                  )}
-                </div>
-              </div>
-            );
-          })}
+                    return (
+                      <tr
+                        key={order._id}
+                        className="transition-colors hover:bg-muted/40"
+                      >
+                        <td className="whitespace-nowrap px-4 py-3 font-mono text-xs text-muted-foreground">
+                          #{order._id.slice(-8).toUpperCase()}
+                        </td>
+                        <td className="px-4 py-3">
+                          <div className="flex items-center gap-2.5 min-w-[180px]">
+                            {listing?.images?.[0] ? (
+                              <img
+                                src={listing.images[0]}
+                                alt={listing.title}
+                                className="size-10 shrink-0 rounded-lg border border-border object-cover"
+                              />
+                            ) : (
+                              <div className="grid size-10 shrink-0 place-items-center rounded-lg border border-border bg-muted text-muted-foreground">
+                                <FolderKanban className="size-4" />
+                              </div>
+                            )}
+                            {listing ? (
+                              <Link
+                                href={`/listings/${listing._id}`}
+                                className="block max-w-[200px] truncate font-medium text-foreground hover:underline"
+                              >
+                                {listing.title}
+                              </Link>
+                            ) : (
+                              <span className="font-medium text-foreground">
+                                Bodlo Order
+                              </span>
+                            )}
+                          </div>
+                        </td>
+                        <td className="px-4 py-3 text-xs text-muted-foreground">
+                          <p className="max-w-[160px] truncate font-medium text-foreground">
+                            {buyer?.name || "Bodlo Buyer"}
+                          </p>
+                          <p className="max-w-[180px] truncate">
+                            {buyer?.phone || order.phone || order.shippingAddress}
+                          </p>
+                        </td>
+                        <td className="whitespace-nowrap px-4 py-3 text-right font-semibold tabular-nums text-foreground">
+                          {formatBDT(order.amount)}
+                        </td>
+                        <td className="whitespace-nowrap px-4 py-3">
+                          <StatusBadge status={order.paymentStatus} />
+                        </td>
+                        <td className="whitespace-nowrap px-4 py-3">
+                          <StatusBadge status={orderStatus} />
+                        </td>
+                        <td className="whitespace-nowrap px-4 py-3 text-xs text-muted-foreground">
+                          {formatDate(order.createdAt)}
+                        </td>
+                        <td className="whitespace-nowrap px-4 py-3 text-right">
+                          <div className="inline-flex items-center justify-end gap-1.5">
+                            {canShip && (
+                              <Button
+                                size="sm"
+                                disabled={isBusy}
+                                onClick={() =>
+                                  void handleUpdateStatus(order._id, "shipped")
+                                }
+                                className="h-7 bg-[#1b7a53] px-2.5 text-xs text-white hover:bg-[#145e40]"
+                              >
+                                {isBusy ? (
+                                  <Loader2 className="mr-1 size-3 animate-spin" />
+                                ) : (
+                                  <Truck className="mr-1 size-3" />
+                                )}
+                                Mark Shipped
+                              </Button>
+                            )}
+                            {canDeliver && (
+                              <Button
+                                variant="outline"
+                                size="sm"
+                                disabled={isBusy}
+                                onClick={() =>
+                                  void handleUpdateStatus(
+                                    order._id,
+                                    "delivered"
+                                  )
+                                }
+                                className="h-7 px-2.5 text-xs"
+                              >
+                                {isBusy ? (
+                                  <Loader2 className="mr-1 size-3 animate-spin" />
+                                ) : (
+                                  <CheckCircle2 className="mr-1 size-3" />
+                                )}
+                                Mark Delivered
+                              </Button>
+                            )}
+                            {!canShip && !canDeliver && (
+                              <span className="text-xs text-muted-foreground">
+                                —
+                              </span>
+                            )}
+                          </div>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          )}
         </div>
       )}
     </div>
