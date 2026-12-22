@@ -7,6 +7,7 @@ import {
   LayoutDashboard,
   LogOut,
   MessageSquare,
+  Moon,
   Package,
   PanelLeft,
   PlusSquare,
@@ -15,6 +16,7 @@ import {
   ShoppingBag,
   Sparkles,
   Store,
+  Sun,
   Tag,
   UserCheck,
   X,
@@ -44,6 +46,7 @@ import {
   AnimatedSidebarTrigger,
 } from "@/components/ui/animated-sidebar";
 import { useAuth } from "@/context/AuthContext";
+import { useThemeToggle } from "@/hooks/useThemeToggle";
 import { messagesApi } from "@/lib/api";
 
 function getPageTitle(pathname: string): string {
@@ -77,6 +80,7 @@ export function DashboardShell({ children }: { children: ReactNode }) {
   const pathname = usePathname() || "/dashboard";
   const router = useRouter();
   const { user, logout, unreadNotifications } = useAuth();
+  const { isDark, toggleTheme } = useThemeToggle();
 
   const [unreadMessages, setUnreadMessages] = useState(0);
   const [openSection, setOpenSection] = useState<string | null>(() => {
@@ -485,6 +489,18 @@ export function DashboardShell({ children }: { children: ReactNode }) {
                   {pageTitle}
                 </p>
               </div>
+              <button
+                type="button"
+                onClick={toggleTheme}
+                aria-label="Toggle theme"
+                className="ml-auto inline-flex size-10 shrink-0 items-center justify-center rounded-xl text-muted-foreground outline-none transition-colors hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
+              >
+                {isDark ? (
+                  <Sun aria-hidden="true" className="size-4" />
+                ) : (
+                  <Moon aria-hidden="true" className="size-4" />
+                )}
+              </button>
             </header>
 
             <div className="min-h-0 flex-1 overflow-y-auto p-4 sm:p-6">

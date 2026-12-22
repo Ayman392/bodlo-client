@@ -18,6 +18,7 @@ import {
 import { toast } from "sonner";
 import { BorderBeam } from "@/components/ui/border-beam-search";
 import { useAuth } from "@/context/AuthContext";
+import { useThemeToggle } from "@/hooks/useThemeToggle";
 import { notificationsApi } from "@/lib/api";
 import { formatDate } from "@/lib/format";
 
@@ -366,7 +367,7 @@ export default function BodloNavbar({
   const [accountOpen, setAccountOpen] = useState(false);
   const accountRef = useRef<HTMLDivElement>(null);
 
-  const [isDark, setIsDark] = useState(false);
+  const { isDark, toggleTheme } = useThemeToggle();
 
   const activePanel = getPanel(activeMenu);
   const unreadCount = authUser
@@ -401,10 +402,6 @@ export default function BodloNavbar({
   }, [authUser?._id]);
 
   useEffect(() => {
-    setIsDark(document.documentElement.classList.contains("dark"));
-  }, []);
-
-  useEffect(() => {
     function handleClickOutside(e: MouseEvent) {
       const target = e.target as Node;
       if (notifRef.current && !notifRef.current.contains(target)) {
@@ -420,12 +417,6 @@ export default function BodloNavbar({
       if (closeTimeoutRef.current) clearTimeout(closeTimeoutRef.current);
     };
   }, []);
-
-  const toggleTheme = () => {
-    const next = !isDark;
-    setIsDark(next);
-    document.documentElement.classList.toggle("dark", next);
-  };
 
   const handleMenuEnter = (panelId: string) => {
     if (closeTimeoutRef.current) clearTimeout(closeTimeoutRef.current);
