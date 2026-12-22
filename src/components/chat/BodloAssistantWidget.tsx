@@ -11,7 +11,7 @@ import {
   X,
 } from "lucide-react";
 import Link from "next/link";
-import { useEffect, useRef, useState, type SyntheticEvent } from "react";
+import { useEffect, useRef, useState, type SyntheticEvent, type WheelEvent } from "react";
 import { Button } from "@/components/ui/button";
 import { ApiError, aiApi } from "@/lib/api";
 import { formatBDT } from "@/lib/format";
@@ -62,6 +62,16 @@ export function BodloAssistantWidget() {
   ]);
 
   const scrollRef = useRef<HTMLDivElement>(null);
+  const chipsRef = useRef<HTMLDivElement>(null);
+
+  const handleChipsWheel = (e: WheelEvent<HTMLDivElement>) => {
+    const el = chipsRef.current;
+    if (!el) return;
+    if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) {
+      e.preventDefault();
+      el.scrollLeft += e.deltaY;
+    }
+  };
 
   useEffect(() => {
     if (open) {
@@ -193,7 +203,7 @@ export function BodloAssistantWidget() {
             </div>
 
             {/* Messages */}
-            <div className="flex-1 space-y-3 overflow-y-auto p-3.5">
+            <div className="flex-1 space-y-3 overflow-y-auto p-3.5 [scrollbar-width:thin] [scrollbar-color:rgba(27,122,83,0.28)_transparent] [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-track]:bg-transparent [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-[#1b7a53]/25 hover:[&::-webkit-scrollbar-thumb]:bg-[#1b7a53]/45 dark:[&::-webkit-scrollbar-thumb]:bg-emerald-400/25 dark:hover:[&::-webkit-scrollbar-thumb]:bg-emerald-400/45">
               {messages.map((turn) => (
                 <div
                   key={turn.id}
@@ -275,7 +285,11 @@ export function BodloAssistantWidget() {
 
             {/* Suggested Prompts */}
             {suggestedPrompts.length > 0 && !loading && (
-              <div className="flex gap-1.5 overflow-x-auto border-t border-[#1b7a53]/10 bg-[#f4f8f5]/70 px-3 py-2 dark:border-[#1b7a53]/20 dark:bg-[#0b1410]/60">
+              <div
+                ref={chipsRef}
+                onWheel={handleChipsWheel}
+                className="flex gap-1.5 overflow-x-auto border-t border-[#1b7a53]/10 bg-[#f4f8f5]/70 px-3 py-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden dark:border-[#1b7a53]/20 dark:bg-[#0b1410]/60"
+              >
                 {suggestedPrompts.map((prompt) => (
                   <button
                     key={prompt}
