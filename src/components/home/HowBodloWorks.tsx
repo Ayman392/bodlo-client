@@ -3,11 +3,13 @@
 import React, { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import {
+  BadgeCheck,
   Check,
   MessageSquare,
   Search,
   ShieldCheck,
   Star,
+  Store,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -25,7 +27,7 @@ const defaultSteps: StepItem[] = [
     content:
       "Search verified pre-owned listings by category, price, and location. Message approved sellers in real time before you buy.",
     preview: (
-      <div className="flex h-full w-full flex-col justify-between bg-gradient-to-br from-[#e8f3ee] via-[#fbfdfb] to-[#f4f8f5] p-6 dark:from-[#0f1c16] dark:via-[#111e18] dark:to-[#1b7a53]/20">
+      <div className="flex h-full w-full flex-col justify-between bg-gradient-to-br from-[#e8f3ee] via-[#fbfdfb] to-[#f4f8f5] p-6 dark:from-[#0f1c16] dark:via-[#111e18] dark:to-[#1b7a53]/20 sm:p-8">
         <div className="flex items-center gap-2 rounded-xl border border-[#1b7a53]/15 bg-[#fbfdfb] px-3.5 py-2.5 text-sm text-zinc-500 shadow-sm dark:border-[#1b7a53]/25 dark:bg-[#111e18] dark:text-zinc-400">
           <Search className="size-4 text-[#1b7a53] dark:text-emerald-400" />
           <span>iPhone 13 • Dhaka • Like New</span>
@@ -66,8 +68,8 @@ const defaultSteps: StepItem[] = [
     content:
       "Complete your purchase through server-verified Stripe Checkout. Every order amount is checked directly against our database.",
     preview: (
-      <div className="flex h-full w-full flex-col justify-center bg-gradient-to-br from-emerald-50 via-[#fbfdfb] to-[#f4f8f5] p-6 dark:from-[#0f1c16] dark:via-[#111e18] dark:to-emerald-950/20">
-        <div className="mx-auto w-full max-w-sm rounded-2xl border border-[#1b7a53]/15 bg-[#fbfdfb] p-5 shadow-md dark:border-[#1b7a53]/25 dark:bg-[#111e18]">
+      <div className="flex h-full w-full flex-col justify-center bg-gradient-to-br from-emerald-50 via-[#fbfdfb] to-[#f4f8f5] p-6 dark:from-[#0f1c16] dark:via-[#111e18] dark:to-emerald-950/20 sm:p-8">
+        <div className="mx-auto w-full max-w-md rounded-2xl border border-[#1b7a53]/15 bg-[#fbfdfb] p-5 shadow-md dark:border-[#1b7a53]/25 dark:bg-[#111e18]">
           <div className="flex items-center justify-between border-b border-zinc-100 pb-3.5 dark:border-zinc-800">
             <div className="flex items-center gap-2">
               <ShieldCheck className="size-5 text-[#1b7a53] dark:text-emerald-400" />
@@ -113,8 +115,8 @@ const defaultSteps: StepItem[] = [
     content:
       "Confirm delivery once your item arrives, download your PDF receipt, and leave a verified rating to help the Bodlo community.",
     preview: (
-      <div className="flex h-full w-full flex-col justify-center bg-gradient-to-br from-amber-50 via-[#fbfdfb] to-[#f4f8f5] p-6 dark:from-[#0f1c16] dark:via-[#111e18] dark:to-amber-950/15">
-        <div className="mx-auto w-full max-w-sm space-y-4 rounded-2xl border border-[#1b7a53]/15 bg-[#fbfdfb] p-5 shadow-md dark:border-[#1b7a53]/25 dark:bg-[#111e18]">
+      <div className="flex h-full w-full flex-col justify-center bg-gradient-to-br from-amber-50 via-[#fbfdfb] to-[#f4f8f5] p-6 dark:from-[#0f1c16] dark:via-[#111e18] dark:to-amber-950/15 sm:p-8">
+        <div className="mx-auto w-full max-w-md space-y-4 rounded-2xl border border-[#1b7a53]/15 bg-[#fbfdfb] p-5 shadow-md dark:border-[#1b7a53]/25 dark:bg-[#111e18]">
           <div className="flex items-center justify-between">
             <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/10 px-2.5 py-1 text-xs font-semibold text-emerald-600 dark:text-emerald-400">
               <Check className="size-3.5" />
@@ -144,6 +146,70 @@ const defaultSteps: StepItem[] = [
               </p>
               <p className="text-[11px] text-zinc-500">Verified Buyer</p>
             </div>
+          </div>
+        </div>
+      </div>
+    ),
+  },
+  {
+    step: "Step 4",
+    title: "Sell & Earn",
+    content:
+      "Ready to pass on your own pre-owned gear? Apply to become an admin-verified seller, list items in minutes, and track sales and payouts from your Seller Dashboard.",
+    preview: (
+      <div className="flex h-full w-full flex-col justify-center bg-gradient-to-br from-[#e8f3ee] via-[#fbfdfb] to-[#f4f8f5] p-6 dark:from-[#0f1c16] dark:via-[#111e18] dark:to-[#1b7a53]/20 sm:p-8">
+        <div className="mx-auto w-full max-w-md space-y-4 rounded-2xl border border-[#1b7a53]/15 bg-[#fbfdfb] p-5 shadow-md dark:border-[#1b7a53]/25 dark:bg-[#111e18]">
+          <div className="flex items-center justify-between border-b border-zinc-100 pb-3.5 dark:border-zinc-800">
+            <div className="flex items-center gap-2">
+              <Store className="size-5 text-[#1b7a53] dark:text-emerald-400" />
+              <span className="text-sm font-semibold text-zinc-900 dark:text-white">
+                Seller Dashboard
+              </span>
+            </div>
+            <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/10 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-600 dark:text-emerald-400">
+              <BadgeCheck className="size-3.5" />
+              Admin Verified
+            </span>
+          </div>
+
+          <div className="grid grid-cols-3 gap-2.5 text-center">
+            <div className="rounded-xl border border-[#1b7a53]/15 bg-[#f4f8f5] px-2 py-2.5 dark:border-[#1b7a53]/25 dark:bg-[#0f1c16]">
+              <p className="text-base font-bold text-zinc-900 dark:text-white">
+                6
+              </p>
+              <p className="text-[11px] text-zinc-500 dark:text-zinc-400">
+                Active
+              </p>
+            </div>
+            <div className="rounded-xl border border-[#1b7a53]/15 bg-[#f4f8f5] px-2 py-2.5 dark:border-[#1b7a53]/25 dark:bg-[#0f1c16]">
+              <p className="text-base font-bold text-zinc-900 dark:text-white">
+                12
+              </p>
+              <p className="text-[11px] text-zinc-500 dark:text-zinc-400">
+                Sold
+              </p>
+            </div>
+            <div className="rounded-xl border border-[#1b7a53]/15 bg-[#f4f8f5] px-2 py-2.5 dark:border-[#1b7a53]/25 dark:bg-[#0f1c16]">
+              <p className="text-base font-bold text-zinc-900 dark:text-white">
+                4.9★
+              </p>
+              <p className="text-[11px] text-zinc-500 dark:text-zinc-400">
+                Rating
+              </p>
+            </div>
+          </div>
+
+          <div className="flex items-center justify-between rounded-xl border border-zinc-100 bg-zinc-50/70 px-3.5 py-2.5 text-xs dark:border-zinc-800 dark:bg-zinc-900/50">
+            <span className="font-medium text-zinc-700 dark:text-zinc-300">
+              MacBook Air M1 • Payout Sent
+            </span>
+            <span className="font-semibold text-zinc-900 dark:text-white">
+              $620.00
+            </span>
+          </div>
+
+          <div className="rounded-lg bg-[#1b7a53] py-2 text-center text-xs font-semibold text-white">
+            Verified Seller • Payouts Enabled
           </div>
         </div>
       </div>
@@ -202,9 +268,9 @@ export function HowBodloWorks({
           </h2>
         </div>
 
-        <div className="flex flex-col gap-8 md:grid md:grid-cols-2 md:items-center md:gap-12">
+        <div className="flex flex-col gap-8 md:grid md:grid-cols-12 md:items-stretch md:gap-10 lg:gap-12">
           {/* Left: Stepper */}
-          <div className="order-2 space-y-6 md:order-1">
+          <div className="order-2 space-y-4 md:order-1 md:col-span-6 lg:col-span-5">
             {steps.map((feature, index) => {
               const isActive = index === currentFeature;
               const isCompleted = index <= currentFeature;
@@ -250,7 +316,7 @@ export function HowBodloWorks({
           </div>
 
           {/* Right: Animated Preview Panel */}
-          <div className="relative order-1 h-[320px] overflow-hidden rounded-2xl border border-[#1b7a53]/15 bg-[#fbfdfb] shadow-sm dark:border-[#1b7a53]/25 dark:bg-[#111e18] md:order-2 md:h-[380px]">
+          <div className="relative order-1 min-h-[340px] w-full overflow-hidden rounded-2xl border border-[#1b7a53]/15 bg-[#fbfdfb] shadow-sm dark:border-[#1b7a53]/25 dark:bg-[#111e18] md:order-2 md:col-span-6 md:h-full md:min-h-[480px] lg:col-span-7">
             <AnimatePresence mode="wait">
               {steps.map(
                 (feature, index) =>
