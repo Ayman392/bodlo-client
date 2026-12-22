@@ -57,6 +57,13 @@ export const SharedLayoutBg = forwardRef<HTMLElement, SharedLayoutBgProps>(
         if (!container) return;
 
         const target = event.target as HTMLElement | null;
+
+        // Hide parent hover pill when pointer is inside an expanded submenu
+        if (target?.closest('[data-slot="sidebar-menu-sub"]')) {
+          setPill((prev) => (prev.visible ? { ...prev, visible: false } : prev));
+          return;
+        }
+
         const item = target?.closest<HTMLElement>(
           '[data-slot="sidebar-menu-item"], li'
         );
@@ -65,8 +72,12 @@ export const SharedLayoutBg = forwardRef<HTMLElement, SharedLayoutBgProps>(
           return;
         }
 
-        const nextY = item.offsetTop + inset;
-        const nextHeight = Math.max(0, item.offsetHeight - inset * 2);
+        // Measure only the direct button/link row so an expanded submenu never stretches the pill
+        const triggerEl =
+          item.querySelector<HTMLElement>(":scope > a, :scope > button") ??
+          item;
+        const nextY = item.offsetTop + triggerEl.offsetTop + inset;
+        const nextHeight = Math.max(0, triggerEl.offsetHeight - inset * 2);
         setPill((prev) =>
           prev.visible && prev.y === nextY && prev.height === nextHeight
             ? prev

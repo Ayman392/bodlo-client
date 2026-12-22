@@ -111,16 +111,16 @@ function AdminAnalyticsContent() {
   const totalListingsCount = ov?.totalListings ?? data?.totalListings ?? 0;
 
   return (
-    <div ref={containerRef} className="space-y-6">
+    <div ref={containerRef} className="space-y-4">
       <div
         data-animate-enter
         className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between"
       >
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight text-foreground">
+          <h1 className="text-xl font-semibold tracking-tight text-foreground">
             Admin Analytics
           </h1>
-          <p className="text-sm text-muted-foreground">
+          <p className="text-xs text-muted-foreground">
             Platform-wide GMV, moderation queues, category distribution, and top
             sellers.
           </p>
@@ -142,77 +142,77 @@ function AdminAnalyticsContent() {
       </div>
 
       {/* KPI Cards */}
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-4">
         <div
           data-animate-enter
-          className="rounded-2xl border border-border bg-background p-5"
+          className="rounded-2xl border border-border bg-background p-4"
         >
           <div className="flex items-center justify-between text-muted-foreground">
             <span className="text-xs font-medium">Total GMV (BDT)</span>
             <TrendingUp className="size-4 text-[#1b7a53]" />
           </div>
-          <p className="mt-2 text-2xl font-bold text-foreground">
+          <p className="mt-1 text-xl font-bold text-foreground">
             <AnimatedCounter value={totalGMV} format="bdt" />
           </p>
-          <p className="mt-1 text-xs text-muted-foreground">
+          <p className="mt-0.5 text-xs text-muted-foreground">
             {totalOrders} total orders
           </p>
         </div>
 
         <div
           data-animate-enter
-          className="rounded-2xl border border-border bg-background p-5"
+          className="rounded-2xl border border-border bg-background p-4"
         >
           <div className="flex items-center justify-between text-muted-foreground">
             <span className="text-xs font-medium">Users</span>
             <Users className="size-4" />
           </div>
-          <p className="mt-2 text-2xl font-bold text-foreground">
+          <p className="mt-1 text-xl font-bold text-foreground">
             <AnimatedCounter value={totalUsers} />
           </p>
-          <p className="mt-1 text-xs text-muted-foreground">
+          <p className="mt-0.5 text-xs text-muted-foreground">
             {totalSellers} seller accounts
           </p>
         </div>
 
         <div
           data-animate-enter
-          className="rounded-2xl border border-border bg-background p-5"
+          className="rounded-2xl border border-border bg-background p-4"
         >
           <div className="flex items-center justify-between text-muted-foreground">
             <span className="text-xs font-medium">Pending Approvals</span>
             <Store className="size-4 text-amber-500" />
           </div>
-          <p className="mt-2 text-2xl font-bold text-foreground">
+          <p className="mt-1 text-xl font-bold text-foreground">
             <AnimatedCounter value={pendingSellers + pendingListings} />
           </p>
-          <p className="mt-1 text-xs text-muted-foreground">
+          <p className="mt-0.5 text-xs text-muted-foreground">
             {pendingSellers} sellers • {pendingListings} listings
           </p>
         </div>
 
         <div
           data-animate-enter
-          className="rounded-2xl border border-border bg-background p-5"
+          className="rounded-2xl border border-border bg-background p-4"
         >
           <div className="flex items-center justify-between text-muted-foreground">
             <span className="text-xs font-medium">Listings</span>
             <Package className="size-4" />
           </div>
-          <p className="mt-2 text-2xl font-bold text-foreground">
+          <p className="mt-1 text-xl font-bold text-foreground">
             <AnimatedCounter value={totalListingsCount} />
           </p>
-          <p className="mt-1 text-xs text-muted-foreground">
+          <p className="mt-0.5 text-xs text-muted-foreground">
             {ov?.approvedListings ?? 0} live • {ov?.soldListings ?? 0} sold
           </p>
         </div>
       </div>
 
       {/* Charts */}
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         <div
           data-animate-enter
-          className="rounded-2xl border border-border bg-background p-5"
+          className="rounded-2xl border border-border bg-background p-4"
         >
           <h2 className="text-sm font-semibold text-foreground">
             Monthly Revenue (BDT)
@@ -220,7 +220,7 @@ function AdminAnalyticsContent() {
           <p className="text-xs text-muted-foreground">
             Platform transaction volume over the last 6 months
           </p>
-          <div data-animate-line className="mt-4 h-64 w-full">
+          <div data-animate-line className="mt-2.5 h-[185px] w-full">
             {revenueSeries.length === 0 ? (
               <div className="flex h-full items-center justify-center text-xs text-muted-foreground">
                 No revenue records yet
@@ -253,7 +253,7 @@ function AdminAnalyticsContent() {
 
         <div
           data-animate-enter
-          className="rounded-2xl border border-border bg-background p-5"
+          className="rounded-2xl border border-border bg-background p-4"
         >
           <h2 className="text-sm font-semibold text-foreground">
             Category Distribution
@@ -261,7 +261,7 @@ function AdminAnalyticsContent() {
           <p className="text-xs text-muted-foreground">
             Listings count per category
           </p>
-          <div data-animate-bar className="mt-4 h-64 w-full">
+          <div data-animate-bar className="mt-2.5 h-[185px] w-full">
             {categorySeries.length === 0 ? (
               <div className="flex h-full items-center justify-center text-xs text-muted-foreground">
                 No category data yet
@@ -285,11 +285,11 @@ function AdminAnalyticsContent() {
         </div>
       </div>
 
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         {/* Order Status Breakdown */}
         <div
           data-animate-enter
-          className="rounded-2xl border border-border bg-background p-5"
+          className="rounded-2xl border border-border bg-background p-4"
         >
           <div className="flex items-center gap-2">
             <FolderKanban className="size-4 text-muted-foreground" />
@@ -297,7 +297,7 @@ function AdminAnalyticsContent() {
               Order Status Breakdown
             </h2>
           </div>
-          <div data-animate-bar className="mt-4 h-56 w-full">
+          <div data-animate-bar className="mt-2.5 h-[160px] w-full">
             {statusSeries.length === 0 ? (
               <div className="flex h-full items-center justify-center text-xs text-muted-foreground">
                 No order data yet
@@ -319,9 +319,9 @@ function AdminAnalyticsContent() {
         {/* Top Sellers */}
         <div
           data-animate-enter
-          className="rounded-2xl border border-border bg-background p-5"
+          className="rounded-2xl border border-border bg-background p-4"
         >
-          <div className="mb-3 flex items-center gap-2">
+          <div className="mb-2 flex items-center gap-2">
             <ShieldCheck className="size-4 text-[#1b7a53]" />
             <h2 className="text-sm font-semibold text-foreground">
               Top Sellers
@@ -329,7 +329,7 @@ function AdminAnalyticsContent() {
           </div>
 
           {topSellers.length === 0 ? (
-            <p className="py-8 text-center text-xs text-muted-foreground">
+            <p className="py-6 text-center text-xs text-muted-foreground">
               No completed seller sales yet.
             </p>
           ) : (
@@ -337,15 +337,15 @@ function AdminAnalyticsContent() {
               <table className="w-full text-sm">
                 <thead>
                   <tr className="border-b border-border text-left text-xs text-muted-foreground">
-                    <th className="pb-2 font-medium">Seller</th>
-                    <th className="pb-2 font-medium">Orders</th>
-                    <th className="pb-2 text-right font-medium">Sales</th>
+                    <th className="pb-1.5 font-medium">Seller</th>
+                    <th className="pb-1.5 font-medium">Orders</th>
+                    <th className="pb-1.5 text-right font-medium">Sales</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-border">
                   {topSellers.map((seller) => (
                     <tr key={seller.sellerId}>
-                      <td className="py-2.5">
+                      <td className="py-2">
                         <p className="font-medium text-foreground">
                           {seller.businessName || seller.name || "Seller"}
                         </p>
@@ -355,10 +355,10 @@ function AdminAnalyticsContent() {
                           </p>
                         )}
                       </td>
-                      <td className="py-2.5 text-muted-foreground">
+                      <td className="py-2 text-muted-foreground">
                         {seller.orderCount}
                       </td>
-                      <td className="py-2.5 text-right font-semibold text-foreground">
+                      <td className="py-2 text-right font-semibold text-foreground">
                         {formatBDT(seller.totalSales)}
                       </td>
                     </tr>
