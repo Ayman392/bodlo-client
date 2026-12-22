@@ -472,7 +472,7 @@ export function DashboardShell({ children }: { children: ReactNode }) {
           </AnimatedSidebar>
 
           <AnimatedSidebarInset className="min-h-0 bg-background">
-            <header className="flex h-16 shrink-0 items-center justify-between border-border border-b px-4">
+            <header className="flex h-16 shrink-0 items-center border-border border-b px-4">
               <div className="flex items-center gap-3">
                 <AnimatedSidebarTrigger className="text-muted-foreground transition-colors hover:bg-muted hover:text-foreground">
                   <PanelLeft aria-hidden="true" className="size-4" />
@@ -482,9 +482,6 @@ export function DashboardShell({ children }: { children: ReactNode }) {
                   {pageTitle}
                 </p>
               </div>
-              <p className="hidden text-xs text-muted-foreground sm:block">
-                Press ⌘B to toggle
-              </p>
             </header>
 
             <div className="min-h-0 flex-1 overflow-y-auto p-4 sm:p-6">
