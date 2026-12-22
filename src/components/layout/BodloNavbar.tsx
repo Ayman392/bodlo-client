@@ -10,15 +10,13 @@ import {
   ChevronDown,
   Menu,
   MessageSquare,
-  Moon,
   Search,
-  Sun,
   X,
 } from "lucide-react";
 import { toast } from "sonner";
 import { BorderBeam } from "@/components/ui/border-beam-search";
+import { ThemeToggle } from "@/components/ui/theme-toggle";
 import { useAuth } from "@/context/AuthContext";
-import { useThemeToggle } from "@/hooks/useThemeToggle";
 import { notificationsApi } from "@/lib/api";
 import { formatDate } from "@/lib/format";
 
@@ -367,8 +365,6 @@ export default function BodloNavbar({
   const [accountOpen, setAccountOpen] = useState(false);
   const accountRef = useRef<HTMLDivElement>(null);
 
-  const { isDark, toggleTheme } = useThemeToggle();
-
   const activePanel = getPanel(activeMenu);
   const unreadCount = authUser
     ? (serverUnreadCount ?? unreadNotifications)
@@ -499,14 +495,7 @@ export default function BodloNavbar({
 
         {/* Right Controls */}
         <div className="flex items-center gap-2">
-          <button
-            type="button"
-            onClick={toggleTheme}
-            aria-label={isDark ? "Switch to light mode" : "Switch to dark mode"}
-            className="grid size-8 place-items-center rounded-lg border border-[#1b7a53]/20 bg-[#fbfdfb]/60 text-[#11241c] transition-colors hover:bg-[#ebf3ee]/80 dark:border-[#1b7a53]/30 dark:bg-[#111e18]/60 dark:text-[#edf3ef] dark:hover:bg-[#16261f]"
-          >
-            {isDark ? <Sun className="size-4" /> : <Moon className="size-4" />}
-          </button>
+          <ThemeToggle />
 
           {authLoading ? (
             <div
@@ -842,14 +831,7 @@ export default function BodloNavbar({
           <BodloLogo />
         </Link>
         <div className="flex items-center gap-2">
-          <button
-            type="button"
-            onClick={toggleTheme}
-            aria-label="Toggle theme"
-            className="grid size-9 place-items-center rounded-lg border border-[#1b7a53]/20 bg-[#fbfdfb]/60 text-[#11241c] transition-colors hover:bg-[#ebf3ee]/80 dark:border-[#1b7a53]/30 dark:bg-[#111e18]/60 dark:text-[#edf3ef] dark:hover:bg-[#16261f]"
-          >
-            {isDark ? <Sun className="size-4" /> : <Moon className="size-4" />}
-          </button>
+          <ThemeToggle />
           <button
             type="button"
             onClick={() => setMobileOpen((open) => !open)}
