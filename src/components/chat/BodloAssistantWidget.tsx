@@ -69,6 +69,12 @@ export function BodloAssistantWidget() {
     }
   }, [messages, loading, open]);
 
+  useEffect(() => {
+    const handleOpenAi = () => setOpen(true);
+    window.addEventListener("bodlo:open-ai", handleOpenAi);
+    return () => window.removeEventListener("bodlo:open-ai", handleOpenAi);
+  }, []);
+
   const sendPrompt = async (promptText: string) => {
     const trimmed = promptText.trim();
     if (!trimmed || loading) return;

@@ -8,6 +8,7 @@ import {
   useState,
   type ReactNode,
 } from "react";
+import { toast } from "sonner";
 import { apiFetch, authApi, notificationsApi } from "@/lib/api";
 import {
   setStoredJwtToken,
@@ -15,6 +16,7 @@ import {
   signOut as betterAuthSignOut,
   useSession,
 } from "@/lib/auth-client";
+import { getPusherClient } from "@/lib/pusher-client";
 import type { UserProfile } from "@/types/marketplace";
 
 export interface RegisterPayload {
@@ -99,6 +101,38 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (sessionPending) return;
     void refreshUser();
   }, [sessionPending, sessionData?.user?.id, refreshUser]);
+
+  // Subscribe to real-time user notifications via Pusher
+  useEffect(() => {
+    const userId = user?._id || user?.id;
+    if (!userId) return;
+
+    const pusher = getPusherClient();
+    if (!pusher) return;
+
+    const channelName = `user-${userId}`;
+    const channel = pusher.subscribe(channelName);
+
+    const handleNotification = (payload?: {
+      title?: string;
+      description?: string;
+      message?: string;
+    }) => {
+      void refreshNotificationsCount();
+      if (payload?.title) {
+        toast.info(payload.title, {
+          description: payload.description || payload.message,
+        });
+      }
+    };
+
+    channel.bind("notification", handleNotification);
+
+    return () => {
+      channel.unbind("notification", handleNotification);
+      pusher.unsubscribe(channelName);
+    };
+  }, [user?._id, user?.id, refreshNotificationsCount]);
 
   const login = useCallback(
     async (email: string, password: string): Promise<UserProfile> => {

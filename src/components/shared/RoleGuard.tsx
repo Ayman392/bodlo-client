@@ -105,10 +105,10 @@ export function RoleGuard({
           </p>
           <div className="mt-6 flex flex-wrap justify-center gap-3">
             <Link
-              href="/dashboard/user?tab=become-seller"
+              href="/dashboard/user/apply-seller"
               className="rounded-lg bg-[#1b7a53] px-4 py-2 text-sm font-semibold text-white hover:bg-[#145e40]"
             >
-              Go to User Dashboard
+              Go to Seller Application
             </Link>
             <Link
               href="/listings"
