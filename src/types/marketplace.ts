@@ -45,6 +45,10 @@ export interface UserProfile {
 
 export type User = UserProfile;
 
+export interface AdminUser extends UserProfile {
+  orderCount: number;
+}
+
 export interface CategoryItem {
   _id: string;
   name: string;
@@ -166,8 +170,12 @@ export type Order = OrderItem;
 export interface PaymentRecord {
   _id: string;
   orderId: string | OrderItem;
-  buyerId?: string;
-  sellerId?: string;
+  buyerId?:
+    | string
+    | { _id: string; name: string; email?: string };
+  sellerId?:
+    | string
+    | { _id: string; name: string; email?: string; businessName?: string };
   transactionId: string;
   receiptNumber?: string;
   amount: number;
@@ -184,6 +192,21 @@ export interface PaymentRecord {
 }
 
 export type Payment = PaymentRecord;
+
+export interface AdminTransactionsSummary {
+  totalPaidRevenue: number;
+  paidCount: number;
+  totalTransactions: number;
+  pendingCount: number;
+  failedCount: number;
+  refundedAmount: number;
+  refundedCount: number;
+}
+
+export interface AdminTransactionsData {
+  transactions: PaymentRecord[];
+  summary: AdminTransactionsSummary;
+}
 
 export interface Receipt {
   receiptNumber: string;

@@ -5,6 +5,8 @@ import {
   setStoredJwtToken,
 } from "./auth-client";
 import type {
+  AdminTransactionsData,
+  AdminUser,
   ApiResponse,
   Category,
   Conversation,
@@ -424,4 +426,49 @@ export const analyticsApi = {
     apiFetch<Record<string, unknown>>("/api/analytics/seller", { auth: true }),
   getAdminAnalytics: () =>
     apiFetch<Record<string, unknown>>("/api/analytics/admin", { auth: true }),
+};
+
+export const adminApi = {
+  getUsers: (query?: {
+    search?: string;
+    status?: "all" | "active" | "banned";
+    role?: string;
+    page?: number;
+    limit?: number;
+  }) => apiFetch<AdminUser[]>("/api/admin/users", { auth: true, query }),
+  getUserOrders: (id: string) =>
+    apiFetch<Order[]>(`/api/admin/users/${id}/orders`, { auth: true }),
+  toggleBanUser: (id: string, isBanned?: boolean) =>
+    apiFetch<User>(`/api/admin/users/${id}/ban`, {
+      method: "PATCH",
+      auth: true,
+      body: isBanned === undefined ? {} : { isBanned },
+    }),
+  promoteUser: (id: string) =>
+    apiFetch<User>(`/api/admin/users/${id}/promote`, {
+      method: "PATCH",
+      auth: true,
+      body: {},
+    }),
+  getTransactions: (query?: {
+    status?: string;
+    search?: string;
+    page?: number;
+    limit?: number;
+  }) =>
+    apiFetch<AdminTransactionsData>("/api/admin/transactions", {
+      auth: true,
+      query,
+    }),
+  getReviews: (query?: {
+    rating?: number;
+    search?: string;
+    page?: number;
+    limit?: number;
+  }) => apiFetch<Review[]>("/api/admin/reviews", { auth: true, query }),
+  deleteReview: (id: string) =>
+    apiFetch<{ id: string }>(`/api/admin/reviews/${id}`, {
+      method: "DELETE",
+      auth: true,
+    }),
 };

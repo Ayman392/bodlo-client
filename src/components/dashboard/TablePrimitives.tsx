@@ -47,6 +47,7 @@ function resolveBadgeTone(status: string): BadgeTone {
     case "cancelled":
     case "failed":
     case "suspended":
+    case "banned":
     case "refunded":
     case "unpaid":
       return "rose";

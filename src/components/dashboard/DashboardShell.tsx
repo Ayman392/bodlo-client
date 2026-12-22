@@ -10,13 +10,16 @@ import {
   Package,
   PanelLeft,
   PlusSquare,
+  Receipt,
   Search,
   ShieldCheck,
   ShoppingBag,
   Sparkles,
+  Star,
   Store,
   Tag,
   UserCheck,
+  Users,
   X,
 } from "lucide-react";
 import Link from "next/link";
@@ -61,6 +64,9 @@ function getPageTitle(pathname: string): string {
   if (pathname === "/dashboard/admin/listings") return "Listing Moderation";
   if (pathname === "/dashboard/admin/categories") return "Categories";
   if (pathname === "/dashboard/admin/orders") return "All Orders";
+  if (pathname === "/dashboard/admin/users") return "Manage Users";
+  if (pathname === "/dashboard/admin/transactions") return "Transactions";
+  if (pathname === "/dashboard/admin/reviews") return "Reviews";
   return "Dashboard";
 }
 
@@ -426,6 +432,44 @@ export function DashboardShell({ children }: { children: ReactNode }) {
                             }
                           >
                             All Orders
+                          </AnimatedSidebarMenuButton>
+                        </AnimatedSidebarMenuItem>
+
+                        <AnimatedSidebarMenuItem>
+                          <AnimatedSidebarMenuButton
+                            isActive={pathname === "/dashboard/admin/users"}
+                            icon={<Users className="size-4" />}
+                            onSelect={() =>
+                              router.push("/dashboard/admin/users")
+                            }
+                          >
+                            Users
+                          </AnimatedSidebarMenuButton>
+                        </AnimatedSidebarMenuItem>
+
+                        <AnimatedSidebarMenuItem>
+                          <AnimatedSidebarMenuButton
+                            isActive={
+                              pathname === "/dashboard/admin/transactions"
+                            }
+                            icon={<Receipt className="size-4" />}
+                            onSelect={() =>
+                              router.push("/dashboard/admin/transactions")
+                            }
+                          >
+                            Transactions
+                          </AnimatedSidebarMenuButton>
+                        </AnimatedSidebarMenuItem>
+
+                        <AnimatedSidebarMenuItem>
+                          <AnimatedSidebarMenuButton
+                            isActive={pathname === "/dashboard/admin/reviews"}
+                            icon={<Star className="size-4" />}
+                            onSelect={() =>
+                              router.push("/dashboard/admin/reviews")
+                            }
+                          >
+                            Reviews
                           </AnimatedSidebarMenuButton>
                         </AnimatedSidebarMenuItem>
                       </>
