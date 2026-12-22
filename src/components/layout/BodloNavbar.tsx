@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { useRouter } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
 import {
   ArrowRight,
@@ -8,9 +9,11 @@ import {
   ChevronDown,
   Menu,
   Moon,
+  Search,
   Sun,
   X,
 } from "lucide-react";
+import { BorderBeam } from "@/components/ui/border-beam-search";
 
 type NavItem = {
   label: string;
@@ -147,17 +150,68 @@ function BodloLogo({ className = "" }: { className?: string }) {
   );
 }
 
+function NotchSearchBar({
+  value,
+  onChange,
+  onSubmit,
+  widthClass = "w-[220px]",
+}: {
+  value: string;
+  onChange: (value: string) => void;
+  onSubmit: (e: FormEvent) => void;
+  widthClass?: string;
+}) {
+  return (
+    <form onSubmit={onSubmit} className={`shrink-0 ${widthClass}`}>
+      <BorderBeam size="line" colorVariant="colorful" duration={3.1} borderRadius={20}>
+        <div
+          className="relative flex h-[34px] w-full items-center gap-2 overflow-hidden rounded-[20px] px-3 text-[#7a7a7a]"
+          style={{
+            background: "#1d1d1d",
+            boxShadow:
+              "inset 0 0 0 1px rgba(44,47,54,0.52), inset 0 0 50px 0 rgba(255,255,255,0.02)",
+          }}
+        >
+          <Search className="size-3.5 shrink-0 opacity-60" aria-hidden="true" />
+          <input
+            type="text"
+            value={value}
+            onChange={(e) => onChange(e.target.value)}
+            placeholder="Search listings..."
+            aria-label="Search listings"
+            className="w-full min-w-0 bg-transparent text-xs text-white outline-none placeholder:text-[#6b6b6b]"
+          />
+          {value && (
+            <button
+              type="button"
+              onClick={() => onChange("")}
+              aria-label="Clear search"
+              className="shrink-0 text-zinc-500 transition-colors hover:text-white"
+            >
+              <X className="size-3" />
+            </button>
+          )}
+        </div>
+      </BorderBeam>
+    </form>
+  );
+}
+
 function ChatPreview() {
   return (
     <div className="relative z-10 flex w-full flex-col gap-2 rounded-lg border border-zinc-900/80 bg-zinc-950 p-2 shadow-sm">
       <div className="flex justify-start gap-1.5">
-        <span className="mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-zinc-800 text-[8px] font-bold text-zinc-400">U</span>
+        <span className="mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-zinc-800 text-[8px] font-bold text-zinc-400">
+          U
+        </span>
         <div className="max-w-[85%] rounded bg-white p-1.5 text-[8px] font-medium leading-normal text-black">
           Looking for a used iPhone under 30,000 BDT in Dhaka
         </div>
       </div>
       <div className="flex justify-start gap-1.5">
-        <span className="mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-[#1b7a53] text-[8px] font-bold text-white">B</span>
+        <span className="mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-[#1b7a53] text-[8px] font-bold text-white">
+          B
+        </span>
         <div className="max-w-[85%] rounded bg-[#1b7a53] p-1.5 text-[8px] font-medium leading-normal text-white">
           Found 3 verified listings matching your budget in Dhaka.
         </div>
@@ -171,7 +225,9 @@ function BuildPreview() {
     <div className="relative z-10 w-full space-y-1.5 overflow-hidden rounded-lg border border-zinc-900/80 bg-zinc-950 p-2 font-mono text-[7.5px] leading-normal text-zinc-400 shadow-sm">
       <div className="flex items-center justify-between text-zinc-500">
         <span>Bodlo Assistant</span>
-        <span className="rounded bg-zinc-900 px-1 py-px text-[6.5px] text-zinc-400">live DB</span>
+        <span className="rounded bg-zinc-900 px-1 py-px text-[6.5px] text-zinc-400">
+          live DB
+        </span>
       </div>
       <div className="flex items-center gap-1 text-zinc-500">
         <span className="h-1 w-1 rounded-full bg-emerald-500" />
@@ -190,9 +246,13 @@ function PanelCard({ item, compact = false }: { item: ProductCard; compact?: boo
   if (item.component || item.imageSrc) {
     return (
       <div className="group relative flex h-[180px] flex-col justify-between overflow-hidden rounded-xl border border-zinc-900 bg-zinc-950/40 p-3 transition-all duration-300 hover:border-zinc-800 hover:bg-zinc-900/15">
-        <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_50%_0%,rgba(59,130,246,0.045),transparent_50%)] opacity-0 transition-opacity group-hover:opacity-100" />
+        <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_50%_0%,rgba(27,122,83,0.12),transparent_55%)] opacity-0 transition-opacity group-hover:opacity-100" />
         {item.mediaType === "image" && item.imageSrc ? (
-          <img src={item.imageSrc} alt="" className="relative z-10 h-full w-full rounded-lg object-cover" />
+          <img
+            src={item.imageSrc}
+            alt=""
+            className="relative z-10 h-full w-full rounded-lg object-cover"
+          />
         ) : (
           item.component
         )}
@@ -212,7 +272,7 @@ function PanelCard({ item, compact = false }: { item: ProductCard; compact?: boo
           : "group relative flex min-h-[132px] flex-col justify-between overflow-hidden rounded-xl border border-zinc-900 bg-zinc-950/40 p-4 transition-all hover:border-zinc-800 hover:bg-zinc-900/15"
       }
     >
-      <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_50%_0%,rgba(59,130,246,0.025),transparent_50%)] opacity-0 transition-opacity group-hover:opacity-100" />
+      <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_50%_0%,rgba(27,122,83,0.08),transparent_55%)] opacity-0 transition-opacity group-hover:opacity-100" />
       <div className="relative z-10">
         <h4 className={compact ? "text-sm font-medium text-white" : "text-base font-medium text-white"}>
           {item.title}
@@ -259,25 +319,21 @@ export default function BodloNavbar({
   onLogout,
   notifications: initialNotifications = defaultNotifications,
 }: BodloNavbarProps) {
+  const router = useRouter();
   const [activeMenu, setActiveMenu] = useState<string | null>(null);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [mobileActiveMenu, setMobileActiveMenu] = useState<string | null>(null);
+  const [searchQuery, setSearchQuery] = useState("");
   const closeTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  // Notification dropdown state
   const [notifOpen, setNotifOpen] = useState(false);
   const [notifications, setNotifications] = useState<NotificationItem[]>(initialNotifications);
   const notifRef = useRef<HTMLDivElement>(null);
 
-  // User avatar dropdown state
   const [accountOpen, setAccountOpen] = useState(false);
   const accountRef = useRef<HTMLDivElement>(null);
 
-  // Theme toggle state
   const [isDark, setIsDark] = useState(false);
-
-  // Scrolled state for subtle frosted paper background
-  const [isScrolled, setIsScrolled] = useState(false);
 
   const activePanel = getPanel(activeMenu);
   const unreadCount = notifications.filter((n) => !n.isRead).length;
@@ -285,15 +341,6 @@ export default function BodloNavbar({
 
   useEffect(() => {
     setIsDark(document.documentElement.classList.contains("dark"));
-  }, []);
-
-  useEffect(() => {
-    const handleScroll = () => {
-      setIsScrolled(window.scrollY > 12);
-    };
-    handleScroll();
-    window.addEventListener("scroll", handleScroll, { passive: true });
-    return () => window.removeEventListener("scroll", handleScroll);
   }, []);
 
   useEffect(() => {
@@ -345,108 +392,24 @@ export default function BodloNavbar({
     );
   };
 
+  const handleSearchSubmit = (e: FormEvent) => {
+    e.preventDefault();
+    const q = searchQuery.trim();
+    setMobileOpen(false);
+    setActiveMenu(null);
+    router.push(q ? `/listings?search=${encodeURIComponent(q)}` : "/listings");
+  };
+
   return (
-    <header
-      className={`sticky top-0 z-40 w-full select-none px-4 pt-0 font-sans text-[#11241c] transition-colors duration-300 dark:text-[#edf3ef] md:px-6 ${
-        isScrolled
-          ? "bg-[#f4f8f5]/80 backdrop-blur-md dark:bg-[#0b1410]/80"
-          : "bg-transparent"
-      }`}
-    >
-      {/* Desktop Navbar */}
-      <div className="relative z-30 mx-auto hidden h-12 w-full max-w-7xl items-center justify-between lg:flex">
+    <header className="relative z-40 w-full select-none bg-transparent px-4 pt-0 font-sans text-[#11241c] transition-colors duration-300 dark:text-[#edf3ef] md:px-6">
+      {/* Desktop Top Row (Logo + Right Buttons scroll away normally) */}
+      <div className="relative z-30 mx-auto hidden h-[52px] w-full max-w-7xl items-center justify-between lg:flex">
         <a href="/" className="flex items-center text-[#11241c] dark:text-[#edf3ef]">
           <BodloLogo />
         </a>
 
-        {/* Floating dark center pill */}
-        <div
-          onMouseEnter={() => {
-            if (closeTimeoutRef.current) clearTimeout(closeTimeoutRef.current);
-          }}
-          onMouseLeave={handleMenuLeave}
-          className="absolute left-1/2 top-0 hidden w-[640px] -translate-x-1/2 lg:block"
-          style={{ filter: "drop-shadow(0 12px 20px rgba(0, 0, 0, 0.18))" }}
-        >
-          <svg
-            width="20"
-            height="20"
-            viewBox="0 0 20 20"
-            fill="none"
-            xmlns="http://www.w3.org/2000/svg"
-            className="pointer-events-none absolute -left-[18px] top-0 z-10 text-black"
-          >
-            <path d="M 20 20 L 20 0 L 0 0 C 11.046 0 20 11.046 20 20 Z" fill="currentColor" />
-          </svg>
-          <svg
-            width="20"
-            height="20"
-            viewBox="0 0 20 20"
-            fill="none"
-            xmlns="http://www.w3.org/2000/svg"
-            className="pointer-events-none absolute -right-[18px] top-0 z-10 text-black"
-          >
-            <path d="M 0 0 L 20 0 C 8.954 0 0 8.954 0 20 Z" fill="currentColor" />
-          </svg>
-
-          <motion.div
-            animate={{ height: activePanel ? 260 : 48 }}
-            transition={{ type: "spring", stiffness: 300, damping: 28 }}
-            className="relative flex w-full flex-col justify-start overflow-hidden bg-black"
-            style={{ borderBottomLeftRadius: "16px", borderBottomRightRadius: "16px" }}
-          >
-            <div className="z-20 flex h-12 items-center justify-center px-6">
-              <nav className="flex w-full items-center justify-center gap-5 text-xs font-medium text-zinc-400">
-                {navItems.map((item) =>
-                  item.panelId ? (
-                    <button
-                      key={item.label}
-                      type="button"
-                      onMouseEnter={() => handleMenuEnter(item.panelId!)}
-                      onClick={() => toggleMenu(item.panelId!)}
-                      className={`flex cursor-pointer items-center gap-1 rounded-md px-3 py-1 outline-none transition-all hover:text-white ${activeMenu === item.panelId ? "bg-[#18181b] text-white" : "text-zinc-400"
-                        }`}
-                    >
-                      {item.label}
-                      <ChevronDown
-                        className={`h-3.5 w-3.5 opacity-70 transition-transform duration-300 ${activeMenu === item.panelId ? "rotate-180" : ""
-                          }`}
-                      />
-                    </button>
-                  ) : (
-                    <a
-                      key={item.label}
-                      href={item.href}
-                      onMouseEnter={() => setActiveMenu(null)}
-                      className="px-2 py-1 text-zinc-400 transition-colors duration-250 hover:text-white"
-                    >
-                      {item.label}
-                    </a>
-                  )
-                )}
-              </nav>
-            </div>
-
-            <AnimatePresence mode="wait">
-              {activePanel && (
-                <motion.div
-                  key={activePanel.id}
-                  initial={{ opacity: 0, y: -8 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0, y: -8 }}
-                  transition={{ duration: 0.18 }}
-                  className="overflow-hidden border-t border-zinc-900 bg-black"
-                >
-                  <DropdownPanel panel={activePanel} />
-                </motion.div>
-              )}
-            </AnimatePresence>
-          </motion.div>
-        </div>
-
         {/* Right Controls */}
         <div className="flex items-center gap-2">
-          {/* Theme Toggle */}
           <button
             type="button"
             onClick={toggleTheme}
@@ -458,7 +421,6 @@ export default function BodloNavbar({
 
           {user ? (
             <>
-              {/* Notification Bell */}
               <div ref={notifRef} className="relative">
                 <button
                   type="button"
@@ -507,8 +469,9 @@ export default function BodloNavbar({
                               key={item.id}
                               href={item.href || "#"}
                               onClick={() => markAsRead(item.id)}
-                              className={`block px-4 py-3 transition-colors hover:bg-zinc-50 dark:hover:bg-zinc-900/70 ${!item.isRead ? "bg-[#e8f3ee]/70 dark:bg-[#1b7a53]/15" : ""
-                                }`}
+                              className={`block px-4 py-3 transition-colors hover:bg-zinc-50 dark:hover:bg-zinc-900/70 ${
+                                !item.isRead ? "bg-[#e8f3ee]/70 dark:bg-[#1b7a53]/15" : ""
+                              }`}
                             >
                               <div className="flex items-start justify-between gap-2">
                                 <p className="text-xs font-semibold text-zinc-900 dark:text-white">
@@ -537,7 +500,6 @@ export default function BodloNavbar({
                 </AnimatePresence>
               </div>
 
-              {/* User Avatar & Account Dropdown */}
               <div ref={accountRef} className="relative">
                 <button
                   type="button"
@@ -640,6 +602,101 @@ export default function BodloNavbar({
         </div>
       </div>
 
+      {/* ONLY THE NOTCH sticks at the top while scrolling (widened for BorderBeam search) */}
+      <div
+        onMouseEnter={() => {
+          if (closeTimeoutRef.current) clearTimeout(closeTimeoutRef.current);
+        }}
+        onMouseLeave={handleMenuLeave}
+        className="fixed left-1/2 top-0 z-50 hidden w-[800px] max-w-[calc(100vw-240px)] -translate-x-1/2 lg:block"
+        style={{ filter: "drop-shadow(0 12px 20px rgba(0, 0, 0, 0.18))" }}
+      >
+        <svg
+          width="20"
+          height="20"
+          viewBox="0 0 20 20"
+          fill="none"
+          xmlns="http://www.w3.org/2000/svg"
+          className="pointer-events-none absolute -left-[18px] top-0 z-10 text-black"
+        >
+          <path d="M 20 20 L 20 0 L 0 0 C 11.046 0 20 11.046 20 20 Z" fill="currentColor" />
+        </svg>
+        <svg
+          width="20"
+          height="20"
+          viewBox="0 0 20 20"
+          fill="none"
+          xmlns="http://www.w3.org/2000/svg"
+          className="pointer-events-none absolute -right-[18px] top-0 z-10 text-black"
+        >
+          <path d="M 0 0 L 20 0 C 8.954 0 0 8.954 0 20 Z" fill="currentColor" />
+        </svg>
+
+        <motion.div
+          animate={{ height: activePanel ? 268 : 52 }}
+          transition={{ type: "spring", stiffness: 300, damping: 28 }}
+          className="relative flex w-full flex-col justify-start overflow-hidden bg-black"
+          style={{ borderBottomLeftRadius: "16px", borderBottomRightRadius: "16px" }}
+        >
+          <div className="z-20 flex h-[52px] items-center justify-between gap-4 px-5">
+            <nav className="flex items-center gap-3 text-xs font-medium text-zinc-400">
+              {navItems.map((item) =>
+                item.panelId ? (
+                  <button
+                    key={item.label}
+                    type="button"
+                    onMouseEnter={() => handleMenuEnter(item.panelId!)}
+                    onClick={() => toggleMenu(item.panelId!)}
+                    className={`flex cursor-pointer items-center gap-1 rounded-md px-2.5 py-1 outline-none transition-all hover:text-white ${
+                      activeMenu === item.panelId ? "bg-[#18181b] text-white" : "text-zinc-400"
+                    }`}
+                  >
+                    {item.label}
+                    <ChevronDown
+                      className={`h-3.5 w-3.5 opacity-70 transition-transform duration-300 ${
+                        activeMenu === item.panelId ? "rotate-180" : ""
+                      }`}
+                    />
+                  </button>
+                ) : (
+                  <a
+                    key={item.label}
+                    href={item.href}
+                    onMouseEnter={() => setActiveMenu(null)}
+                    className="whitespace-nowrap px-2 py-1 text-zinc-400 transition-colors duration-250 hover:text-white"
+                  >
+                    {item.label}
+                  </a>
+                )
+              )}
+            </nav>
+
+            {/* BorderBeam Search Bar inside the Notch */}
+            <NotchSearchBar
+              value={searchQuery}
+              onChange={setSearchQuery}
+              onSubmit={handleSearchSubmit}
+              widthClass="w-[230px]"
+            />
+          </div>
+
+          <AnimatePresence mode="wait">
+            {activePanel && (
+              <motion.div
+                key={activePanel.id}
+                initial={{ opacity: 0, y: -8 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -8 }}
+                transition={{ duration: 0.18 }}
+                className="overflow-hidden border-t border-zinc-900 bg-black"
+              >
+                <DropdownPanel panel={activePanel} />
+              </motion.div>
+            )}
+          </AnimatePresence>
+        </motion.div>
+      </div>
+
       {/* Mobile Navbar */}
       <div className="relative z-30 flex h-14 w-full items-center justify-between lg:hidden">
         <a href="/" className="text-[#11241c] dark:text-[#edf3ef]">
@@ -673,7 +730,14 @@ export default function BodloNavbar({
             exit={{ opacity: 0, height: 0 }}
             className="relative z-20 mb-2 w-full overflow-hidden rounded-xl bg-black text-white shadow-xl lg:hidden"
           >
-            <div className="grid gap-1 p-4">
+            <div className="grid gap-2 p-4">
+              <NotchSearchBar
+                value={searchQuery}
+                onChange={setSearchQuery}
+                onSubmit={handleSearchSubmit}
+                widthClass="w-full"
+              />
+
               {navItems.map((item) => {
                 const panel = item.panelId ? getPanel(item.panelId) : null;
                 const isOpen = mobileActiveMenu === item.panelId;
@@ -728,7 +792,6 @@ export default function BodloNavbar({
                 );
               })}
 
-              {/* Mobile Auth / Account Links */}
               <div className="mt-3 border-t border-white/10 pt-3">
                 {user ? (
                   <div className="grid gap-1">
