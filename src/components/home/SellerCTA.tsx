@@ -21,7 +21,7 @@ export interface SellerCTAProps {
 const DEFAULT_CHECKLIST = [
   "Free seller application",
   "Admin-verified buyers",
-  "Secure Stripe payouts",
+  "Secure SSLCommerz payouts",
 ];
 
 const EASE_OUT: [number, number, number, number] = [0.22, 1, 0.36, 1];

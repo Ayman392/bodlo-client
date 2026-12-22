@@ -28,7 +28,11 @@ const BANGLADESH_LOCATIONS = [
 const registerSchema = z.object({
   name: z.string().trim().min(2, "Full name must be at least 2 characters"),
   email: z.string().email("Enter a valid email address"),
-  password: z.string().min(6, "Password must be at least 6 characters"),
+  password: z
+    .string()
+    .min(6, "Password must be at least 6 characters")
+    .regex(/[A-Z]/, "Password must contain at least one uppercase letter")
+    .regex(/[a-z]/, "Password must contain at least one lowercase letter"),
   phone: z.string().trim().max(30).optional(),
   location: z.string().trim().max(150).optional(),
   intent: z.enum(["buy", "sell"]),
@@ -231,7 +235,7 @@ export default function RegisterPage() {
             <input
               id="password"
               type="password"
-              placeholder="At least 6 characters"
+              placeholder="Min 6 chars, 1 uppercase & 1 lowercase"
               {...register("password")}
               className="h-10 w-full rounded-lg border border-[#1b7a53]/20 bg-white/80 px-3 text-sm focus:outline-none focus:ring-2 focus:ring-[#1b7a53] dark:border-[#1b7a53]/30 dark:bg-[#0b1410]"
             />

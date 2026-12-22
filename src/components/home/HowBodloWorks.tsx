@@ -66,7 +66,7 @@ const defaultSteps: StepItem[] = [
     step: "Step 2",
     title: "Pay Safely",
     content:
-      "Complete your purchase through server-verified Stripe Checkout. Every order amount is checked directly against our database.",
+      "Complete your purchase through server-verified SSLCommerz Checkout. Every order amount is checked directly against our database.",
     preview: (
       <div className="flex h-full w-full flex-col justify-center bg-gradient-to-br from-emerald-50 via-[#fbfdfb] to-[#f4f8f5] p-6 dark:from-[#0f1c16] dark:via-[#111e18] dark:to-emerald-950/20 sm:p-8">
         <div className="mx-auto w-full max-w-md rounded-2xl border border-[#1b7a53]/15 bg-[#fbfdfb] p-5 shadow-md dark:border-[#1b7a53]/25 dark:bg-[#111e18]">
@@ -78,7 +78,7 @@ const defaultSteps: StepItem[] = [
               </span>
             </div>
             <span className="rounded-full bg-emerald-500/10 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-600 dark:text-emerald-400">
-              Stripe Verified
+              SSLCommerz Verified
             </span>
           </div>
 

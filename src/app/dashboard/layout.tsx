@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { Suspense, type ReactNode } from "react";
 import { DashboardShell } from "@/components/dashboard/DashboardShell";
 
 export default function DashboardLayout({
@@ -6,5 +6,9 @@ export default function DashboardLayout({
 }: {
   children: ReactNode;
 }) {
-  return <DashboardShell>{children}</DashboardShell>;
+  return (
+    <Suspense fallback={<div className="min-h-svh w-full bg-background" />}>
+      <DashboardShell>{children}</DashboardShell>
+    </Suspense>
+  );
 }

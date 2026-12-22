@@ -173,7 +173,21 @@ export const authApi = {
 
 export const usersApi = {
   getProfile: () => apiFetch<User>("/api/users/me", { auth: true }),
-  updateProfile: (payload: Partial<Pick<User, "name" | "phone" | "location" | "address" | "image" | "profileImage">>) =>
+  updateProfile: (
+    payload: Partial<
+      Pick<
+        User,
+        | "name"
+        | "phone"
+        | "location"
+        | "address"
+        | "image"
+        | "profileImage"
+        | "businessName"
+        | "businessDescription"
+      >
+    >
+  ) =>
     apiFetch<User>("/api/users/profile", {
       method: "PATCH",
       auth: true,
@@ -298,6 +312,8 @@ export const ordersApi = {
     apiFetch<Order[]>("/api/orders/buyer", { auth: true, query }),
   getSellerOrders: (query?: { orderStatus?: string; paymentStatus?: string; page?: number; limit?: number }) =>
     apiFetch<Order[]>("/api/orders/seller", { auth: true, query }),
+  getSellerPurchases: (query?: { orderStatus?: string; paymentStatus?: string; page?: number; limit?: number }) =>
+    apiFetch<Order[]>("/api/orders/seller/purchases", { auth: true, query }),
   getAdminOrders: (query?: { orderStatus?: string; paymentStatus?: string; page?: number; limit?: number }) =>
     apiFetch<Order[]>("/api/orders/admin/all", { auth: true, query }),
   getById: (id: string) => apiFetch<Order>(`/api/orders/${id}`, { auth: true }),

@@ -45,7 +45,7 @@ const DEFAULT_COPY: Record<BentoFeatureKey, BentoFeatureCopy> = {
   payments: {
     title: "Secure Payments",
     description:
-      "Server-verified Stripe checkout with unique transaction IDs and downloadable receipts.",
+      "Server-verified SSLCommerz checkout with unique transaction IDs and downloadable receipts.",
   },
   reviews: {
     title: "Community Reviews",
@@ -725,7 +725,7 @@ export function WhyChooseBodlo({
   accent = "#1b7a53",
   logo,
   liveLabel = "Admin review",
-  actionLabel = "Pay via Stripe",
+  actionLabel = "Pay via SSLCommerz",
   flowLabels = ["Live Search", "Categories", "Fair Price", "AI Match", "Listings"],
   fontFamily = 'var(--font-inter), "Inter", ui-sans-serif, system-ui, sans-serif',
   className,

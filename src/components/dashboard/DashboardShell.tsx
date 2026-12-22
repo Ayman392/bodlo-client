@@ -19,6 +19,7 @@ import {
   Store,
   Tag,
   UserCheck,
+  UserCog,
   Users,
   X,
 } from "lucide-react";
@@ -53,12 +54,22 @@ import { messagesApi } from "@/lib/api";
 function getPageTitle(pathname: string): string {
   if (pathname === "/dashboard/messages") return "Messages";
   if (pathname === "/dashboard/user/orders") return "My Orders";
+  if (pathname.startsWith("/dashboard/user/orders/")) return "Order Details";
   if (pathname === "/dashboard/user/wishlist") return "Wishlist";
+  if (pathname === "/dashboard/user/reviews") return "My Reviews";
+  if (pathname === "/dashboard/user/profile") return "Profile";
   if (pathname === "/dashboard/user/apply-seller") return "Become a Seller";
   if (pathname === "/dashboard/seller") return "Seller Analytics";
   if (pathname === "/dashboard/seller/listings") return "My Listings";
   if (pathname === "/dashboard/seller/listings/new") return "Create Listing";
+  if (
+    pathname.startsWith("/dashboard/seller/listings/") &&
+    pathname.endsWith("/edit")
+  )
+    return "Edit Listing";
   if (pathname === "/dashboard/seller/orders") return "Seller Orders";
+  if (pathname === "/dashboard/seller/purchases") return "My Purchases";
+  if (pathname === "/dashboard/seller/profile") return "Seller Profile";
   if (pathname === "/dashboard/admin") return "Admin Analytics";
   if (pathname === "/dashboard/admin/sellers") return "Seller Applications";
   if (pathname === "/dashboard/admin/listings") return "Listing Moderation";
@@ -252,18 +263,38 @@ export function DashboardShell({ children }: { children: ReactNode }) {
                             Wishlist
                           </AnimatedSidebarMenuButton>
                         </AnimatedSidebarMenuItem>
+                        <AnimatedSidebarMenuItem>
+                          <AnimatedSidebarMenuButton
+                            href="/dashboard/user/reviews"
+                            isActive={pathname === "/dashboard/user/reviews"}
+                            icon={<Star className="size-4" />}
+                          >
+                            My Reviews
+                          </AnimatedSidebarMenuButton>
+                        </AnimatedSidebarMenuItem>
                         {!isApprovedSeller && (
-                          <AnimatedSidebarMenuItem>
-                            <AnimatedSidebarMenuButton
-                              href="/dashboard/user/apply-seller"
-                              isActive={
-                                pathname === "/dashboard/user/apply-seller"
-                              }
-                              icon={<Store className="size-4" />}
-                            >
-                              Become a Seller
-                            </AnimatedSidebarMenuButton>
-                          </AnimatedSidebarMenuItem>
+                          <>
+                            <AnimatedSidebarMenuItem>
+                              <AnimatedSidebarMenuButton
+                                href="/dashboard/user/profile"
+                                isActive={pathname === "/dashboard/user/profile"}
+                                icon={<UserCog className="size-4" />}
+                              >
+                                Profile
+                              </AnimatedSidebarMenuButton>
+                            </AnimatedSidebarMenuItem>
+                            <AnimatedSidebarMenuItem>
+                              <AnimatedSidebarMenuButton
+                                href="/dashboard/user/apply-seller"
+                                isActive={
+                                  pathname === "/dashboard/user/apply-seller"
+                                }
+                                icon={<Store className="size-4" />}
+                              >
+                                Become a Seller
+                              </AnimatedSidebarMenuButton>
+                            </AnimatedSidebarMenuItem>
+                          </>
                         )}
                       </>
                     )}
@@ -333,6 +364,28 @@ export function DashboardShell({ children }: { children: ReactNode }) {
                             icon={<FolderKanban className="size-4" />}
                           >
                             Seller Orders
+                          </AnimatedSidebarMenuButton>
+                        </AnimatedSidebarMenuItem>
+
+                        <AnimatedSidebarMenuItem>
+                          <AnimatedSidebarMenuButton
+                            href="/dashboard/seller/purchases"
+                            isActive={
+                              pathname === "/dashboard/seller/purchases"
+                            }
+                            icon={<ShoppingBag className="size-4" />}
+                          >
+                            My Purchases
+                          </AnimatedSidebarMenuButton>
+                        </AnimatedSidebarMenuItem>
+
+                        <AnimatedSidebarMenuItem>
+                          <AnimatedSidebarMenuButton
+                            href="/dashboard/seller/profile"
+                            isActive={pathname === "/dashboard/seller/profile"}
+                            icon={<UserCog className="size-4" />}
+                          >
+                            Seller Profile
                           </AnimatedSidebarMenuButton>
                         </AnimatedSidebarMenuItem>
                       </>

@@ -53,7 +53,7 @@ const DEFAULT_DATA: Reach[] = [
     line: "Verified seller • Fair market price —",
     rtag: "Sold",
     rc: "route",
-    reply: "Paid safely via Stripe • Order confirmed",
+    reply: "Paid safely via SSLCommerz • Order confirmed",
   },
   {
     tag: "Price Drop",
@@ -730,7 +730,7 @@ export function BodloHero({
         <p className="lead">
           {brand} connects buyers and admin-verified sellers in your community.
           Discover affordable second-hand electronics, furniture, and more — with
-          secure Stripe checkout, real-time chat, and our AI shopping assistant.
+          secure SSLCommerz checkout, real-time chat, and our AI shopping assistant.
         </p>
         <div className="ctas">
           <a className="btn pri" href="/register">

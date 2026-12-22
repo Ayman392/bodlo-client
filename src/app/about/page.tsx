@@ -22,7 +22,7 @@ export default function AboutPage() {
           Bodlo is a role-based community buy-and-sell marketplace built to make
           second-hand commerce safe, transparent, and effortless. Every seller
           goes through admin verification, every payment is verified server-side
-          through Stripe, and every buyer can track shipments, chat in real
+          through SSLCommerz, and every buyer can track shipments, chat in real
           time, and download official Bodlo PDF receipts.
         </p>
       </div>

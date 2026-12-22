@@ -20,7 +20,7 @@ const DEFAULT_TESTIMONIALS: BodloTestimonial[] = [
   {
     id: "1",
     quote:
-      "Bought a Samsung Galaxy Watch 6 Classic and the condition matched the listing photos completely. Stripe checkout felt way safer than sending money in random groups.",
+      "Bought a Samsung Galaxy Watch 6 Classic and the condition matched the listing photos completely. SSLCommerz checkout felt way safer than sending money in random groups.",
     name: "Rafiq Hasan",
     initials: "RH",
     role: "Verified Buyer",

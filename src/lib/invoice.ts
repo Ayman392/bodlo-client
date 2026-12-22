@@ -26,7 +26,7 @@ export function downloadBodloOrderReceipt(order: OrderItem): void {
       ? order.sellerId.businessName || order.sellerId.name
       : "Bodlo Seller";
 
-  const transactionId = order.payment?.transactionId || "Pending / Recorded via Stripe";
+  const transactionId = order.payment?.transactionId || "Pending / Recorded via SSLCommerz";
   const orderDate = new Date(order.createdAt).toLocaleString();
 
   // Header Banner

@@ -372,17 +372,27 @@ function SellerListingsContent() {
                             >
                               <Eye className="size-3.5" />
                             </Link>
-                            <Button
-                              variant="outline"
-                              size="sm"
-                              disabled={isSold}
-                              onClick={() => openEditModal(item)}
-                              title="Edit listing"
-                              aria-label="Edit listing"
-                              className="size-8 p-0"
-                            >
-                              <Pencil className="size-3.5" />
-                            </Button>
+                            {isSold ? (
+                              <Button
+                                variant="outline"
+                                size="sm"
+                                disabled
+                                title="Sold listings cannot be edited"
+                                aria-label="Edit listing disabled"
+                                className="size-8 p-0"
+                              >
+                                <Pencil className="size-3.5" />
+                              </Button>
+                            ) : (
+                              <Link
+                                href={`/dashboard/seller/listings/${item._id}/edit`}
+                                title="Edit listing"
+                                aria-label="Edit listing"
+                                className="grid size-8 place-items-center rounded-lg border border-border text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+                              >
+                                <Pencil className="size-3.5" />
+                              </Link>
+                            )}
                             <Button
                               variant="outline"
                               size="sm"

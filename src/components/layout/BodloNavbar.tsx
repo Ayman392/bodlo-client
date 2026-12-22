@@ -110,7 +110,7 @@ const menuPanels: MenuPanel[] = [
     id: "solution",
     items: [
       { title: "Verified Sellers", description: "Admin-approved accounts for safer buying and selling." },
-      { title: "Secure Payments", description: "Server-verified Stripe checkout and receipts." },
+      { title: "Secure Payments", description: "Server-verified SSLCommerz checkout and receipts." },
       { title: "Community Reviews", description: "Trusted ratings from real delivered orders." },
     ],
   },
