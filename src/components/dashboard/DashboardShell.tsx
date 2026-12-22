@@ -147,37 +147,32 @@ export function DashboardShell({ children }: { children: ReactNode }) {
 
   return (
     <ProtectedRoute>
-      <div className="mx-auto w-full max-w-[1600px] px-0 py-0 sm:px-4 sm:py-4">
-        <AnimatedSidebarProvider className="min-h-[calc(100svh-6rem)] overflow-hidden rounded-none border-y border-border bg-background sm:rounded-2xl sm:border">
-          <AnimatedSidebar
-            ariaLabel="Bodlo workspace"
-            collapsible="icon"
-            className="min-h-0"
-            panelClassName="h-full border-border"
-          >
-            {/* Header */}
-            <AnimatedSidebarHeader className="p-3 pb-2">
-              <div className="flex min-h-11 items-center gap-3 overflow-hidden px-2">
-                <Link
-                  href="/"
-                  className="grid size-7 shrink-0 place-items-center rounded-lg bg-[#1b7a53] text-xs font-bold text-white"
-                  aria-label="Bodlo Home"
-                >
+      <AnimatedSidebarProvider className="min-h-svh w-full bg-background">
+        <AnimatedSidebar
+          ariaLabel="Bodlo workspace"
+          collapsible="icon"
+          panelClassName="border-border"
+        >
+          {/* Header */}
+          <AnimatedSidebarHeader className="p-3 pb-2">
+            <div className="flex min-h-11 items-center gap-3 overflow-hidden px-2">
+              <Link
+                href="/"
+                className="flex min-w-0 flex-1 items-center gap-3 rounded-lg text-left outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                aria-label="Bodlo Home"
+              >
+                <span className="grid size-7 shrink-0 place-items-center rounded-lg bg-[#1b7a53] text-xs font-bold text-white">
                   B
-                </Link>
-                <Link
-                  href="/"
-                  className="flex min-w-0 flex-1 items-center gap-2 rounded-lg text-left outline-none focus-visible:ring-2 focus-visible:ring-ring group-data-[state=collapsed]/sidebar:hidden"
-                >
-                  <span className="truncate text-sm font-semibold text-foreground">
-                    Bodlo
-                  </span>
-                </Link>
-                <AnimatedSidebarClose className="ml-auto text-muted-foreground hover:bg-muted md:hidden">
-                  <X aria-hidden="true" className="size-4" />
-                </AnimatedSidebarClose>
-              </div>
-            </AnimatedSidebarHeader>
+                </span>
+                <span className="truncate text-sm font-semibold text-foreground group-data-[state=collapsed]/sidebar:hidden">
+                  Bodlo
+                </span>
+              </Link>
+              <AnimatedSidebarClose className="ml-auto text-muted-foreground hover:bg-muted md:hidden">
+                <X aria-hidden="true" className="size-4" />
+              </AnimatedSidebarClose>
+            </div>
+          </AnimatedSidebarHeader>
 
             {/* Content */}
             <AnimatedSidebarContent className="px-2 pt-1">
@@ -226,39 +221,47 @@ export function DashboardShell({ children }: { children: ReactNode }) {
                 </AnimatedSidebarGroupLabel>
                 <AnimatedSidebarGroupContent>
                   <AnimatedSidebarMenu>
-                    {/* Buyer / User */}
-                    <AnimatedSidebarMenuItem>
-                      <AnimatedSidebarMenuButton
-                        isActive={pathname === "/dashboard/user/orders"}
-                        icon={<ShoppingBag className="size-4" />}
-                        onSelect={() => router.push("/dashboard/user/orders")}
-                      >
-                        My Orders
-                      </AnimatedSidebarMenuButton>
-                    </AnimatedSidebarMenuItem>
-                    <AnimatedSidebarMenuItem>
-                      <AnimatedSidebarMenuButton
-                        isActive={pathname === "/dashboard/user/wishlist"}
-                        icon={<Heart className="size-4" />}
-                        onSelect={() => router.push("/dashboard/user/wishlist")}
-                      >
-                        Wishlist
-                      </AnimatedSidebarMenuButton>
-                    </AnimatedSidebarMenuItem>
-                    {!isApprovedSeller && (
-                      <AnimatedSidebarMenuItem>
-                        <AnimatedSidebarMenuButton
-                          isActive={
-                            pathname === "/dashboard/user/apply-seller"
-                          }
-                          icon={<Store className="size-4" />}
-                          onSelect={() =>
-                            router.push("/dashboard/user/apply-seller")
-                          }
-                        >
-                          Become a Seller
-                        </AnimatedSidebarMenuButton>
-                      </AnimatedSidebarMenuItem>
+                    {/* Buyer / User (hidden for Admin) */}
+                    {!isAdmin && (
+                      <>
+                        <AnimatedSidebarMenuItem>
+                          <AnimatedSidebarMenuButton
+                            isActive={pathname === "/dashboard/user/orders"}
+                            icon={<ShoppingBag className="size-4" />}
+                            onSelect={() =>
+                              router.push("/dashboard/user/orders")
+                            }
+                          >
+                            My Orders
+                          </AnimatedSidebarMenuButton>
+                        </AnimatedSidebarMenuItem>
+                        <AnimatedSidebarMenuItem>
+                          <AnimatedSidebarMenuButton
+                            isActive={pathname === "/dashboard/user/wishlist"}
+                            icon={<Heart className="size-4" />}
+                            onSelect={() =>
+                              router.push("/dashboard/user/wishlist")
+                            }
+                          >
+                            Wishlist
+                          </AnimatedSidebarMenuButton>
+                        </AnimatedSidebarMenuItem>
+                        {!isApprovedSeller && (
+                          <AnimatedSidebarMenuItem>
+                            <AnimatedSidebarMenuButton
+                              isActive={
+                                pathname === "/dashboard/user/apply-seller"
+                              }
+                              icon={<Store className="size-4" />}
+                              onSelect={() =>
+                                router.push("/dashboard/user/apply-seller")
+                              }
+                            >
+                              Become a Seller
+                            </AnimatedSidebarMenuButton>
+                          </AnimatedSidebarMenuItem>
+                        )}
+                      </>
                     )}
 
                     {/* Approved Seller */}
@@ -489,7 +492,6 @@ export function DashboardShell({ children }: { children: ReactNode }) {
             </div>
           </AnimatedSidebarInset>
         </AnimatedSidebarProvider>
-      </div>
     </ProtectedRoute>
   );
 }

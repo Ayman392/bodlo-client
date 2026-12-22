@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { Inter } from "next/font/google";
 import { BodloAssistantWidget } from "@/components/chat/BodloAssistantWidget";
 import { ConditionalFooter } from "@/components/layout/ConditionalFooter";
-import BodloNavbar from "@/components/layout/BodloNavbar";
+import { ConditionalNavbar } from "@/components/layout/ConditionalNavbar";
 import { PaperCanvasBackground } from "@/components/layout/PaperCanvasBackground";
 import { AppProviders } from "@/components/providers/AppProviders";
 import "./globals.css";
@@ -27,7 +27,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       <body className="min-h-full flex flex-col bg-transparent text-foreground font-sans antialiased">
         <AppProviders>
           <PaperCanvasBackground />
-          <BodloNavbar />
+          <ConditionalNavbar />
           <main className="flex-1">{children}</main>
           <ConditionalFooter />
           <BodloAssistantWidget />
