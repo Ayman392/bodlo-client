@@ -11,8 +11,9 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useMemo, useState, type SyntheticEvent } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type SyntheticEvent } from "react";
 import { toast } from "sonner";
+import { useDashboardAnimations } from "@/components/dashboard/DashboardMotion";
 import { Button } from "@/components/ui/button";
 import { ApiError, ordersApi, paymentsApi, reviewsApi } from "@/lib/api";
 import { formatBDT, formatDate, getStatusBadgeColor } from "@/lib/format";
@@ -21,9 +22,12 @@ import type { Order, Payment } from "@/types/marketplace";
 
 export default function UserOrdersPage() {
   const router = useRouter();
+  const containerRef = useRef<HTMLDivElement>(null);
   const [orders, setOrders] = useState<Order[]>([]);
   const [payments, setPayments] = useState<Payment[]>([]);
   const [loading, setLoading] = useState(true);
+
+  useDashboardAnimations(containerRef, [loading, orders.length]);
   const [busyOrderId, setBusyOrderId] = useState<string | null>(null);
   const [reviewedOrderIds, setReviewedOrderIds] = useState<Set<string>>(
     () => new Set()
@@ -184,8 +188,11 @@ export default function UserOrdersPage() {
   };
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-col gap-1 sm:flex-row sm:items-end sm:justify-between">
+    <div ref={containerRef} className="space-y-6">
+      <div
+        data-animate-enter
+        className="flex flex-col gap-1 sm:flex-row sm:items-end sm:justify-between"
+      >
         <div>
           <h1 className="text-2xl font-semibold tracking-tight text-foreground">
             My Orders
@@ -246,6 +253,7 @@ export default function UserOrdersPage() {
             return (
               <div
                 key={order._id}
+                data-animate-enter
                 className="flex flex-col gap-4 rounded-2xl border border-border bg-background p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5"
               >
                 <div className="flex items-start gap-4 min-w-0">

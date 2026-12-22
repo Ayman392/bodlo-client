@@ -10,9 +10,10 @@ import {
   X,
 } from "lucide-react";
 import Link from "next/link";
-import { useCallback, useEffect, useState, type SyntheticEvent } from "react";
+import { useCallback, useEffect, useRef, useState, type SyntheticEvent } from "react";
 import { toast } from "sonner";
 import { CloudinaryUploader } from "@/components/dashboard/CloudinaryUploader";
+import { useDashboardAnimations } from "@/components/dashboard/DashboardMotion";
 import { ProtectedRoute } from "@/components/shared/RoleGuard";
 import { Button } from "@/components/ui/button";
 import { listingsApi } from "@/lib/api";
@@ -23,11 +24,14 @@ import type { Listing, ListingCondition } from "@/types/marketplace";
 const STATUS_TABS = ["all", "approved", "pending", "sold", "rejected"] as const;
 
 function SellerListingsContent() {
+  const containerRef = useRef<HTMLDivElement>(null);
   const [statusFilter, setStatusFilter] =
     useState<(typeof STATUS_TABS)[number]>("all");
   const [listings, setListings] = useState<Listing[]>([]);
   const [loading, setLoading] = useState(true);
   const [deletingId, setDeletingId] = useState<string | null>(null);
+
+  useDashboardAnimations(containerRef, [loading, statusFilter, listings.length]);
 
   // Edit modal state
   const [editing, setEditing] = useState<Listing | null>(null);
@@ -122,8 +126,11 @@ function SellerListingsContent() {
   };
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+    <div ref={containerRef} className="space-y-6">
+      <div
+        data-animate-enter
+        className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between"
+      >
         <div>
           <h1 className="text-2xl font-semibold tracking-tight text-foreground">
             My Listings
@@ -142,7 +149,7 @@ function SellerListingsContent() {
       </div>
 
       {/* Status Filter Tabs */}
-      <div className="flex flex-wrap gap-2">
+      <div data-animate-enter className="flex flex-wrap gap-2">
         {STATUS_TABS.map((tab) => (
           <button
             key={tab}
@@ -181,6 +188,7 @@ function SellerListingsContent() {
           {listings.map((item) => (
             <div
               key={item._id}
+              data-animate-enter
               className="flex flex-col gap-4 rounded-2xl border border-border bg-background p-4 sm:flex-row sm:items-center sm:justify-between"
             >
               <div className="flex items-start gap-3.5 min-w-0">
