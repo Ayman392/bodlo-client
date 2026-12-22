@@ -1,9 +1,14 @@
 "use client";
 
 import { Moon, Sun } from "lucide-react";
-import { useEffect, useRef, useState, type KeyboardEvent } from "react";
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type KeyboardEvent,
+} from "react";
 import { flushSync } from "react-dom";
-import { useThemeToggle } from "@/hooks/useThemeToggle";
 import { cn } from "@/lib/utils";
 
 type ViewTransitionDoc = Document & {
@@ -14,72 +19,114 @@ interface ThemeToggleProps {
   className?: string;
 }
 
+const THEME_KEY = "theme";
+const LEGACY_THEME_KEY = "bodlo-theme";
+const THEME_EVENT = "bodlo:theme-change";
+
 export function ThemeToggle({ className }: ThemeToggleProps) {
-  const { isDark, toggleTheme } = useThemeToggle();
+  const toggleRef = useRef<HTMLDivElement>(null);
   const [mounted, setMounted] = useState(false);
-  const containerRef = useRef<HTMLDivElement>(null);
+  const [isDark, setIsDark] = useState(false);
 
   useEffect(() => {
+    const root = document.documentElement;
+    try {
+      const stored =
+        window.localStorage.getItem(THEME_KEY) ||
+        window.localStorage.getItem(LEGACY_THEME_KEY);
+      if (stored === "dark" || stored === "light") {
+        root.classList.toggle("dark", stored === "dark");
+      }
+    } catch {
+      // Ignore storage access errors
+    }
+
+    const syncTheme = () => {
+      setIsDark(root.classList.contains("dark"));
+    };
+
+    syncTheme();
     setMounted(true);
+
+    const observer = new MutationObserver(syncTheme);
+    observer.observe(root, {
+      attributes: true,
+      attributeFilter: ["class"],
+    });
+    return () => observer.disconnect();
   }, []);
 
-  const activeDark = mounted ? isDark : false;
+  const applyTheme = useCallback(() => {
+    const nextDark = !document.documentElement.classList.contains("dark");
+    setIsDark(nextDark);
+    document.documentElement.classList.toggle("dark", nextDark);
+    try {
+      const value = nextDark ? "dark" : "light";
+      window.localStorage.setItem(THEME_KEY, value);
+      window.localStorage.setItem(LEGACY_THEME_KEY, value);
+    } catch {
+      // Ignore storage access errors
+    }
+    window.dispatchEvent(new Event(THEME_EVENT));
+  }, []);
 
-  const handleToggle = async () => {
+  const onToggle = useCallback(async () => {
     const doc = document as ViewTransitionDoc;
     const prefersReduced = window.matchMedia(
       "(prefers-reduced-motion: reduce)"
     ).matches;
 
-    if (!doc.startViewTransition || prefersReduced) {
-      toggleTheme();
+    if (!doc.startViewTransition || prefersReduced || !toggleRef.current) {
+      applyTheme();
       return;
     }
 
-    const rect = containerRef.current?.getBoundingClientRect();
-    const x = rect ? rect.left + rect.width / 2 : window.innerWidth / 2;
-    const y = rect ? rect.top + rect.height / 2 : window.innerHeight / 2;
-    const endRadius = Math.hypot(
-      Math.max(x, window.innerWidth - x),
-      Math.max(y, window.innerHeight - y)
-    );
-
-    const transition = doc.startViewTransition(() => {
-      flushSync(() => {
-        toggleTheme();
-      });
-    });
-
     try {
-      await transition.ready;
+      await doc.startViewTransition(() => {
+        flushSync(() => {
+          applyTheme();
+        });
+      }).ready;
+
+      const { left, top, width, height } =
+        toggleRef.current.getBoundingClientRect();
+      const centerX = left + width / 2;
+      const centerY = top + height / 2;
+      const maxDistance = Math.hypot(
+        Math.max(centerX, window.innerWidth - centerX),
+        Math.max(centerY, window.innerHeight - centerY)
+      );
+
       document.documentElement.animate(
         {
           clipPath: [
-            `circle(0px at ${x}px ${y}px)`,
-            `circle(${endRadius}px at ${x}px ${y}px)`,
+            `circle(0px at ${centerX}px ${centerY}px)`,
+            `circle(${maxDistance}px at ${centerX}px ${centerY}px)`,
           ],
         },
         {
-          duration: 500,
-          easing: "cubic-bezier(0.22, 1, 0.36, 1)",
+          duration: 700,
+          easing: "ease-in-out",
           pseudoElement: "::view-transition-new(root)",
         }
       );
     } catch {
       // Ignore aborted transitions (e.g., rapid successive clicks)
     }
-  };
+  }, [applyTheme]);
 
   const handleKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
     if (e.key === "Enter" || e.key === " ") {
       e.preventDefault();
-      void handleToggle();
+      void onToggle();
     }
   };
 
+  const activeDark = mounted ? isDark : false;
+
   return (
     <div
-      ref={containerRef}
+      ref={toggleRef}
       className={cn(
         "flex h-8 w-16 shrink-0 cursor-pointer rounded-full p-1 outline-none transition-all duration-300 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
         activeDark
@@ -87,7 +134,7 @@ export function ThemeToggle({ className }: ThemeToggleProps) {
           : "border border-zinc-200 bg-white",
         className
       )}
-      onClick={() => void handleToggle()}
+      onClick={() => void onToggle()}
       onKeyDown={handleKeyDown}
       role="button"
       tabIndex={0}

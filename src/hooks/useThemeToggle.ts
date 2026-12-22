@@ -2,7 +2,8 @@
 
 import { useCallback, useEffect, useState } from "react";
 
-const STORAGE_KEY = "bodlo-theme";
+const THEME_KEY = "theme";
+const LEGACY_STORAGE_KEY = "bodlo-theme";
 const THEME_EVENT = "bodlo:theme-change";
 
 export function useThemeToggle() {
@@ -11,7 +12,9 @@ export function useThemeToggle() {
   useEffect(() => {
     const root = document.documentElement;
     try {
-      const stored = window.localStorage.getItem(STORAGE_KEY);
+      const stored =
+        window.localStorage.getItem(THEME_KEY) ||
+        window.localStorage.getItem(LEGACY_STORAGE_KEY);
       if (stored === "dark" || stored === "light") {
         root.classList.toggle("dark", stored === "dark");
       }
@@ -33,7 +36,9 @@ export function useThemeToggle() {
     const next = !root.classList.contains("dark");
     root.classList.toggle("dark", next);
     try {
-      window.localStorage.setItem(STORAGE_KEY, next ? "dark" : "light");
+      const value = next ? "dark" : "light";
+      window.localStorage.setItem(THEME_KEY, value);
+      window.localStorage.setItem(LEGACY_STORAGE_KEY, value);
     } catch {
       // Ignore storage access errors
     }
