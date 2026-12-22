@@ -212,12 +212,12 @@ export function BodloAssistantWidget() {
                   }`}
                 >
                   <div
-                    className={`max-w-[88%] whitespace-pre-wrap rounded-xl px-3 py-2 text-xs leading-relaxed ${
+                    className={`max-w-[88%] whitespace-pre-wrap rounded-2xl px-3.5 py-2 text-xs leading-relaxed ${
                       turn.role === "user"
-                        ? "bg-[#1b7a53] text-white"
+                        ? "rounded-br-sm bg-[#1b7a53] text-white"
                         : turn.isError
-                          ? "border border-rose-500/35 bg-rose-500/5 text-foreground"
-                          : "border border-[#1b7a53]/10 bg-[#f4f8f5] text-zinc-800 dark:border-[#1b7a53]/20 dark:bg-[#0b1410] dark:text-zinc-100"
+                          ? "rounded-bl-sm border border-rose-500/35 bg-rose-500/5 text-foreground"
+                          : "rounded-bl-sm border border-[#1b7a53]/10 bg-[#f4f8f5] text-zinc-800 dark:border-[#1b7a53]/20 dark:bg-[#0b1410] dark:text-zinc-100"
                     }`}
                   >
                     {turn.isError && (
@@ -274,9 +274,28 @@ export function BodloAssistantWidget() {
               ))}
 
               {loading && (
-                <div className="flex w-fit items-center gap-2 rounded-xl border border-[#1b7a53]/15 bg-[#f4f8f5] px-3 py-2 text-xs text-muted-foreground dark:border-[#1b7a53]/20 dark:bg-[#0b1410]">
-                  <Loader2 className="h-3.5 w-3.5 animate-spin text-[#1b7a53]" />
-                  Searching live Bodlo listings...
+                <div className="flex items-start">
+                  <div
+                    role="status"
+                    className="inline-flex items-center gap-1.5 rounded-2xl rounded-bl-sm border border-[#1b7a53]/10 bg-[#f4f8f5] px-3.5 py-2.5 dark:border-[#1b7a53]/20 dark:bg-[#0b1410]"
+                  >
+                    <span
+                      aria-hidden="true"
+                      className="bodlo-typing-dot h-2 w-2 rounded-full bg-muted-foreground/70"
+                      style={{ animationDelay: "0ms" }}
+                    />
+                    <span
+                      aria-hidden="true"
+                      className="bodlo-typing-dot h-2 w-2 rounded-full bg-muted-foreground/70"
+                      style={{ animationDelay: "150ms" }}
+                    />
+                    <span
+                      aria-hidden="true"
+                      className="bodlo-typing-dot h-2 w-2 rounded-full bg-muted-foreground/70"
+                      style={{ animationDelay: "300ms" }}
+                    />
+                    <span className="sr-only">Bodlo Assistant is typing</span>
+                  </div>
                 </div>
               )}
 
