@@ -133,6 +133,7 @@ export function DashboardShell({ children }: { children: ReactNode }) {
   const isApprovedSeller =
     user?.role === "seller" && user?.sellerStatus === "approved";
   const isAdmin = user?.role === "admin";
+  const isMessagesPage = pathname === "/dashboard/messages";
   const pageTitle = useMemo(() => getPageTitle(pathname), [pathname]);
 
   const handleLogout = async () => {
@@ -475,7 +476,13 @@ export function DashboardShell({ children }: { children: ReactNode }) {
             <AnimatedSidebarRail />
           </AnimatedSidebar>
 
-          <AnimatedSidebarInset className="min-h-0 bg-background">
+          <AnimatedSidebarInset
+            className={
+              isMessagesPage
+                ? "h-svh min-h-0 overflow-hidden bg-background"
+                : "min-h-0 bg-background"
+            }
+          >
             <header className="flex h-16 shrink-0 items-center border-border border-b px-4">
               <div className="flex items-center gap-3">
                 <AnimatedSidebarTrigger className="text-muted-foreground transition-colors hover:bg-muted hover:text-foreground">
@@ -489,7 +496,13 @@ export function DashboardShell({ children }: { children: ReactNode }) {
               <ThemeToggle className="ml-auto" />
             </header>
 
-            <div className="min-h-0 flex-1 overflow-y-auto p-4 sm:p-6">
+            <div
+              className={
+                isMessagesPage
+                  ? "min-h-0 flex-1 overflow-hidden p-0"
+                  : "min-h-0 flex-1 overflow-y-auto p-4 sm:p-6"
+              }
+            >
               {children}
             </div>
           </AnimatedSidebarInset>
