@@ -112,12 +112,34 @@ function AdminListingsContent() {
       isFeatured?: boolean;
     }
   ) => {
+    const prevListings = listings;
+
+    // Optimistic state update (< 50ms UI feedback, no full refetch)
+    setListings((prev) =>
+      prev.map((item) => {
+        if (item._id !== id) return item;
+        const nextStatus = payload.status ?? item.status;
+        const nextFeatured =
+          payload.isFeatured !== undefined
+            ? payload.isFeatured
+            : payload.status !== undefined && payload.status !== "approved"
+              ? false
+              : item.isFeatured;
+        return {
+          ...item,
+          status: nextStatus,
+          isFeatured: nextFeatured,
+        };
+      })
+    );
+    setBusyId(id);
+
     try {
-      setBusyId(id);
       await listingsApi.moderate(id, payload);
       toast.success("Listing updated.");
-      await loadListings();
     } catch (err) {
+      // Roll back on failure
+      setListings(prevListings);
       toast.error(
         err instanceof Error ? err.message : "Failed to moderate listing"
       );

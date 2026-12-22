@@ -91,17 +91,34 @@ function AdminSellersContent() {
     decision: "approved" | "rejected",
     note?: string
   ) => {
+    const prevApps = applications;
+    const trimmedNote = note?.trim();
+
+    // Optimistic state update (< 50ms UI feedback, no full refetch)
+    setApplications((prev) =>
+      prev.map((app) =>
+        app._id === id
+          ? {
+              ...app,
+              status: decision,
+              adminNote: trimmedNote || app.adminNote,
+            }
+          : app
+      )
+    );
+    setReviewTarget(null);
+    setAdminNote("");
+    setBusyId(id);
+
     try {
-      setBusyId(id);
       await sellerApplicationsApi.review(id, {
         status: decision,
-        adminNote: note?.trim() || undefined,
+        adminNote: trimmedNote || undefined,
       });
       toast.success(`Seller application ${decision}.`);
-      setReviewTarget(null);
-      setAdminNote("");
-      await loadApps();
     } catch (err) {
+      // Roll back on failure
+      setApplications(prevApps);
       toast.error(
         err instanceof Error ? err.message : "Failed to review application"
       );
