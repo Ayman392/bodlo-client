@@ -374,13 +374,20 @@ export const messagesApi = {
 };
 
 export const aiApi = {
-  chat: (payload: {
-    message: string;
-    history?: Array<{ role: "user" | "model" | "assistant"; text?: string; content?: string }>;
-  }) =>
+  chat: (
+    payload: {
+      message: string;
+      history?: Array<{
+        role: "user" | "model" | "assistant";
+        text?: string;
+        content?: string;
+      }>;
+    },
+    options?: { signal?: AbortSignal }
+  ) =>
     apiFetch<{
       reply: string;
-      recommendedListings: Array<{
+      listings?: Array<{
         _id: string;
         id: string;
         title: string;
@@ -390,10 +397,23 @@ export const aiApi = {
         categorySlug: string;
         image: string;
       }>;
+      recommendedListings?: Array<{
+        _id: string;
+        id: string;
+        title: string;
+        price: number;
+        condition: string;
+        location: string;
+        categorySlug: string;
+        image: string;
+      }>;
+      followUps?: string[];
       suggestedPrompts?: string[];
+      degraded?: boolean;
     }>("/api/ai/chat", {
       method: "POST",
       body: payload,
+      signal: options?.signal,
     }),
 };
 
