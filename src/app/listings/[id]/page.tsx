@@ -19,6 +19,7 @@ import { BuyerSellerChat } from "@/components/chat/BuyerSellerChat";
 import { useAuth } from "@/components/providers/AuthProvider";
 import { Button } from "@/components/ui/button";
 import { apiFetch } from "@/lib/api";
+import { formatTaka } from "@/lib/utils";
 import type { ListingItem, OrderItem, ReviewItem } from "@/types/marketplace";
 
 function ListingDetailsContent() {
@@ -350,7 +351,7 @@ function ListingDetailsContent() {
               </h1>
               <div className="mt-2 flex items-baseline justify-between">
                 <span className="text-3xl font-bold">
-                  ${listing.price.toFixed(2)}
+                  {formatTaka(listing.price)}
                 </span>
                 <div className="flex items-center gap-3 text-xs text-muted-foreground">
                   <span className="inline-flex items-center gap-1">
@@ -406,7 +407,7 @@ function ListingDetailsContent() {
                   ) : (
                     <>
                       <CreditCard className="mr-2 h-4 w-4" />
-                      Buy Now — ${listing.price.toFixed(2)}
+                      Buy Now — {formatTaka(listing.price)}
                     </>
                   )}
                 </Button>

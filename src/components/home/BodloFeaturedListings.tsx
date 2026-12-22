@@ -7,7 +7,7 @@ import { ArrowRight, Heart, ShoppingBag } from "lucide-react";
 import { toast } from "sonner";
 import { useAuth } from "@/components/providers/AuthProvider";
 import { apiFetch } from "@/lib/api";
-import { cn } from "@/lib/utils";
+import { cn, formatTaka } from "@/lib/utils";
 import type { ListingItem } from "@/types/marketplace";
 
 export type ProductItem = {
@@ -29,7 +29,7 @@ const defaultProducts: ProductItem[] = [
       "https://cdn.21st.dev/assets/mirror/28/28e27275a891ec6d60870046a3c2031a521b4ca4c02ea8bdaf2bb29b5c7c713d.png",
     imgAlt: "Samsung Galaxy Watch 6",
     name: "Samsung Galaxy Watch 6 Classic",
-    price: 129,
+    price: 15500,
     badges: ["Watch", "Samsung"],
   },
   {
@@ -38,8 +38,8 @@ const defaultProducts: ProductItem[] = [
       "https://cdn.21st.dev/assets/mirror/66/66e51b8f85dce0b3a0cd625656d8c399a33f3d6cae390c97fa555a2ee7aaf9a9.png",
     imgAlt: "Samsung Galaxy Watch 7",
     name: "Samsung Galaxy Watch 7",
-    price: 229,
-    salePrice: 139,
+    price: 27500,
+    salePrice: 16800,
     badges: ["Watch", "Samsung"],
   },
   {
@@ -48,7 +48,7 @@ const defaultProducts: ProductItem[] = [
       "https://cdn.21st.dev/assets/mirror/7c/7ce0a4b0267c8331f32d0ea11b3ecc2ae76ecf1baf2ca23ecc944f4680307e93.png",
     imgAlt: "Samsung Galaxy Watch Ultra",
     name: "Samsung Galaxy Watch Ultra",
-    price: 119,
+    price: 18500,
     badges: ["Watch", "Samsung"],
   },
   {
@@ -57,7 +57,7 @@ const defaultProducts: ProductItem[] = [
       "https://cdn.21st.dev/assets/mirror/a1/a158af6bf93a692adea8b6b3ab681682e9b4d56c1255c37bfeac22a5dba154d8.png",
     imgAlt: "Samsung Galaxy Watch 7",
     name: "Samsung Galaxy Watch 7",
-    price: 129,
+    price: 15500,
     badges: ["Watch", "Samsung"],
   },
   {
@@ -66,7 +66,7 @@ const defaultProducts: ProductItem[] = [
       "https://cdn.21st.dev/assets/mirror/25/25a4b2aad7c9ae093e666a41a1746b39cc3c971928b94439e9232a34d9b63f52.png",
     imgAlt: "Spigen Rugged Armor Pro",
     name: "Spigen Rugged Armor Pro",
-    price: 239,
+    price: 4500,
     badges: ["Watch", "Spigen"],
   },
   {
@@ -75,7 +75,7 @@ const defaultProducts: ProductItem[] = [
       "https://cdn.21st.dev/assets/mirror/00/003b738e44342aadd97c5cdbd931de8ace233356c69ca737966d26f689733155.png",
     imgAlt: "Mosmoc Rugged No Gap",
     name: "Mosmoc Rugged No Gap",
-    price: 149,
+    price: 3200,
     badges: ["Watch", "Samsung"],
   },
 ];
@@ -317,15 +317,15 @@ export function BodloFeaturedListings({
                     <div className="flex items-center justify-between">
                       {!product.salePrice ? (
                         <span className="text-2xl font-semibold tracking-tight text-zinc-900 dark:text-white">
-                          ${product.price.toFixed(2)}
+                          {formatTaka(product.price)}
                         </span>
                       ) : (
                         <div className="flex items-baseline gap-2.5">
                           <span className="text-2xl font-semibold tracking-tight text-zinc-900 dark:text-white">
-                            ${product.salePrice.toFixed(2)}
+                            {formatTaka(product.salePrice)}
                           </span>
                           <span className="text-sm font-medium text-zinc-400 line-through">
-                            ${product.price.toFixed(2)}
+                            {formatTaka(product.price)}
                           </span>
                         </div>
                       )}

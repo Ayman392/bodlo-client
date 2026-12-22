@@ -36,6 +36,7 @@ import { toast } from "sonner";
 import { RoleGuard as ProtectedRoute } from "@/components/shared/RoleGuard";
 import { Button } from "@/components/ui/button";
 import { apiFetch } from "@/lib/api";
+import { formatTaka } from "@/lib/utils";
 import type {
   CategoryItem,
   ListingItem,
@@ -473,7 +474,7 @@ function AdminDashboardInner() {
                         Total Revenue
                       </p>
                       <p className="mt-1 text-2xl font-bold">
-                        ${(analytics?.totalRevenue ?? 0).toFixed(2)}
+                        {formatTaka(analytics?.totalRevenue ?? 0)}
                       </p>
                     </div>
                     <div className="rounded-xl border bg-card p-4">
@@ -504,7 +505,7 @@ function AdminDashboardInner() {
                               <Line
                                 type="monotone"
                                 dataKey="revenue"
-                                name="Revenue ($)"
+                                name="Revenue (৳)"
                                 stroke="#111827"
                                 strokeWidth={2}
                               />
@@ -872,7 +873,7 @@ function AdminDashboardInner() {
                                 )}
                               </div>
                               <p className="text-xs text-muted-foreground">
-                                ${item.price.toFixed(2)} • {item.condition} •{" "}
+                                {formatTaka(item.price)} • {item.condition} •{" "}
                                 {item.location} • Seller:{" "}
                                 {seller?.businessName || seller?.name || "Seller"}
                               </p>
@@ -1088,7 +1089,7 @@ function AdminDashboardInner() {
                             <div>
                               <p className="font-semibold">{title}</p>
                               <p className="text-xs text-muted-foreground capitalize">
-                                Buyer: {buyer} • ${order.amount.toFixed(2)} •{" "}
+                                Buyer: {buyer} • {formatTaka(order.amount)} •{" "}
                                 {order.status} ({order.paymentStatus})
                               </p>
                             </div>
@@ -1160,7 +1161,7 @@ function AdminDashboardInner() {
                                 {p.transactionId}
                               </td>
                               <td className="py-3 pr-4 font-semibold">
-                                ${p.amount.toFixed(2)}
+                                {formatTaka(p.amount)}
                               </td>
                               <td className="py-3 pr-4 uppercase text-xs">
                                 {p.method}

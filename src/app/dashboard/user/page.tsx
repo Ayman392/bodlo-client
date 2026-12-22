@@ -23,6 +23,7 @@ import { Button } from "@/components/ui/button";
 import { apiFetch } from "@/lib/api";
 import { uploadImageToImgBB } from "@/lib/imgbb";
 import { downloadBodloOrderReceipt } from "@/lib/invoice";
+import { formatTaka } from "@/lib/utils";
 import type {
   ListingItem,
   OrderItem,
@@ -428,7 +429,7 @@ function UserDashboardInner() {
                         Total Spent
                       </p>
                       <p className="mt-1 text-2xl font-bold">
-                        ${(analytics?.totalSpent ?? 0).toFixed(2)}
+                        {formatTaka(analytics?.totalSpent ?? 0)}
                       </p>
                     </div>
                     <div className="rounded-xl border bg-card p-5">
@@ -473,7 +474,7 @@ function UserDashboardInner() {
                                 </p>
                               </div>
                               <span className="font-semibold">
-                                ${o.amount.toFixed(2)}
+                                {formatTaka(o.amount)}
                               </span>
                             </div>
                           ))}
@@ -559,7 +560,7 @@ function UserDashboardInner() {
                                     {title}
                                   </td>
                                   <td className="py-3 pr-4">
-                                    ${order.amount.toFixed(2)}
+                                    {formatTaka(order.amount)}
                                   </td>
                                   <td className="py-3 pr-4 capitalize">
                                     <span className="rounded-full border px-2 py-0.5 text-xs">
@@ -650,7 +651,7 @@ function UserDashboardInner() {
                         <div>
                           <p className="text-xs text-muted-foreground">Amount</p>
                           <p className="font-semibold">
-                            ${selectedOrder.amount.toFixed(2)}
+                            {formatTaka(selectedOrder.amount)}
                           </p>
                         </div>
                         <div>
@@ -759,7 +760,7 @@ function UserDashboardInner() {
                               {item.title}
                             </Link>
                             <p className="text-sm font-bold">
-                              ${item.price.toFixed(2)}
+                              {formatTaka(item.price)}
                             </p>
                             <p className="text-xs text-muted-foreground capitalize">
                               {item.condition} • {item.status}

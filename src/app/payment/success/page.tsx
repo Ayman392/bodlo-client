@@ -7,6 +7,7 @@ import { Suspense, useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { apiFetch } from "@/lib/api";
 import { downloadBodloOrderReceipt } from "@/lib/invoice";
+import { formatTaka } from "@/lib/utils";
 import type { OrderItem, PaymentRecord } from "@/types/marketplace";
 
 function PaymentSuccessContent() {
@@ -96,7 +97,7 @@ function PaymentSuccessContent() {
                   <strong>Order ID:</strong> {order._id}
                 </p>
                 <p>
-                  <strong>Amount Paid:</strong> ${order.amount.toFixed(2)}
+                  <strong>Amount Paid:</strong> {formatTaka(order.amount)}
                 </p>
                 <p>
                   <strong>Status:</strong> {order.status.toUpperCase()}

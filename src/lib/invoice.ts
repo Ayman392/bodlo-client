@@ -74,6 +74,13 @@ export function downloadBodloOrderReceipt(order: OrderItem): void {
   ) as string[];
   doc.text(addressLines, 110, 67);
 
+  const safeAmount = Number.isFinite(order.amount) ? order.amount : 0;
+  const hasFraction = Math.abs(safeAmount % 1) > Number.EPSILON;
+  const formattedAmount = safeAmount.toLocaleString("en-BD", {
+    minimumFractionDigits: hasFraction ? 2 : 0,
+    maximumFractionDigits: hasFraction ? 2 : 0,
+  });
+
   // Item Table
   autoTable(doc, {
     startY: 92,
@@ -83,8 +90,8 @@ export function downloadBodloOrderReceipt(order: OrderItem): void {
         listingTitle,
         listingCondition,
         "1",
-        `$${order.amount.toFixed(2)}`,
-        `$${order.amount.toFixed(2)}`,
+        `BDT ${formattedAmount}`,
+        `BDT ${formattedAmount}`,
       ],
     ],
     theme: "striped",
@@ -111,7 +118,7 @@ export function downloadBodloOrderReceipt(order: OrderItem): void {
   // Summary Total
   doc.setFont("helvetica", "bold");
   doc.setFontSize(12);
-  doc.text(`Total Paid: $${order.amount.toFixed(2)} USD`, 196, finalY + 14, {
+  doc.text(`Total Paid: BDT ${formattedAmount}`, 196, finalY + 14, {
     align: "right",
   });
 

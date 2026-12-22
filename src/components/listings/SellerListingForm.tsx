@@ -124,7 +124,7 @@ export function SellerListingForm({
         </div>
 
         <div className="space-y-1.5">
-          <label className="text-sm font-medium">Price (USD)</label>
+          <label className="text-sm font-medium">Price (BDT ৳)</label>
           <input
             type="number"
             min={0}
@@ -132,7 +132,7 @@ export function SellerListingForm({
             required
             value={price}
             onChange={(e) => setPrice(e.target.value)}
-            placeholder="199.00"
+            placeholder="15500"
             className="h-10 w-full rounded-lg border bg-background px-3 text-sm"
           />
         </div>

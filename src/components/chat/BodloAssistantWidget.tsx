@@ -14,6 +14,7 @@ import Link from "next/link";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Button } from "@/components/ui/button";
 import { ApiError, apiFetch } from "@/lib/api";
+import { formatTaka } from "@/lib/utils";
 
 interface RecommendedListing {
   id: string;
@@ -241,7 +242,7 @@ export function BodloAssistantWidget() {
                                 {item.title}
                               </p>
                               <p className="text-[11px] text-muted-foreground">
-                                ${item.price.toFixed(2)} • {item.condition} •{" "}
+                                {formatTaka(item.price)} • {item.condition} •{" "}
                                 {item.location}
                               </p>
                             </div>

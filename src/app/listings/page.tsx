@@ -210,7 +210,7 @@ function BrowseListingsContent() {
               min={0}
               value={minPrice}
               onChange={(e) => setMinPrice(e.target.value)}
-              placeholder="Min $"
+              placeholder="Min ৳"
               className="h-9 w-28 rounded-lg border bg-background px-3 text-sm"
             />
             <input
@@ -218,7 +218,7 @@ function BrowseListingsContent() {
               min={0}
               value={maxPrice}
               onChange={(e) => setMaxPrice(e.target.value)}
-              placeholder="Max $"
+              placeholder="Max ৳"
               className="h-9 w-28 rounded-lg border bg-background px-3 text-sm"
             />
             <label className="inline-flex items-center gap-2 text-sm cursor-pointer">

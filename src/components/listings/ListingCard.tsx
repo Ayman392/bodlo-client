@@ -2,6 +2,7 @@
 
 import { Eye, MapPin, Sparkles } from "lucide-react";
 import Link from "next/link";
+import { formatTaka } from "@/lib/utils";
 import type { ListingItem } from "@/types/marketplace";
 
 export function ListingCard({ listing }: { listing: ListingItem }) {
@@ -53,7 +54,7 @@ export function ListingCard({ listing }: { listing: ListingItem }) {
         </p>
 
         <div className="mt-auto flex items-center justify-between pt-4">
-          <span className="text-lg font-bold">${listing.price.toFixed(2)}</span>
+          <span className="text-lg font-bold">{formatTaka(listing.price)}</span>
           <div className="flex items-center gap-3 text-xs text-muted-foreground">
             <span className="inline-flex items-center gap-1">
               <MapPin className="h-3.5 w-3.5" />

@@ -86,7 +86,7 @@ const defaultSteps: StepItem[] = [
             <div className="flex justify-between text-zinc-600 dark:text-zinc-400">
               <span>Samsung Galaxy Watch 6</span>
               <span className="font-medium text-zinc-900 dark:text-white">
-                $129.00
+                ৳15,500
               </span>
             </div>
             <div className="flex justify-between text-zinc-600 dark:text-zinc-400">
@@ -98,7 +98,7 @@ const defaultSteps: StepItem[] = [
             <div className="h-px bg-zinc-100 dark:bg-zinc-800" />
             <div className="flex justify-between text-sm font-semibold text-zinc-900 dark:text-white">
               <span>Total Paid</span>
-              <span>$129.00</span>
+              <span>৳15,500</span>
             </div>
           </div>
 
@@ -204,7 +204,7 @@ const defaultSteps: StepItem[] = [
               MacBook Air M1 • Payout Sent
             </span>
             <span className="font-semibold text-zinc-900 dark:text-white">
-              $620.00
+              ৳74,500
             </span>
           </div>
 

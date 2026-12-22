@@ -38,6 +38,7 @@ import { Button } from "@/components/ui/button";
 import { apiFetch } from "@/lib/api";
 import { uploadImageToImgBB } from "@/lib/imgbb";
 import { downloadBodloOrderReceipt } from "@/lib/invoice";
+import { formatTaka } from "@/lib/utils";
 import type {
   CategoryItem,
   ListingCondition,
@@ -529,7 +530,7 @@ function SellerDashboardInner() {
                         Sales Revenue
                       </p>
                       <p className="mt-1 text-2xl font-bold">
-                        ${(analytics?.salesRevenue ?? 0).toFixed(2)}
+                        {formatTaka(analytics?.salesRevenue ?? 0)}
                       </p>
                     </div>
                     <div className="rounded-xl border bg-card p-4">
@@ -554,7 +555,7 @@ function SellerDashboardInner() {
                     {/* Monthly Revenue Chart */}
                     <div className="rounded-xl border bg-card p-5">
                       <h2 className="mb-4 text-sm font-semibold">
-                        Monthly Sales Revenue (USD)
+                        Monthly Sales Revenue (BDT)
                       </h2>
                       <div className="h-64 w-full">
                         {analytics?.monthlyRevenueTrend?.length ? (
@@ -566,7 +567,7 @@ function SellerDashboardInner() {
                               <Tooltip />
                               <Bar
                                 dataKey="revenue"
-                                name="Revenue ($)"
+                                name="Revenue (৳)"
                                 fill="#111827"
                                 radius={[6, 6, 0, 0]}
                               />
@@ -676,7 +677,7 @@ function SellerDashboardInner() {
                                 </div>
                               </td>
                               <td className="py-3 pr-4 font-semibold">
-                                ${item.price.toFixed(2)}
+                                {formatTaka(item.price)}
                               </td>
                               <td className="py-3 pr-4 capitalize">
                                 <span className="rounded-full border px-2 py-0.5 text-xs">
@@ -750,7 +751,7 @@ function SellerDashboardInner() {
                     </div>
 
                     <div className="space-y-1.5">
-                      <label className="text-sm font-medium">Price (USD)</label>
+                      <label className="text-sm font-medium">Price (BDT ৳)</label>
                       <input
                         type="number"
                         min={0}
@@ -758,7 +759,7 @@ function SellerDashboardInner() {
                         required
                         value={price}
                         onChange={(e) => setPrice(e.target.value)}
-                        placeholder="199.00"
+                        placeholder="15500"
                         className="h-10 w-full rounded-lg border bg-background px-3 text-sm"
                       />
                       {editingListingId && (
@@ -969,7 +970,7 @@ function SellerDashboardInner() {
                                   {order.paymentStatus}
                                 </span>
                                 <span className="font-semibold">
-                                  ${order.amount.toFixed(2)}
+                                  {formatTaka(order.amount)}
                                 </span>
                               </div>
                             </div>
@@ -1017,7 +1018,7 @@ function SellerDashboardInner() {
                             <div>
                               <p className="font-semibold">{itemTitle}</p>
                               <p className="text-xs text-muted-foreground capitalize">
-                                ${order.amount.toFixed(2)} • {order.status} •{" "}
+                                {formatTaka(order.amount)} • {order.status} •{" "}
                                 {order.paymentStatus}
                               </p>
                             </div>
