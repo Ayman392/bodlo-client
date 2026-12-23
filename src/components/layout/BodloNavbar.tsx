@@ -340,11 +340,11 @@ export default function BodloNavbar({
       ? propUser
       : authUser
         ? {
-            name: authUser.name,
-            email: authUser.email,
-            image: authUser.profileImage || authUser.image || null,
-            role: authUser.role,
-          }
+          name: authUser.name,
+          email: authUser.email,
+          image: authUser.profileImage || authUser.image || null,
+          role: authUser.role,
+        }
         : null;
 
   const [activeMenu, setActiveMenu] = useState<string | null>(null);
@@ -582,9 +582,8 @@ export default function BodloNavbar({
                                 setNotifOpen(false);
                                 void markAsRead(item.id);
                               }}
-                              className={`block px-4 py-3 transition-colors hover:bg-zinc-50 dark:hover:bg-zinc-900/70 ${
-                                !item.isRead ? "bg-[#e8f3ee]/70 dark:bg-[#1b7a53]/15" : ""
-                              }`}
+                              className={`block px-4 py-3 transition-colors hover:bg-zinc-50 dark:hover:bg-zinc-900/70 ${!item.isRead ? "bg-[#e8f3ee]/70 dark:bg-[#1b7a53]/15" : ""
+                                }`}
                             >
                               <div className="flex items-start justify-between gap-2">
                                 <p className="text-xs font-semibold text-zinc-900 dark:text-white">
@@ -775,15 +774,13 @@ export default function BodloNavbar({
                     type="button"
                     onMouseEnter={() => handleMenuEnter(item.panelId!)}
                     onClick={() => toggleMenu(item.panelId!)}
-                    className={`flex cursor-pointer items-center gap-1 rounded-md px-2.5 py-1 outline-none transition-all hover:text-white ${
-                      activeMenu === item.panelId ? "bg-[#18181b] text-white" : "text-zinc-400"
-                    }`}
+                    className={`flex cursor-pointer items-center gap-1 rounded-md px-2.5 py-1 outline-none transition-all hover:text-white ${activeMenu === item.panelId ? "bg-[#18181b] text-white" : "text-zinc-400"
+                      }`}
                   >
                     {item.label}
                     <ChevronDown
-                      className={`h-3.5 w-3.5 opacity-70 transition-transform duration-300 ${
-                        activeMenu === item.panelId ? "rotate-180" : ""
-                      }`}
+                      className={`h-3.5 w-3.5 opacity-70 transition-transform duration-300 ${activeMenu === item.panelId ? "rotate-180" : ""
+                        }`}
                     />
                   </button>
                 ) : (
