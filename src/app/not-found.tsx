@@ -6,7 +6,7 @@ import { useEffect, useRef, useState } from "react";
 // Combined component for 404 page
 export default function NotFoundPage() {
   return (
-    <div className="fixed inset-0 z-[9999] flex h-screen w-screen items-center justify-center overflow-hidden bg-black">
+    <div className="fixed inset-0 z-[9999] flex h-screen w-screen items-center justify-center overflow-hidden bg-[#1b7a53] dark:bg-emerald-950">
       <MessageDisplay />
       <CharactersAnimation />
       <CircleAnimation />
@@ -34,13 +34,13 @@ function MessageDisplay() {
           isVisible ? "opacity-100" : "opacity-0"
         }`}
       >
-        <div className="m-[1%] text-[35px] font-semibold text-black">
+        <div className="m-[1%] text-[35px] font-semibold text-foreground">
           Page Not Found
         </div>
-        <div className="m-[1%] text-[80px] font-bold text-black">
+        <div className="m-[1%] text-[80px] font-bold text-foreground">
           404
         </div>
-        <div className="m-[1%] w-1/2 min-w-[40%] text-center text-[15px] text-black">
+        <div className="m-[1%] w-1/2 min-w-[40%] text-center text-[15px] text-muted-foreground">
           The page you are looking for might have been removed, had its name
           changed, or is temporarily unavailable.
         </div>
@@ -48,7 +48,7 @@ function MessageDisplay() {
           <button
             type="button"
             onClick={() => router.back()}
-            className="group flex h-auto cursor-pointer items-center gap-2 border-2 border-black px-6 py-2 text-base font-medium text-black transition-all duration-300 ease-in-out hover:scale-105 hover:bg-black hover:text-white"
+            className="group flex h-auto cursor-pointer items-center gap-2 rounded-lg border border-border bg-card px-6 py-2 text-base font-medium text-foreground transition-all duration-300 ease-in-out hover:scale-105 hover:bg-muted"
           >
             <svg
               xmlns="http://www.w3.org/2000/svg"
@@ -70,7 +70,7 @@ function MessageDisplay() {
           <button
             type="button"
             onClick={() => router.push("/")}
-            className="group flex h-auto cursor-pointer items-center gap-2 bg-black px-6 py-2 text-base font-medium text-white transition-all duration-300 ease-in-out hover:scale-105 hover:bg-gray-900"
+            className="group flex h-auto cursor-pointer items-center gap-2 rounded-lg bg-[#1b7a53] px-6 py-2 text-base font-medium text-white transition-all duration-300 ease-in-out hover:scale-105 hover:bg-[#145e40]"
           >
             <svg
               xmlns="http://www.w3.org/2000/svg"
@@ -157,7 +157,7 @@ function CharactersAnimation() {
       // Create and animate each stick figure
       stickFigures.forEach((figure, index) => {
         const stick = document.createElement("img");
-        stick.classList.add("characters");
+        stick.className = "characters dark:invert dark:opacity-85";
         stick.alt = "";
         stick.setAttribute("aria-hidden", "true");
         stick.style.position = "absolute";
@@ -219,7 +219,12 @@ function CharactersAnimation() {
     };
   }, []);
 
-  return <div ref={charactersRef} className="absolute h-[95%] w-[99%]" />;
+  return (
+    <div
+      ref={charactersRef}
+      className="pointer-events-none absolute h-[95%] w-[99%]"
+    />
+  );
 }
 
 // 3. Circle Animation Component
@@ -229,16 +234,33 @@ interface Circulo {
   size: number;
 }
 
+function resolveBgColor(): string {
+  const isDark = document.documentElement.classList.contains("dark");
+  const fallback = isDark ? "#0b1410" : "#f4f8f5";
+  const computed = getComputedStyle(document.body).backgroundColor;
+  if (
+    !computed ||
+    computed === "transparent" ||
+    computed === "rgba(0, 0, 0, 0)"
+  ) {
+    return fallback;
+  }
+  return computed;
+}
+
 function CircleAnimation() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const requestIdRef = useRef<number | undefined>(undefined);
   const timerRef = useRef(0);
   const circulosRef = useRef<Circulo[]>([]);
+  const fillColorRef = useRef<string>("#f4f8f5");
 
   // Initialize canvas and start animation
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
+
+    fillColorRef.current = resolveBgColor();
 
     const initArr = () => {
       circulosRef.current = [];
@@ -258,6 +280,21 @@ function CircleAnimation() {
       }
     };
 
+    const paintCurrentCircles = () => {
+      const context = canvas.getContext("2d");
+      if (!context) return;
+
+      context.setTransform(1, 0, 0, 1, 0, 0);
+      context.fillStyle = fillColorRef.current;
+      context.clearRect(0, 0, canvas.width, canvas.height);
+
+      circulosRef.current.forEach((circulo) => {
+        context.beginPath();
+        context.arc(circulo.x, circulo.y, circulo.size, 0, 360);
+        context.fill();
+      });
+    };
+
     const draw = () => {
       const context = canvas.getContext("2d");
       if (!context) return;
@@ -268,7 +305,7 @@ function CircleAnimation() {
       const distanceX = canvas.width / 80;
       const growthRate = canvas.width / 1000;
 
-      context.fillStyle = "white";
+      context.fillStyle = fillColorRef.current;
       context.clearRect(0, 0, canvas.width, canvas.height);
 
       circulosRef.current.forEach((circulo) => {
@@ -291,6 +328,7 @@ function CircleAnimation() {
       if (timerRef.current > 500) {
         if (requestIdRef.current !== undefined) {
           cancelAnimationFrame(requestIdRef.current);
+          requestIdRef.current = undefined;
         }
         return;
       }
@@ -307,14 +345,28 @@ function CircleAnimation() {
     initArr();
     draw();
 
+    // Sync circle fill color when Light/Dark theme toggles
+    const themeObserver = new MutationObserver(() => {
+      fillColorRef.current = resolveBgColor();
+      if (timerRef.current > 500) {
+        paintCurrentCircles();
+      }
+    });
+    themeObserver.observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ["class"],
+    });
+
     // Handle window resize
     const handleResize = () => {
       canvas.width = window.innerWidth;
       canvas.height = window.innerHeight;
+      fillColorRef.current = resolveBgColor();
 
       timerRef.current = 0;
       if (requestIdRef.current !== undefined) {
         cancelAnimationFrame(requestIdRef.current);
+        requestIdRef.current = undefined;
       }
 
       const context = canvas.getContext("2d");
@@ -331,6 +383,7 @@ function CircleAnimation() {
 
     // Clean up
     return () => {
+      themeObserver.disconnect();
       window.removeEventListener("resize", handleResize);
       if (requestIdRef.current !== undefined) {
         cancelAnimationFrame(requestIdRef.current);
