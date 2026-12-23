@@ -38,7 +38,10 @@ const LOCATION_SUGGESTIONS = [
   "Rajshahi",
 ] as const;
 
-function buildPaginationItems(currentPage: number, totalPages: number): Array<number | "..."> {
+function buildPaginationItems(
+  currentPage: number,
+  totalPages: number
+): Array<number | "..."> {
   if (totalPages <= 7) {
     return Array.from({ length: totalPages }, (_, i) => i + 1);
   }
@@ -51,6 +54,30 @@ function buildPaginationItems(currentPage: number, totalPages: number): Array<nu
   if (end < totalPages - 1) items.push("...");
   items.push(totalPages);
   return items;
+}
+
+function buildFilterQuery(filters: {
+  search: string;
+  category: string;
+  condition: string;
+  location: string;
+  minPrice: string;
+  maxPrice: string;
+  featured: boolean;
+  sort: string;
+  page: number;
+}): string {
+  const params = new URLSearchParams();
+  if (filters.search) params.set("search", filters.search);
+  if (filters.category) params.set("category", filters.category);
+  if (filters.condition) params.set("condition", filters.condition);
+  if (filters.location.trim()) params.set("location", filters.location.trim());
+  if (filters.minPrice) params.set("minPrice", filters.minPrice);
+  if (filters.maxPrice) params.set("maxPrice", filters.maxPrice);
+  if (filters.featured) params.set("featured", "true");
+  if (filters.sort && filters.sort !== "newest") params.set("sort", filters.sort);
+  if (filters.page > 1) params.set("page", String(filters.page));
+  return params.toString();
 }
 
 function BrowseListingsContent() {
@@ -94,9 +121,27 @@ function BrowseListingsContent() {
   const [totalPages, setTotalPages] = useState(1);
   const [loading, setLoading] = useState(true);
 
-  const lastUrlRef = useRef<string>(searchParamsStr);
+  const filterQuery = useMemo(
+    () =>
+      buildFilterQuery({
+        search,
+        category,
+        condition,
+        location,
+        minPrice,
+        maxPrice,
+        featured,
+        sort,
+        page,
+      }),
+    [search, category, condition, location, minPrice, maxPrice, featured, sort, page]
+  );
 
-  // Sync external URL changes (e.g., navbar search submission) into state
+  const lastUrlRef = useRef<string>(searchParamsStr);
+  const prevFilterQueryRef = useRef<string>(filterQuery);
+  const requestIdRef = useRef(0);
+
+  // Sync external URL changes (e.g., navbar category/search clicks) into state
   useEffect(() => {
     if (searchParamsStr === lastUrlRef.current) return;
     lastUrlRef.current = searchParamsStr;
@@ -110,7 +155,8 @@ function BrowseListingsContent() {
     const urlFeatured = searchParams.get("featured") === "true";
     const urlSort = searchParams.get("sort") || "newest";
     const rawPage = Number(searchParams.get("page"));
-    const urlPage = Number.isFinite(rawPage) && rawPage > 0 ? Math.floor(rawPage) : 1;
+    const urlPage =
+      Number.isFinite(rawPage) && rawPage > 0 ? Math.floor(rawPage) : 1;
 
     setSearchInput(urlSearch);
     setSearch(urlSearch);
@@ -126,52 +172,30 @@ function BrowseListingsContent() {
 
   // Debounce searchInput -> search (350ms)
   useEffect(() => {
+    const trimmed = searchInput.trim();
+    if (trimmed === search) return;
+
     const timer = setTimeout(() => {
-      const trimmed = searchInput.trim();
-      setSearch((prev) => {
-        if (prev !== trimmed) {
-          setPage(1);
-          return trimmed;
-        }
-        return prev;
-      });
+      setSearch(trimmed);
+      setPage(1);
     }, 350);
 
     return () => clearTimeout(timer);
-  }, [searchInput]);
+  }, [searchInput, search]);
 
-  // Sync local filter state back into the URL query string
+  // Sync user-initiated filter changes back into the URL query string without bouncing external navigations
   useEffect(() => {
-    const params = new URLSearchParams();
-    if (search) params.set("search", search);
-    if (category) params.set("category", category);
-    if (condition) params.set("condition", condition);
-    if (location.trim()) params.set("location", location.trim());
-    if (minPrice) params.set("minPrice", minPrice);
-    if (maxPrice) params.set("maxPrice", maxPrice);
-    if (featured) params.set("featured", "true");
-    if (sort && sort !== "newest") params.set("sort", sort);
-    if (page > 1) params.set("page", String(page));
+    if (filterQuery === prevFilterQueryRef.current) return;
+    prevFilterQueryRef.current = filterQuery;
 
-    const nextQuery = params.toString();
-    if (nextQuery !== lastUrlRef.current) {
-      lastUrlRef.current = nextQuery;
-      router.replace(`/listings${nextQuery ? `?${nextQuery}` : ""}`, {
-        scroll: false,
-      });
-    }
-  }, [
-    search,
-    category,
-    condition,
-    location,
-    minPrice,
-    maxPrice,
-    featured,
-    sort,
-    page,
-    router,
-  ]);
+    if (filterQuery === lastUrlRef.current) return;
+    if (searchParamsStr !== lastUrlRef.current) return;
+
+    lastUrlRef.current = filterQuery;
+    router.replace(`/listings${filterQuery ? `?${filterQuery}` : ""}`, {
+      scroll: false,
+    });
+  }, [filterQuery, searchParamsStr, router]);
 
   // Load categories once
   useEffect(() => {
@@ -181,8 +205,9 @@ function BrowseListingsContent() {
       .catch(() => setCategories([]));
   }, []);
 
-  // Fetch filtered listings
+  // Fetch filtered listings (guarded against out-of-order responses)
   const fetchListings = useCallback(async () => {
+    const currentRequestId = ++requestIdRef.current;
     setLoading(true);
     try {
       const res = await listingsApi.list({
@@ -197,15 +222,19 @@ function BrowseListingsContent() {
         page,
         limit: 12,
       });
+      if (currentRequestId !== requestIdRef.current) return;
       setListings(res.data ?? []);
       setTotal(res.meta?.total ?? res.total ?? 0);
       setTotalPages(Math.max(1, res.meta?.totalPages ?? res.totalPages ?? 1));
     } catch {
+      if (currentRequestId !== requestIdRef.current) return;
       setListings([]);
       setTotal(0);
       setTotalPages(1);
     } finally {
-      setLoading(false);
+      if (currentRequestId === requestIdRef.current) {
+        setLoading(false);
+      }
     }
   }, [
     search,
@@ -247,8 +276,6 @@ function BrowseListingsContent() {
     setFeatured(false);
     setSort("newest");
     setPage(1);
-    lastUrlRef.current = "";
-    router.replace("/listings", { scroll: false });
   };
 
   const handlePageChange = (nextPage: number) => {
