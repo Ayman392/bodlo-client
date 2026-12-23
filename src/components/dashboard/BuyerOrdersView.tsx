@@ -14,6 +14,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useMemo, useRef, useState, type SyntheticEvent } from "react";
 import { toast } from "sonner";
+import { ConfirmDialog } from "@/components/dashboard/ConfirmDialog";
 import { useDashboardAnimations } from "@/components/dashboard/DashboardMotion";
 import {
   exportRowsToCsv,
@@ -55,6 +56,7 @@ export function BuyerOrdersView({
   const router = useRouter();
   const containerRef = useRef<HTMLDivElement>(null);
   const [busyOrderId, setBusyOrderId] = useState<string | null>(null);
+  const [cancelTarget, setCancelTarget] = useState<Order | null>(null);
 
   // Toolbar state
   const [search, setSearch] = useState("");
@@ -214,8 +216,10 @@ export function BuyerOrdersView({
     }
   };
 
-  const handleCancelOrder = async (orderId: string) => {
-    if (!window.confirm("Cancel this pending order?")) return;
+  const handleConfirmCancelOrder = async () => {
+    if (!cancelTarget) return;
+    const orderId = cancelTarget._id;
+
     try {
       setBusyOrderId(orderId);
       await ordersApi.updateStatus(orderId, "cancelled");
@@ -228,6 +232,7 @@ export function BuyerOrdersView({
       );
     } finally {
       setBusyOrderId(null);
+      setCancelTarget(null);
     }
   };
 
@@ -443,7 +448,8 @@ export function BuyerOrdersView({
                     const canPay = !isPaid && !isCancelledOrRefunded;
                     const canCancel =
                       orderStatus === "pending" &&
-                      order.paymentStatus === "unpaid";
+                      (order.paymentStatus === "unpaid" ||
+                        order.paymentStatus === "failed");
                     const canDeliver = isPaid && orderStatus === "shipped";
                     const canReview =
                       isPaid &&
@@ -569,9 +575,7 @@ export function BuyerOrdersView({
                                 variant="outline"
                                 size="sm"
                                 disabled={isBusy}
-                                onClick={() =>
-                                  void handleCancelOrder(order._id)
-                                }
+                                onClick={() => setCancelTarget(order)}
                                 className="h-7 px-2 text-xs text-rose-600 hover:bg-rose-500/10 hover:text-rose-700 dark:text-rose-400"
                               >
                                 <XCircle className="mr-1 size-3" />
@@ -729,6 +733,30 @@ export function BuyerOrdersView({
           </div>
         </div>
       )}
+
+      <ConfirmDialog
+        open={Boolean(cancelTarget)}
+        title="Cancel pending order?"
+        description={
+          cancelTarget
+            ? `Cancel order #${cancelTarget._id.slice(-8).toUpperCase()}${
+                typeof cancelTarget.listingId === "object" &&
+                cancelTarget.listingId?.title
+                  ? ` for "${cancelTarget.listingId.title}"`
+                  : ""
+              }? This action cannot be undone.`
+            : "Cancel this pending order?"
+        }
+        confirmLabel="Cancel Order"
+        cancelLabel="Keep Order"
+        variant="destructive"
+        loading={Boolean(cancelTarget && busyOrderId === cancelTarget._id)}
+        onConfirm={() => void handleConfirmCancelOrder()}
+        onCancel={() => {
+          if (cancelTarget && busyOrderId === cancelTarget._id) return;
+          setCancelTarget(null);
+        }}
+      />
     </div>
   );
 }
