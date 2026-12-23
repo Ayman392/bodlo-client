@@ -100,12 +100,15 @@ export async function apiFetch<T = unknown>(
 
   let response = await executeRequest(headers);
 
-  // If JWT expired, try refreshing once from BetterAuth session cookie and retry
+  // If JWT expired or was rejected, refresh once from BetterAuth session cookie and retry
   if (response.status === 401 && auth) {
     const refreshedJwt = await fetchBetterAuthJwt(true);
     if (refreshedJwt) {
       headers.set("Authorization", `Bearer ${refreshedJwt}`);
       response = await executeRequest(headers);
+      if (response.status === 401) {
+        setStoredJwtToken(null);
+      }
     } else {
       setStoredJwtToken(null);
     }
@@ -141,35 +144,6 @@ export async function apiFetch<T = unknown>(
 }
 
 /* ---------------- Typed API Namespaces ---------------- */
-
-export const authApi = {
-  register: (payload: {
-    name: string;
-    email: string;
-    password: string;
-    phone?: string;
-    location?: string;
-    address?: string;
-    intent?: "buy" | "sell";
-  }) =>
-    apiFetch<{ user: User; token: string }>("/api/auth/register", {
-      method: "POST",
-      body: payload,
-    }),
-  login: (payload: { email: string; password: string }) =>
-    apiFetch<{ user: User; token: string }>("/api/auth/login", {
-      method: "POST",
-      body: payload,
-    }),
-  logout: () =>
-    apiFetch<null>("/api/auth/logout", {
-      method: "POST",
-    }),
-  getMe: () =>
-    apiFetch<{ user: User; unreadNotificationCount: number }>("/api/auth/me", {
-      auth: true,
-    }),
-};
 
 export const usersApi = {
   getProfile: () => apiFetch<User>("/api/users/me", { auth: true }),
