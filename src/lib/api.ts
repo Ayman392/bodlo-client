@@ -5,6 +5,8 @@ import {
   setStoredJwtToken,
 } from "./auth-client";
 import type {
+  AdminSellerDetailsData,
+  AdminSellersData,
   AdminTransactionsData,
   AdminUser,
   ApiResponse,
@@ -439,6 +441,21 @@ export const adminApi = {
       method: "PATCH",
       auth: true,
       body: {},
+    }),
+  getSellers: (query?: {
+    search?: string;
+    sellerStatus?: "all" | "pending" | "approved" | "rejected";
+    status?: "all" | "active" | "banned";
+    page?: number;
+    limit?: number;
+  }) => apiFetch<AdminSellersData>("/api/admin/sellers", { auth: true, query }),
+  getSellerDetails: (
+    id: string,
+    query?: { listingsLimit?: number; salesLimit?: number }
+  ) =>
+    apiFetch<AdminSellerDetailsData>(`/api/admin/sellers/${id}`, {
+      auth: true,
+      query,
     }),
   getTransactions: (query?: {
     status?: string;
