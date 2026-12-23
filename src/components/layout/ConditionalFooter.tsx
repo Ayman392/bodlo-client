@@ -6,8 +6,13 @@ import { BodloFooter } from "@/components/layout/BodloFooter";
 
 function ConditionalFooterInner() {
   const pathname = usePathname();
+  const normalizedPath = pathname?.replace(/\/+$/, "") || "/";
 
-  if (pathname?.startsWith("/dashboard")) {
+  if (
+    normalizedPath === "/dashboard" ||
+    normalizedPath.startsWith("/dashboard/") ||
+    normalizedPath === "/listings"
+  ) {
     return null;
   }
 
