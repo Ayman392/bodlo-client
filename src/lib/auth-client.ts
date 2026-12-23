@@ -1,4 +1,5 @@
 import { createAuthClient } from "better-auth/react";
+import { jwtClient } from "better-auth/client/plugins";
 
 const rawApiUrl =
   process.env.NEXT_PUBLIC_API_URL?.replace(/\/$/, "") || "http://localhost:5000";
@@ -9,15 +10,35 @@ export const APP_BASE_URL =
   process.env.NEXT_PUBLIC_APP_URL?.replace(/\/$/, "") || "http://localhost:3000";
 
 export const authClient = createAuthClient({
-  baseURL: APP_BASE_URL,
+  baseURL: typeof window !== "undefined" ? window.location.origin : APP_BASE_URL,
+  plugins: [jwtClient()],
 });
 
 const JWT_CACHE_KEY = "bodlo_auth_jwt";
 
+function isTokenExpired(token: string): boolean {
+  try {
+    const [, payload] = token.split(".");
+    if (!payload) return true;
+    const base64 = payload.replace(/-/g, "+").replace(/_/g, "/");
+    const json = JSON.parse(atob(base64)) as { exp?: number };
+    if (!json.exp) return false;
+    // Refresh 30 seconds before actual expiry
+    return Date.now() >= json.exp * 1000 - 30_000;
+  } catch {
+    return true;
+  }
+}
+
 export function getStoredJwtToken(): string | null {
   if (typeof window === "undefined") return null;
   try {
-    return window.sessionStorage.getItem(JWT_CACHE_KEY);
+    const token = window.sessionStorage.getItem(JWT_CACHE_KEY);
+    if (!token || isTokenExpired(token)) {
+      window.sessionStorage.removeItem(JWT_CACHE_KEY);
+      return null;
+    }
+    return token;
   } catch {
     return null;
   }
@@ -37,7 +58,8 @@ export function setStoredJwtToken(token: string | null): void {
 }
 
 /**
- * Fetches a fresh JWT from BetterAuth's `/api/auth/token` endpoint using the active session cookie.
+ * Fetches a fresh JWT from the Next.js BetterAuth `/api/auth/token` endpoint
+ * using the same-origin BetterAuth session cookie.
  */
 export async function fetchBetterAuthJwt(
   forceRefresh = false
@@ -48,9 +70,12 @@ export async function fetchBetterAuthJwt(
   }
 
   try {
-    const res = await fetch(`${API_BASE_URL}/api/auth/token`, {
+    const origin =
+      typeof window !== "undefined" ? window.location.origin : APP_BASE_URL;
+    const res = await fetch(`${origin}/api/auth/token`, {
       method: "GET",
       credentials: "include",
+      cache: "no-store",
     });
 
     if (!res.ok) {
@@ -63,6 +88,7 @@ export async function fetchBetterAuthJwt(
       setStoredJwtToken(data.token);
       return data.token;
     }
+    setStoredJwtToken(null);
     return null;
   } catch {
     return null;
