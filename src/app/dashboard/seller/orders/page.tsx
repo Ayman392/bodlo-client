@@ -1,6 +1,6 @@
 "use client";
 
-import { CheckCircle2, FolderKanban, Loader2, Truck } from "lucide-react";
+import { FolderKanban, Loader2, Truck } from "lucide-react";
 import Link from "next/link";
 import { useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
@@ -89,7 +89,7 @@ function SellerOrdersContent() {
 
   const handleUpdateStatus = async (
     orderId: string,
-    nextStatus: "shipped" | "delivered"
+    nextStatus: "shipped"
   ) => {
     try {
       setBusyId(orderId);
@@ -143,7 +143,8 @@ function SellerOrdersContent() {
           Seller Orders
         </h1>
         <p className="text-xs text-muted-foreground">
-          Track incoming sales and mark paid orders as shipped or delivered.
+          Track incoming sales and mark paid orders as shipped. Buyers confirm
+          delivery once received.
         </p>
       </div>
 
@@ -216,7 +217,6 @@ function SellerOrdersContent() {
                       isPaid &&
                       (orderStatus === "confirmed" ||
                         orderStatus === "pending");
-                    const canDeliver = isPaid && orderStatus === "shipped";
                     const isBusy = busyId === order._id;
 
                     return (
@@ -293,30 +293,11 @@ function SellerOrdersContent() {
                                 Mark Shipped
                               </Button>
                             )}
-                            {canDeliver && (
-                              <Button
-                                variant="outline"
-                                size="sm"
-                                disabled={isBusy}
-                                onClick={() =>
-                                  void handleUpdateStatus(
-                                    order._id,
-                                    "delivered"
-                                  )
-                                }
-                                className="h-7 px-2.5 text-xs"
-                              >
-                                {isBusy ? (
-                                  <Loader2 className="mr-1 size-3 animate-spin" />
-                                ) : (
-                                  <CheckCircle2 className="mr-1 size-3" />
-                                )}
-                                Mark Delivered
-                              </Button>
-                            )}
-                            {!canShip && !canDeliver && (
+                            {!canShip && (
                               <span className="text-xs text-muted-foreground">
-                                —
+                                {orderStatus === "shipped"
+                                  ? "Awaiting buyer"
+                                  : "—"}
                               </span>
                             )}
                           </div>
