@@ -224,7 +224,9 @@ const GAUGE = { cx: 130, cy: 132, r: 92, segments: 5 };
 
 function gaugePoint(deg: number, r: number) {
   const a = (deg * Math.PI) / 180;
-  return [GAUGE.cx + r * Math.cos(a), GAUGE.cy + r * Math.sin(a)] as const;
+  const x = Number((GAUGE.cx + r * Math.cos(a)).toFixed(2));
+  const y = Number((GAUGE.cy + r * Math.sin(a)).toFixed(2));
+  return [x, y] as const;
 }
 
 function useTween(target: number, ms = 1000) {

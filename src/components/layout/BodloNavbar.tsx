@@ -196,6 +196,7 @@ function NotchSearchBar({
           <Search className="size-3.5 shrink-0 opacity-60" aria-hidden="true" />
           <input
             type="text"
+            name="search"
             value={value}
             onChange={(e) => onChange(e.target.value)}
             placeholder="Search listings..."

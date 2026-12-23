@@ -1252,6 +1252,7 @@ export function BodloFooter({
           <div className="tpf-pill" data-sent={sent}>
             <input
               id={uid + "e"}
+              name="email"
               type="email"
               placeholder={newsletter.placeholder ?? "you@email.com"}
               autoComplete="email"

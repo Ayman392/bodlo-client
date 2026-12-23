@@ -841,6 +841,8 @@ export function BodloAssistantWidget() {
               <div className="flex items-end gap-1.5">
                 <textarea
                   ref={textareaRef}
+                  id="bodlo-assistant-input"
+                  name="message"
                   rows={1}
                   value={input}
                   onChange={(e) => setInput(e.target.value)}
