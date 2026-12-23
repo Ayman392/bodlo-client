@@ -21,21 +21,19 @@ import type {
   PaymentRecord,
 } from "@/types/marketplace";
 
-type PaymentRecordWithRefund = PaymentRecord & {
-  refundReason?: string;
-};
-
 const EMPTY_SUMMARY: AdminTransactionsSummary = {
   totalPaidRevenue: 0,
   paidCount: 0,
   totalTransactions: 0,
   pendingCount: 0,
   failedCount: 0,
+  refundRequiredAmount: 0,
+  refundRequiredCount: 0,
   refundedAmount: 0,
   refundedCount: 0,
 };
 
-function resolveTxMeta(tx: PaymentRecordWithRefund) {
+function resolveTxMeta(tx: PaymentRecord) {
   const order =
     typeof tx.orderId === "object" && tx.orderId
       ? (tx.orderId as OrderItem)
@@ -105,12 +103,21 @@ function AdminTransactionsContent() {
     );
 
   const transactions = useMemo(
-    () => (txData?.transactions ?? []) as PaymentRecordWithRefund[],
+    () => txData?.transactions ?? [],
     [txData]
   );
   const summary = txData?.summary ?? EMPTY_SUMMARY;
 
   const refundRequiredSummary = useMemo(() => {
+    if (
+      typeof summary.refundRequiredCount === "number" &&
+      typeof summary.refundRequiredAmount === "number"
+    ) {
+      return {
+        count: summary.refundRequiredCount,
+        amount: summary.refundRequiredAmount,
+      };
+    }
     let count = 0;
     let amount = 0;
     for (const tx of transactions) {
@@ -120,7 +127,7 @@ function AdminTransactionsContent() {
       }
     }
     return { count, amount };
-  }, [transactions]);
+  }, [summary.refundRequiredCount, summary.refundRequiredAmount, transactions]);
 
   const statusOptions = useMemo(() => {
     const counts = {

@@ -21,6 +21,14 @@ export type OrderStatus =
   | "cancelled"
   | "refunded";
 export type PaymentStatus = "unpaid" | "paid" | "failed" | "refunded";
+export type PaymentRecordStatus =
+  | "pending"
+  | "paid"
+  | "succeeded"
+  | "failed"
+  | "cancelled"
+  | "refund_required"
+  | "refunded";
 
 export interface UserProfile {
   _id: string;
@@ -182,7 +190,8 @@ export interface PaymentRecord {
   currency?: string;
   method: string;
   provider?: "sslcommerz" | "stripe";
-  status: "pending" | "paid" | "succeeded" | "failed" | "cancelled" | "refunded";
+  status: PaymentRecordStatus;
+  refundReason?: string;
   valId?: string;
   bankTranId?: string;
   cardType?: string;
@@ -199,6 +208,8 @@ export interface AdminTransactionsSummary {
   totalTransactions: number;
   pendingCount: number;
   failedCount: number;
+  refundRequiredAmount?: number;
+  refundRequiredCount?: number;
   refundedAmount: number;
   refundedCount: number;
 }
