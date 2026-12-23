@@ -1,11 +1,17 @@
 "use client";
 
-import * as React from "react";
-import { useEffect, useState } from "react";
 import Link from "next/link";
-import { ArrowRight, Heart, ShoppingBag } from "lucide-react";
+import {
+  ArrowRight,
+  Heart,
+  Package,
+  RefreshCw,
+  ShoppingBag,
+} from "lucide-react";
+import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { useAuth } from "@/components/providers/AuthProvider";
+import { Button } from "@/components/ui/button";
 import { apiFetch, listingsApi } from "@/lib/api";
 import { formatBDT } from "@/lib/format";
 import { cn } from "@/lib/utils";
@@ -13,7 +19,7 @@ import type { ListingItem } from "@/types/marketplace";
 
 export type ProductItem = {
   id?: string;
-  image: string;
+  image?: string;
   imgAlt: string;
   name: string;
   price: number;
@@ -23,64 +29,6 @@ export type ProductItem = {
   href?: string;
   isLive?: boolean;
 };
-
-const defaultProducts: ProductItem[] = [
-  {
-    id: "1",
-    image:
-      "https://cdn.21st.dev/assets/mirror/28/28e27275a891ec6d60870046a3c2031a521b4ca4c02ea8bdaf2bb29b5c7c713d.png",
-    imgAlt: "Samsung Galaxy Watch 6",
-    name: "Samsung Galaxy Watch 6 Classic",
-    price: 15500,
-    badges: ["Watch", "Samsung"],
-  },
-  {
-    id: "2",
-    image:
-      "https://cdn.21st.dev/assets/mirror/66/66e51b8f85dce0b3a0cd625656d8c399a33f3d6cae390c97fa555a2ee7aaf9a9.png",
-    imgAlt: "Samsung Galaxy Watch 7",
-    name: "Samsung Galaxy Watch 7",
-    price: 27500,
-    salePrice: 16800,
-    badges: ["Watch", "Samsung"],
-  },
-  {
-    id: "3",
-    image:
-      "https://cdn.21st.dev/assets/mirror/7c/7ce0a4b0267c8331f32d0ea11b3ecc2ae76ecf1baf2ca23ecc944f4680307e93.png",
-    imgAlt: "Samsung Galaxy Watch Ultra",
-    name: "Samsung Galaxy Watch Ultra",
-    price: 18500,
-    badges: ["Watch", "Samsung"],
-  },
-  {
-    id: "4",
-    image:
-      "https://cdn.21st.dev/assets/mirror/a1/a158af6bf93a692adea8b6b3ab681682e9b4d56c1255c37bfeac22a5dba154d8.png",
-    imgAlt: "Samsung Galaxy Watch 7",
-    name: "Samsung Galaxy Watch 7",
-    price: 15500,
-    badges: ["Watch", "Samsung"],
-  },
-  {
-    id: "5",
-    image:
-      "https://cdn.21st.dev/assets/mirror/25/25a4b2aad7c9ae093e666a41a1746b39cc3c971928b94439e9232a34d9b63f52.png",
-    imgAlt: "Spigen Rugged Armor Pro",
-    name: "Spigen Rugged Armor Pro",
-    price: 4500,
-    badges: ["Watch", "Spigen"],
-  },
-  {
-    id: "6",
-    image:
-      "https://cdn.21st.dev/assets/mirror/00/003b738e44342aadd97c5cdbd931de8ace233356c69ca737966d26f689733155.png",
-    imgAlt: "Mosmoc Rugged No Gap",
-    name: "Mosmoc Rugged No Gap",
-    price: 3200,
-    badges: ["Watch", "Samsung"],
-  },
-];
 
 function mapListingToProduct(item: ListingItem): ProductItem {
   const categoryName =
@@ -97,7 +45,7 @@ function mapListingToProduct(item: ListingItem): ProductItem {
 
   return {
     id: item._id,
-    image: item.images?.[0] || defaultProducts[0].image,
+    image: item.images?.[0] || undefined,
     imgAlt: item.title,
     name: item.title,
     price: item.price,
@@ -108,6 +56,28 @@ function mapListingToProduct(item: ListingItem): ProductItem {
   };
 }
 
+function ProductImage({ src, alt }: { src?: string; alt: string }) {
+  const [failed, setFailed] = useState(false);
+
+  if (src && !failed) {
+    return (
+      <img
+        src={src}
+        alt={alt}
+        loading="lazy"
+        onError={() => setFailed(true)}
+        className="mx-auto size-48 object-contain transition-transform duration-300 group-hover:scale-105"
+      />
+    );
+  }
+
+  return (
+    <div className="mx-auto flex size-48 items-center justify-center rounded-xl bg-zinc-100/80 text-zinc-400 dark:bg-zinc-900/70 dark:text-zinc-500">
+      <Package className="size-10 opacity-70" />
+    </div>
+  );
+}
+
 type BodloFeaturedListingsProps = {
   products?: ProductItem[];
 };
@@ -116,16 +86,17 @@ export function BodloFeaturedListings({
   products,
 }: BodloFeaturedListingsProps) {
   const { user, refreshUser } = useAuth();
-  const [items, setItems] = useState<ProductItem[]>(
-    products ?? defaultProducts
-  );
+  const [items, setItems] = useState<ProductItem[]>(products ?? []);
   const [loading, setLoading] = useState(!products);
+  const [error, setError] = useState<string | null>(null);
+  const [retryKey, setRetryKey] = useState(0);
   const [liked, setLiked] = useState<Record<string, boolean>>({});
   const [togglingId, setTogglingId] = useState<string | null>(null);
 
   useEffect(() => {
     if (products) {
       setItems(products);
+      setError(null);
       setLoading(false);
       return;
     }
@@ -136,14 +107,21 @@ export function BodloFeaturedListings({
       .getFeatured()
       .then((res) => {
         if (cancelled) return;
-        if (res.data && res.data.length > 0) {
-          setItems(res.data.slice(0, 6).map(mapListingToProduct));
-        } else {
-          setItems(defaultProducts);
-        }
+        setError(null);
+        setItems(
+          res.data && res.data.length > 0
+            ? res.data.slice(0, 6).map(mapListingToProduct)
+            : []
+        );
       })
-      .catch(() => {
-        if (!cancelled) setItems(defaultProducts);
+      .catch((err: unknown) => {
+        if (cancelled) return;
+        setItems([]);
+        setError(
+          err instanceof Error
+            ? err.message
+            : "Could not load featured listings right now."
+        );
       })
       .finally(() => {
         if (!cancelled) setLoading(false);
@@ -152,20 +130,34 @@ export function BodloFeaturedListings({
     return () => {
       cancelled = true;
     };
-  }, [products]);
+  }, [products, retryKey]);
 
   useEffect(() => {
-    if (!user?.wishlist) return;
+    if (!user?.wishlist) {
+      setLiked({});
+      return;
+    }
     const map: Record<string, boolean> = {};
     for (const entry of user.wishlist) {
       const id = typeof entry === "string" ? entry : entry._id;
       if (id) map[id] = true;
     }
-    setLiked((prev) => ({ ...prev, ...map }));
+    setLiked(map);
   }, [user]);
 
+  const handleRetry = () => {
+    setLoading(true);
+    setError(null);
+    setRetryKey((k) => k + 1);
+  };
+
   const handleToggleWishlist = async (product: ProductItem, key: string) => {
-    if (product.isLive && product.id && user) {
+    if (product.isLive && product.id) {
+      if (!user) {
+        toast.info("Sign in to save items to your wishlist.");
+        return;
+      }
+
       try {
         setTogglingId(key);
         const res = await apiFetch<{ wishlisted: boolean }>(
@@ -179,9 +171,9 @@ export function BodloFeaturedListings({
             : "Removed from wishlist."
         );
         void refreshUser();
-      } catch (error) {
+      } catch (err) {
         toast.error(
-          error instanceof Error ? error.message : "Failed to update wishlist"
+          err instanceof Error ? err.message : "Failed to update wishlist"
         );
       } finally {
         setTogglingId(null);
@@ -218,7 +210,7 @@ export function BodloFeaturedListings({
           </Link>
         </div>
 
-        {/* Equal-Height Product Grid */}
+        {/* Loading / Error / Empty / Grid */}
         {loading ? (
           <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
             {Array.from({ length: 6 }).map((_, idx) => (
@@ -244,6 +236,52 @@ export function BodloFeaturedListings({
                 </div>
               </div>
             ))}
+          </div>
+        ) : error ? (
+          <div className="rounded-2xl border border-dashed border-[#1b7a53]/25 bg-[#fbfdfb] px-6 py-14 text-center dark:border-[#1b7a53]/30 dark:bg-[#111e18]">
+            <Package className="mx-auto size-8 text-zinc-400 dark:text-zinc-500" />
+            <h3 className="mt-3 text-base font-semibold text-zinc-900 dark:text-white">
+              Unable to load featured listings
+            </h3>
+            <p className="mx-auto mt-1 max-w-md text-sm text-zinc-600 dark:text-zinc-400">
+              {error}
+            </p>
+            <div className="mt-5 flex flex-wrap items-center justify-center gap-2.5">
+              <Button
+                type="button"
+                size="sm"
+                onClick={handleRetry}
+                className="bg-[#1b7a53] text-white hover:bg-[#145e40]"
+              >
+                <RefreshCw className="mr-1.5 size-3.5" />
+                Try Again
+              </Button>
+              <Link href="/listings">
+                <Button type="button" variant="outline" size="sm">
+                  Browse All Listings
+                </Button>
+              </Link>
+            </div>
+          </div>
+        ) : items.length === 0 ? (
+          <div className="rounded-2xl border border-dashed border-[#1b7a53]/25 bg-[#fbfdfb] px-6 py-14 text-center dark:border-[#1b7a53]/30 dark:bg-[#111e18]">
+            <Package className="mx-auto size-8 text-zinc-400 dark:text-zinc-500" />
+            <h3 className="mt-3 text-base font-semibold text-zinc-900 dark:text-white">
+              No featured listings yet
+            </h3>
+            <p className="mx-auto mt-1 max-w-md text-sm text-zinc-600 dark:text-zinc-400">
+              Check back soon or browse the latest approved items from verified
+              sellers across Bodlo.
+            </p>
+            <Link href="/listings" className="mt-5 inline-block">
+              <Button
+                type="button"
+                size="sm"
+                className="bg-[#1b7a53] text-white hover:bg-[#145e40]"
+              >
+                Explore Listings
+              </Button>
+            </Link>
           </div>
         ) : (
           <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
@@ -273,10 +311,10 @@ export function BodloFeaturedListings({
                     href={targetHref}
                     className="flex items-center justify-center py-4"
                   >
-                    <img
+                    <ProductImage
+                      key={product.image ?? "empty"}
                       src={product.image}
                       alt={product.imgAlt}
-                      className="mx-auto size-48 object-contain transition-transform duration-300 group-hover:scale-105"
                     />
                   </Link>
 
