@@ -3,6 +3,7 @@
 import { Loader2, Pencil, Plus, Trash2, X } from "lucide-react";
 import { useState, type SyntheticEvent } from "react";
 import { toast } from "sonner";
+import { ConfirmDialog } from "@/components/dashboard/ConfirmDialog";
 import { ProtectedRoute } from "@/components/shared/RoleGuard";
 import { Button } from "@/components/ui/button";
 import { apiFetch, categoriesApi } from "@/lib/api";
@@ -51,6 +52,9 @@ function AdminCategoriesContent() {
   const [editDescription, setEditDescription] = useState("");
   const [busyId, setBusyId] = useState<string | null>(null);
 
+  // Delete confirmation dialog state
+  const [deleteTarget, setDeleteTarget] = useState<Category | null>(null);
+
   const handleCreate = async (e: SyntheticEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (!name.trim()) return;
@@ -86,6 +90,11 @@ function AdminCategoriesContent() {
   };
 
   const handleSaveEdit = async (id: string) => {
+    if (!editName.trim()) {
+      toast.error("Category name cannot be empty.");
+      return;
+    }
+
     try {
       setBusyId(id);
       await categoriesApi.update(id, {
@@ -122,11 +131,13 @@ function AdminCategoriesContent() {
     }
   };
 
-  const handleDelete = async (cat: Category) => {
-    if (!window.confirm(`Delete category "${cat.name}"?`)) return;
+  const handleConfirmDelete = async () => {
+    if (!deleteTarget) return;
+    const target = deleteTarget;
+
     try {
-      setBusyId(cat._id);
-      await categoriesApi.remove(cat._id);
+      setBusyId(target._id);
+      await categoriesApi.remove(target._id);
       toast.success("Category deleted.");
       await reloadCategories();
     } catch (err) {
@@ -137,6 +148,7 @@ function AdminCategoriesContent() {
       );
     } finally {
       setBusyId(null);
+      setDeleteTarget(null);
     }
   };
 
@@ -254,6 +266,7 @@ function AdminCategoriesContent() {
                     <Button
                       variant="ghost"
                       size="sm"
+                      aria-label="Cancel editing"
                       onClick={() => setEditingId(null)}
                     >
                       <X className="size-3.5" />
@@ -306,6 +319,7 @@ function AdminCategoriesContent() {
                         variant="outline"
                         size="sm"
                         disabled={isBusy}
+                        aria-label="Edit category"
                         onClick={() => startEdit(cat)}
                       >
                         <Pencil className="size-3.5" />
@@ -314,7 +328,8 @@ function AdminCategoriesContent() {
                         variant="outline"
                         size="sm"
                         disabled={isBusy}
-                        onClick={() => void handleDelete(cat)}
+                        aria-label="Delete category"
+                        onClick={() => setDeleteTarget(cat)}
                         className="text-rose-600 hover:bg-rose-500/10"
                       >
                         <Trash2 className="size-3.5" />
@@ -327,6 +342,19 @@ function AdminCategoriesContent() {
           })}
         </div>
       )}
+
+      <ConfirmDialog
+        open={Boolean(deleteTarget)}
+        title="Delete category?"
+        description={`Permanently delete "${deleteTarget?.name ?? "this category"}"? Categories that still have listings cannot be deleted.`}
+        confirmLabel="Delete Category"
+        variant="destructive"
+        loading={Boolean(deleteTarget && busyId === deleteTarget._id)}
+        onConfirm={() => void handleConfirmDelete()}
+        onCancel={() => {
+          if (!busyId) setDeleteTarget(null);
+        }}
+      />
     </div>
   );
 }
