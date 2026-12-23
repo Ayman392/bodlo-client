@@ -10,12 +10,14 @@ import {
   type ReactNode,
 } from "react";
 import { toast } from "sonner";
-import { apiFetch, authApi, notificationsApi } from "@/lib/api";
+import { apiFetch, notificationsApi } from "@/lib/api";
 import { invalidateDashboardCache } from "@/lib/dashboardCache";
 import {
+  fetchBetterAuthJwt,
   setStoredJwtToken,
   signIn as betterAuthSignIn,
   signOut as betterAuthSignOut,
+  signUp as betterAuthSignUp,
   useSession,
 } from "@/lib/auth-client";
 import { getPusherClient } from "@/lib/pusher-client";
@@ -28,6 +30,7 @@ export interface RegisterPayload {
   phone?: string;
   location?: string;
   address?: string;
+  profileImage?: string;
   intent?: "buy" | "sell";
 }
 
@@ -51,10 +54,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<UserProfile | null>(null);
   const [unreadNotifications, setUnreadNotifications] = useState(0);
   const [initialLoading, setInitialLoading] = useState(true);
+
   const sessionUserId = sessionData?.user?.id ?? null;
   const lastHydratedSessionIdRef = useRef<string | null | undefined>(undefined);
   const hasSessionUserRef = useRef(false);
+  const sessionPendingRef = useRef(sessionPending);
   hasSessionUserRef.current = Boolean(sessionData?.user);
+  sessionPendingRef.current = sessionPending;
 
   const refreshNotificationsCount = useCallback(async () => {
     try {
@@ -66,41 +72,44 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   }, []);
 
+  const fetchProfileWithJwt = useCallback(
+    async (forceRefreshToken = false): Promise<UserProfile> => {
+      const token = await fetchBetterAuthJwt(forceRefreshToken);
+      if (!token) {
+        throw new Error("Could not establish an authenticated session token.");
+      }
+
+      const res = await apiFetch<UserProfile>("/api/users/me", {
+        auth: true,
+      });
+
+      return res.data;
+    },
+    []
+  );
+
   const refreshUser = useCallback(async (): Promise<UserProfile | null> => {
     try {
-      // 1. Try custom JWT/cookie session on bodlo-server first
-      try {
-        const meRes = await authApi.getMe();
-        if (meRes.data?.user) {
-          setUser(meRes.data.user);
-          setUnreadNotifications(meRes.data.unreadNotificationCount ?? 0);
-          return meRes.data.user;
-        }
-      } catch {
-        // Fall through to BetterAuth-backed /api/users/me
+      if (!sessionPendingRef.current && !hasSessionUserRef.current) {
+        setStoredJwtToken(null);
+        setUser(null);
+        setUnreadNotifications(0);
+        return null;
       }
 
-      // 2. Fallback to BetterAuth session if active
-      if (hasSessionUserRef.current) {
-        const res = await apiFetch<UserProfile>("/api/users/me", {
-          auth: true,
-        });
-        setUser(res.data);
-        void refreshNotificationsCount();
-        return res.data;
-      }
-
-      setUser(null);
-      setUnreadNotifications(0);
-      return null;
+      const profile = await fetchProfileWithJwt(false);
+      setUser(profile);
+      void refreshNotificationsCount();
+      return profile;
     } catch {
+      setStoredJwtToken(null);
       setUser(null);
       setUnreadNotifications(0);
       return null;
     } finally {
       setInitialLoading(false);
     }
-  }, [refreshNotificationsCount]);
+  }, [fetchProfileWithJwt, refreshNotificationsCount]);
 
   useEffect(() => {
     if (sessionPending) return;
@@ -143,39 +152,78 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const login = useCallback(
     async (email: string, password: string): Promise<UserProfile> => {
-      const res = await authApi.login({ email, password });
-      if (res.data?.token) {
-        setStoredJwtToken(res.data.token);
+      const result = await betterAuthSignIn.email({
+        email: email.trim().toLowerCase(),
+        password,
+      });
+
+      if (result?.error) {
+        throw new Error(result.error.message || "Invalid email or password");
       }
-      setUser(res.data.user);
-      setInitialLoading(false);
-      void refreshNotificationsCount();
-      return res.data.user;
+
+      try {
+        const profile = await fetchProfileWithJwt(true);
+        const profileId = profile._id || profile.id || null;
+        lastHydratedSessionIdRef.current = profileId;
+        setUser(profile);
+        setInitialLoading(false);
+        void refreshNotificationsCount();
+        return profile;
+      } catch (err) {
+        await betterAuthSignOut().catch(() => undefined);
+        setStoredJwtToken(null);
+        setUser(null);
+        throw err;
+      }
     },
-    [refreshNotificationsCount]
+    [fetchProfileWithJwt, refreshNotificationsCount]
   );
 
   const register = useCallback(
     async (payload: RegisterPayload): Promise<UserProfile> => {
-      const res = await authApi.register(payload);
-      if (res.data?.token) {
-        setStoredJwtToken(res.data.token);
+      const signUpPayload = {
+        name: payload.name.trim(),
+        email: payload.email.trim().toLowerCase(),
+        password: payload.password,
+        phone: payload.phone?.trim() || "",
+        location: payload.location?.trim() || "",
+        address: payload.address?.trim() || "",
+        accountType: payload.intent === "sell" ? "sell" : "buy",
+        profileImage: payload.profileImage || "",
+        ...(payload.profileImage ? { image: payload.profileImage } : {}),
+      } as Parameters<typeof betterAuthSignUp.email>[0];
+
+      const result = await betterAuthSignUp.email(signUpPayload);
+
+      if (result?.error) {
+        throw new Error(result.error.message || "Registration failed");
       }
-      setUser(res.data.user);
-      setInitialLoading(false);
-      setUnreadNotifications(0);
-      return res.data.user;
+
+      try {
+        const profile = await fetchProfileWithJwt(true);
+        const profileId = profile._id || profile.id || null;
+        lastHydratedSessionIdRef.current = profileId;
+        setUser(profile);
+        setInitialLoading(false);
+        setUnreadNotifications(0);
+        return profile;
+      } catch (err) {
+        await betterAuthSignOut().catch(() => undefined);
+        setStoredJwtToken(null);
+        setUser(null);
+        throw err;
+      }
     },
-    []
+    [fetchProfileWithJwt]
   );
 
   const logout = useCallback(async () => {
     try {
-      await authApi.logout().catch(() => undefined);
       await betterAuthSignOut().catch(() => undefined);
     } finally {
       invalidateDashboardCache();
       setStoredJwtToken(null);
+      lastHydratedSessionIdRef.current = null;
       setUser(null);
       setUnreadNotifications(0);
     }
@@ -197,7 +245,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   }, []);
 
-  const isLoading = initialLoading;
+  const isLoading = initialLoading || (sessionPending && !user);
 
   return (
     <AuthContext.Provider
