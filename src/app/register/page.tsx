@@ -8,8 +8,9 @@ import { useRef, useState, type ChangeEvent } from "react";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { z } from "zod";
-import { useAuth } from "@/context/AuthContext";
+import { uploadImageFile } from "@/components/dashboard/ImageUploader";
 import { Button } from "@/components/ui/button";
+import { useAuth } from "@/context/AuthContext";
 import { sellerApplicationsApi } from "@/lib/api";
 
 const BANGLADESH_LOCATIONS = [
@@ -25,64 +26,13 @@ const BANGLADESH_LOCATIONS = [
   "Khulna",
 ];
 
-const MAX_AVATAR_BYTES = 2 * 1024 * 1024;
-const MAX_AVATAR_DIMENSION = 256;
+const MAX_AVATAR_BYTES = 5 * 1024 * 1024;
 const ALLOWED_IMAGE_TYPES = new Set([
   "image/png",
   "image/jpeg",
   "image/webp",
   "image/gif",
 ]);
-
-function compressImageToDataUrl(file: File): Promise<string> {
-  return new Promise((resolve, reject) => {
-    const objectUrl = URL.createObjectURL(file);
-    const img = new Image();
-
-    img.onload = () => {
-      try {
-        const largestSide = Math.max(img.naturalWidth, img.naturalHeight);
-        if (!largestSide) {
-          reject(new Error("Invalid image dimensions"));
-          return;
-        }
-
-        const scale = Math.min(1, MAX_AVATAR_DIMENSION / largestSide);
-        const width = Math.max(1, Math.round(img.naturalWidth * scale));
-        const height = Math.max(1, Math.round(img.naturalHeight * scale));
-
-        const canvas = document.createElement("canvas");
-        canvas.width = width;
-        canvas.height = height;
-        const ctx = canvas.getContext("2d");
-        if (!ctx) {
-          reject(new Error("Could not initialize image processor"));
-          return;
-        }
-
-        // Fill white behind transparent PNGs/WebPs before JPEG encoding
-        ctx.fillStyle = "#ffffff";
-        ctx.fillRect(0, 0, width, height);
-        ctx.drawImage(img, 0, 0, width, height);
-
-        resolve(canvas.toDataURL("image/jpeg", 0.82));
-      } catch (err) {
-        reject(
-          err instanceof Error ? err : new Error("Failed to process image")
-        );
-      } finally {
-        URL.revokeObjectURL(objectUrl);
-      }
-    };
-
-    img.onerror = () => {
-      URL.revokeObjectURL(objectUrl);
-      reject(new Error("Could not read the selected image file"));
-    };
-
-    img.src = objectUrl;
-  });
-}
 
 const registerSchema = z.object({
   name: z.string().trim().min(2, "Full name must be at least 2 characters"),
@@ -97,15 +47,15 @@ const registerSchema = z.object({
   profileImage: z
     .string()
     .trim()
-    .refine(
-      (val) =>
-        !val ||
-        /^https?:\/\/.+/i.test(val) ||
-        /^data:image\/(png|jpeg|jpg|webp|gif);base64,[A-Za-z0-9+/=]+$/.test(
-          val
-        ),
-      "Upload a PNG, JPG, WebP, or GIF image or enter a valid http(s) URL"
-    )
+    .refine((val) => {
+      if (!val) return true;
+      try {
+        const parsed = new URL(val);
+        return parsed.protocol === "http:" || parsed.protocol === "https:";
+      } catch {
+        return false;
+      }
+    }, "Enter a valid http(s) image URL or upload a photo")
     .optional(),
   intent: z.enum(["buy", "sell"]),
   businessName: z.string().trim().optional(),
@@ -119,7 +69,7 @@ export default function RegisterPage() {
   const router = useRouter();
   const { register: registerUser, refreshUser, loginWithGoogle } = useAuth();
   const [googleLoading, setGoogleLoading] = useState(false);
-  const [imageProcessing, setImageProcessing] = useState(false);
+  const [imageUploading, setImageUploading] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const {
@@ -139,7 +89,6 @@ export default function RegisterPage() {
 
   const selectedIntent = watch("intent");
   const profileImage = watch("profileImage") || "";
-  const isDataUrlImage = profileImage.startsWith("data:");
 
   const handleImageFileChange = async (e: ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -152,21 +101,22 @@ export default function RegisterPage() {
     }
 
     if (file.size > MAX_AVATAR_BYTES) {
-      toast.error("Profile image must be 2 MB or smaller.");
+      toast.error("Profile image must be 5 MB or smaller.");
       e.target.value = "";
       return;
     }
 
     try {
-      setImageProcessing(true);
-      const dataUrl = await compressImageToDataUrl(file);
-      setValue("profileImage", dataUrl, { shouldValidate: true });
+      setImageUploading(true);
+      const url = await uploadImageFile(file);
+      setValue("profileImage", url, { shouldValidate: true });
+      toast.success("Profile photo uploaded!");
     } catch (err) {
       toast.error(
-        err instanceof Error ? err.message : "Failed to load selected image."
+        err instanceof Error ? err.message : "Failed to upload selected image."
       );
     } finally {
-      setImageProcessing(false);
+      setImageUploading(false);
       e.target.value = "";
     }
   };
@@ -319,11 +269,11 @@ export default function RegisterPage() {
               <button
                 type="button"
                 onClick={() => fileInputRef.current?.click()}
-                disabled={imageProcessing}
+                disabled={imageUploading}
                 aria-label="Upload profile photo"
                 className="relative flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-full border border-[#1b7a53]/25 bg-white text-[#1b7a53] transition hover:border-[#1b7a53] dark:border-[#1b7a53]/40 dark:bg-[#111e18] dark:text-emerald-400"
               >
-                {imageProcessing ? (
+                {imageUploading ? (
                   <Loader2 className="h-5 w-5 animate-spin" />
                 ) : profileImage ? (
                   <img
@@ -350,12 +300,12 @@ export default function RegisterPage() {
                     type="button"
                     variant="outline"
                     size="sm"
-                    disabled={imageProcessing}
+                    disabled={imageUploading}
                     onClick={() => fileInputRef.current?.click()}
                     className="h-8 border-[#1b7a53]/25 bg-white text-xs hover:bg-[#ebf3ee] dark:border-[#1b7a53]/35 dark:bg-[#111e18] dark:hover:bg-[#16261f]"
                   >
-                    {imageProcessing
-                      ? "Processing..."
+                    {imageUploading
+                      ? "Uploading..."
                       : profileImage
                         ? "Change photo"
                         : "Upload photo"}
@@ -373,12 +323,6 @@ export default function RegisterPage() {
                       Remove
                     </Button>
                   )}
-
-                  {isDataUrlImage && (
-                    <span className="text-[11px] font-medium text-[#1b7a53] dark:text-emerald-400">
-                      Photo ready
-                    </span>
-                  )}
                 </div>
 
                 <input
@@ -386,7 +330,7 @@ export default function RegisterPage() {
                   type="url"
                   placeholder="Or paste an image URL (https://...)"
                   aria-label="Profile photo URL"
-                  value={isDataUrlImage ? "" : profileImage}
+                  value={profileImage}
                   onChange={(e) =>
                     setValue("profileImage", e.target.value, {
                       shouldValidate: true,
@@ -395,7 +339,7 @@ export default function RegisterPage() {
                   className="h-8 w-full rounded-lg border border-[#1b7a53]/20 bg-white/80 px-2.5 text-xs focus:outline-none focus:ring-2 focus:ring-[#1b7a53] dark:border-[#1b7a53]/30 dark:bg-[#0b1410]"
                 />
                 <p className="text-[11px] text-zinc-500 dark:text-zinc-400">
-                  PNG, JPG, WebP, or GIF (max 2 MB, auto-resized to 256×256).
+                  PNG, JPG, WebP, or GIF (max 5 MB, uploaded via Cloudinary).
                 </p>
               </div>
             </div>
@@ -544,7 +488,7 @@ export default function RegisterPage() {
           <Button
             type="submit"
             className="w-full bg-[#1b7a53] text-white hover:bg-[#145e40]"
-            disabled={isSubmitting || imageProcessing}
+            disabled={isSubmitting || imageUploading}
           >
             {isSubmitting ? (
               <>

@@ -86,6 +86,20 @@ async function uploadToImgBBFallback(file: File): Promise<string> {
   return url;
 }
 
+export async function uploadImageFile(file: File): Promise<string> {
+  try {
+    return await uploadToCloudinary(file);
+  } catch (err) {
+    if (
+      err instanceof Error &&
+      err.message === "CLOUDINARY_NOT_CONFIGURED"
+    ) {
+      return await uploadToImgBBFallback(file);
+    }
+    throw err;
+  }
+}
+
 export function ImageUploader({
   images,
   onChange,
@@ -136,19 +150,7 @@ export function ImageUploader({
     await Promise.all(
       accepted.map(async (file) => {
         try {
-          let url: string;
-          try {
-            url = await uploadToCloudinary(file);
-          } catch (err) {
-            if (
-              err instanceof Error &&
-              err.message === "CLOUDINARY_NOT_CONFIGURED"
-            ) {
-              url = await uploadToImgBBFallback(file);
-            } else {
-              throw err;
-            }
-          }
+          const url = await uploadImageFile(file);
           uploadedUrls.push(url);
         } catch (err) {
           uploadErrors.push(
