@@ -1,6 +1,6 @@
 "use client";
 
-import { Loader2, Receipt } from "lucide-react";
+import { AlertTriangle, Loader2, Receipt } from "lucide-react";
 import { useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import { useDashboardAnimations } from "@/components/dashboard/DashboardMotion";
@@ -21,6 +21,10 @@ import type {
   PaymentRecord,
 } from "@/types/marketplace";
 
+type PaymentRecordWithRefund = PaymentRecord & {
+  refundReason?: string;
+};
+
 const EMPTY_SUMMARY: AdminTransactionsSummary = {
   totalPaidRevenue: 0,
   paidCount: 0,
@@ -31,13 +35,14 @@ const EMPTY_SUMMARY: AdminTransactionsSummary = {
   refundedCount: 0,
 };
 
-function resolveTxMeta(tx: PaymentRecord) {
+function resolveTxMeta(tx: PaymentRecordWithRefund) {
   const order =
     typeof tx.orderId === "object" && tx.orderId
       ? (tx.orderId as OrderItem)
       : null;
 
-  const orderIdStr = order?._id ?? (typeof tx.orderId === "string" ? tx.orderId : "");
+  const orderIdStr =
+    order?._id ?? (typeof tx.orderId === "string" ? tx.orderId : "");
 
   const orderBuyer =
     order && typeof order.buyerId === "object" && order.buyerId
@@ -75,6 +80,7 @@ function resolveTxMeta(tx: PaymentRecord) {
     sellerName: seller?.businessName || seller?.name || "—",
     normalizedStatus,
     methodLabel,
+    refundReason: tx.refundReason?.trim() || "",
   };
 }
 
@@ -99,18 +105,38 @@ function AdminTransactionsContent() {
     );
 
   const transactions = useMemo(
-    () => txData?.transactions ?? [],
+    () => (txData?.transactions ?? []) as PaymentRecordWithRefund[],
     [txData]
   );
   const summary = txData?.summary ?? EMPTY_SUMMARY;
 
+  const refundRequiredSummary = useMemo(() => {
+    let count = 0;
+    let amount = 0;
+    for (const tx of transactions) {
+      if (resolveTxMeta(tx).normalizedStatus === "refund_required") {
+        count += 1;
+        amount += Number(tx.amount) || 0;
+      }
+    }
+    return { count, amount };
+  }, [transactions]);
+
   const statusOptions = useMemo(() => {
-    const counts = { paid: 0, pending: 0, failed: 0, refunded: 0 };
+    const counts = {
+      paid: 0,
+      pending: 0,
+      failed: 0,
+      refund_required: 0,
+      refunded: 0,
+    };
     for (const tx of transactions) {
       const { normalizedStatus } = resolveTxMeta(tx);
       if (normalizedStatus === "paid") counts.paid += 1;
       else if (normalizedStatus === "pending") counts.pending += 1;
       else if (normalizedStatus === "failed") counts.failed += 1;
+      else if (normalizedStatus === "refund_required")
+        counts.refund_required += 1;
       else if (normalizedStatus === "refunded") counts.refunded += 1;
     }
     return [
@@ -118,6 +144,11 @@ function AdminTransactionsContent() {
       { label: "Paid", value: "paid", count: counts.paid },
       { label: "Pending", value: "pending", count: counts.pending },
       { label: "Failed", value: "failed", count: counts.failed },
+      {
+        label: "Refund Required",
+        value: "refund_required",
+        count: counts.refund_required,
+      },
       { label: "Refunded", value: "refunded", count: counts.refunded },
     ];
   }, [transactions]);
@@ -135,7 +166,8 @@ function AdminTransactionsContent() {
         meta.orderIdStr.toLowerCase().includes(q) ||
         meta.buyerName.toLowerCase().includes(q) ||
         meta.buyerEmail.toLowerCase().includes(q) ||
-        meta.sellerName.toLowerCase().includes(q)
+        meta.sellerName.toLowerCase().includes(q) ||
+        meta.refundReason.toLowerCase().includes(q)
       );
     });
   }, [transactions, search, statusFilter]);
@@ -157,6 +189,7 @@ function AdminTransactionsContent() {
         "Amount (BDT)",
         "Method",
         "Status",
+        "Refund Reason",
         "Date",
       ],
       filteredTransactions.map((tx) => {
@@ -169,6 +202,7 @@ function AdminTransactionsContent() {
           tx.amount,
           meta.methodLabel,
           meta.normalizedStatus,
+          meta.refundReason,
           formatDate(tx.paidAt || tx.createdAt),
         ];
       })
@@ -187,6 +221,41 @@ function AdminTransactionsContent() {
           SSLCommerz payment ledger, settlement totals, and refund tracking.
         </p>
       </div>
+
+      {/* Refund-required alert banner */}
+      {!loading &&
+        refundRequiredSummary.count > 0 &&
+        statusFilter !== "refund_required" && (
+          <div
+            data-animate-enter
+            role="alert"
+            className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-xs text-amber-900 dark:border-amber-400/30 dark:bg-amber-400/10 dark:text-amber-200"
+          >
+            <div className="flex items-start gap-2.5">
+              <AlertTriangle className="mt-0.5 size-4 shrink-0 text-amber-600 dark:text-amber-400" />
+              <div>
+                <p className="font-semibold">
+                  {refundRequiredSummary.count} transaction
+                  {refundRequiredSummary.count === 1 ? "" : "s"} require
+                  {refundRequiredSummary.count === 1 ? "s" : ""} manual refund (
+                  {formatBDT(refundRequiredSummary.amount)})
+                </p>
+                <p className="mt-0.5 opacity-85">
+                  These payments cleared after an order was cancelled or a
+                  listing was already sold. Issue refunds via the payment
+                  gateway and reconcile the linked orders.
+                </p>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={() => setStatusFilter("refund_required")}
+              className="shrink-0 rounded-lg border border-amber-600/30 bg-background/80 px-3 py-1.5 text-xs font-medium text-amber-800 transition-colors hover:bg-background dark:border-amber-400/30 dark:text-amber-200"
+            >
+              View Queue
+            </button>
+          </div>
+        )}
 
       {/* Flat utilitarian KPI strip */}
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
@@ -247,6 +316,9 @@ function AdminTransactionsContent() {
           </p>
           <p className="mt-0.5 text-xs tabular-nums text-muted-foreground">
             {summary.refundedCount} refunded
+            {refundRequiredSummary.count > 0
+              ? ` · ${refundRequiredSummary.count} refund req.`
+              : ""}
           </p>
         </div>
       </div>
@@ -254,7 +326,7 @@ function AdminTransactionsContent() {
       <TableToolbar
         searchValue={search}
         onSearchChange={setSearch}
-        searchPlaceholder="Search by Transaction ID, Order ID, buyer, or seller..."
+        searchPlaceholder="Search by Transaction ID, Order ID, buyer, seller, or refund reason..."
         statusOptions={statusOptions}
         activeStatus={statusFilter}
         onStatusChange={setStatusFilter}
@@ -293,7 +365,7 @@ function AdminTransactionsContent() {
             />
           ) : (
             <div className="overflow-x-auto">
-              <table className="w-full min-w-[880px] text-sm">
+              <table className="w-full min-w-[920px] text-sm">
                 <thead className="border-b border-border bg-muted/50 text-left text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
                   <tr>
                     <th className="px-4 py-2.5">Transaction ID</th>
@@ -361,8 +433,22 @@ function AdminTransactionsContent() {
                             </p>
                           )}
                         </td>
-                        <td className="whitespace-nowrap px-4 py-3">
-                          <StatusBadge status={meta.normalizedStatus} />
+                        <td className="px-4 py-3">
+                          {meta.normalizedStatus === "refund_required" ? (
+                            <span className="inline-flex items-center whitespace-nowrap rounded-full border border-amber-500/30 bg-amber-500/10 px-2 py-0.5 text-[11px] font-medium text-amber-700 dark:border-amber-400/30 dark:bg-amber-400/10 dark:text-amber-300">
+                              Refund Required
+                            </span>
+                          ) : (
+                            <StatusBadge status={meta.normalizedStatus} />
+                          )}
+                          {meta.refundReason && (
+                            <p
+                              title={meta.refundReason}
+                              className="mt-1 max-w-[200px] truncate text-[11px] text-amber-700 dark:text-amber-300"
+                            >
+                              {meta.refundReason}
+                            </p>
+                          )}
                         </td>
                         <td className="whitespace-nowrap px-4 py-3 text-xs tabular-nums text-muted-foreground">
                           {formatDate(tx.paidAt || tx.createdAt)}
