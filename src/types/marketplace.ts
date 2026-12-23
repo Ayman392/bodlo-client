@@ -57,6 +57,75 @@ export interface AdminUser extends UserProfile {
   orderCount: number;
 }
 
+export interface AdminSellerApplicationSummary {
+  _id: string;
+  businessName: string;
+  businessDescription: string;
+  nidOrDocument: string;
+  phone?: string;
+  address?: string;
+  reason?: string;
+  adminNote?: string;
+  status: SellerStatus;
+  reviewedAt?: string;
+  createdAt: string;
+}
+
+export interface AdminSeller extends UserProfile {
+  totalListings: number;
+  activeListings: number;
+  pendingListings: number;
+  soldListings: number;
+  totalViews: number;
+  totalSalesOrders: number;
+  paidOrders: number;
+  deliveredOrders: number;
+  totalSalesAmount: number;
+  averageRating: number;
+  totalReviews: number;
+  latestApplication: AdminSellerApplicationSummary | null;
+}
+
+export interface AdminSellersSummary {
+  totalSellers: number;
+  pendingCount: number;
+  approvedCount: number;
+  rejectedCount: number;
+  bannedCount: number;
+}
+
+export interface AdminSellersData {
+  sellers: AdminSeller[];
+  summary: AdminSellersSummary;
+}
+
+export interface AdminSellerDetailsStats {
+  totalListings: number;
+  activeListings: number;
+  pendingListings: number;
+  soldListings: number;
+  rejectedListings: number;
+  totalViews: number;
+  totalSalesOrders: number;
+  paidOrders: number;
+  pendingShipments: number;
+  shippedOrders: number;
+  deliveredOrders: number;
+  cancelledOrRefundedOrders: number;
+  totalSalesAmount: number;
+  averageRating: number;
+  totalReviews: number;
+}
+
+export interface AdminSellerDetailsData {
+  seller: UserProfile;
+  applications: SellerApplicationItem[];
+  latestApplication: SellerApplicationItem | null;
+  stats: AdminSellerDetailsStats;
+  listings: ListingItem[];
+  sales: OrderItem[];
+}
+
 export interface CategoryItem {
   _id: string;
   name: string;
