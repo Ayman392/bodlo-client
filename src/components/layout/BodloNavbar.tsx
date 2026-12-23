@@ -723,15 +723,13 @@ export default function BodloNavbar({
                         >
                           My Orders
                         </Link>
-                        {resolvedUser.role !== "admin" && (
-                          <Link
-                            href={`${getDashboardHref(resolvedUser.role)}/profile`}
-                            onClick={() => setAccountOpen(false)}
-                            className="block px-4 py-2 text-sm font-medium text-zinc-800 transition-colors hover:bg-zinc-100 dark:text-zinc-100 dark:hover:bg-zinc-900"
-                          >
-                            Profile Settings
-                          </Link>
-                        )}
+                        <Link
+                          href={`${getDashboardHref(resolvedUser.role)}/profile`}
+                          onClick={() => setAccountOpen(false)}
+                          className="block px-4 py-2 text-sm font-medium text-zinc-800 transition-colors hover:bg-zinc-100 dark:text-zinc-100 dark:hover:bg-zinc-900"
+                        >
+                          Profile Settings
+                        </Link>
                       </div>
 
                       <div className="border-t border-zinc-200 py-1.5 dark:border-zinc-800">
@@ -1010,15 +1008,13 @@ export default function BodloNavbar({
                         My Listings
                       </Link>
                     )}
-                    {resolvedUser.role !== "admin" && (
-                      <Link
-                        href={`${getDashboardHref(resolvedUser.role)}/profile`}
-                        onClick={() => setMobileOpen(false)}
-                        className="rounded-lg px-3 py-2 text-sm text-zinc-200 hover:bg-white/10"
-                      >
-                        Profile Settings
-                      </Link>
-                    )}
+                    <Link
+                      href={`${getDashboardHref(resolvedUser.role)}/profile`}
+                      onClick={() => setMobileOpen(false)}
+                      className="rounded-lg px-3 py-2 text-sm text-zinc-200 hover:bg-white/10"
+                    >
+                      Profile Settings
+                    </Link>
                     <button
                       type="button"
                       onClick={() => {
