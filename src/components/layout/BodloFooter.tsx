@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import * as React from "react";
 
 // #region tear
@@ -667,7 +668,7 @@ const DEFAULT_COLUMNS: FooterColumn[] = [
     title: "marketplace",
     links: [
       { label: "Browse Listings", href: "/listings" },
-      { label: "Categories", href: "/listings?view=categories" },
+      { label: "Categories", href: "/categories" },
       { label: "Become a Seller", href: "/dashboard/user/apply-seller" },
     ],
     cta: { label: "sell.", href: "/register" },
@@ -701,6 +702,22 @@ function A({
   children: React.ReactNode;
   style?: React.CSSProperties;
 }) {
+  const isInternal = Boolean(
+    href && href.startsWith("/") && !href.startsWith("//")
+  );
+  if (isInternal && href) {
+    return (
+      <Link
+        href={href}
+        className={className}
+        aria-label={label}
+        title={label}
+        style={style}
+      >
+        {children}
+      </Link>
+    );
+  }
   const onClick = (e: React.MouseEvent) => {
     if (!href || href === "#") e.preventDefault();
   };

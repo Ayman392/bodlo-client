@@ -87,7 +87,7 @@ function PaymentSuccessContent() {
             </p>
           )}
           <div className="mt-6 flex flex-wrap justify-center gap-3">
-            <Link href="/dashboard/user?tab=orders">
+            <Link href="/dashboard/user/orders">
               <Button className="bg-[#1b7a53] text-white hover:bg-[#145e40]">
                 View My Orders
               </Button>
@@ -254,7 +254,7 @@ function PaymentSuccessContent() {
                 <Printer className="mr-1.5 h-4 w-4" />
                 Print / Save PDF Receipt
               </Button>
-              <Link href="/dashboard/user?tab=orders">
+              <Link href="/dashboard/user/orders">
                 <Button className="bg-[#1b7a53] text-white hover:bg-[#145e40]">
                   View My Orders
                 </Button>

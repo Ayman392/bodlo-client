@@ -716,12 +716,25 @@ export default function BodloNavbar({
                             My Listings
                           </Link>
                         )}
+                        {resolvedUser.role === "seller" && (
+                          <Link
+                            href="/dashboard/seller/orders"
+                            onClick={() => setAccountOpen(false)}
+                            className="block px-4 py-2 text-sm font-medium text-zinc-800 transition-colors hover:bg-zinc-100 dark:text-zinc-100 dark:hover:bg-zinc-900"
+                          >
+                            Sales Orders
+                          </Link>
+                        )}
                         <Link
                           href={`${getDashboardHref(resolvedUser.role)}/${resolvedUser.role === "seller" ? "purchases" : "orders"}`}
                           onClick={() => setAccountOpen(false)}
                           className="block px-4 py-2 text-sm font-medium text-zinc-800 transition-colors hover:bg-zinc-100 dark:text-zinc-100 dark:hover:bg-zinc-900"
                         >
-                          My Orders
+                          {resolvedUser.role === "admin"
+                            ? "All Orders"
+                            : resolvedUser.role === "seller"
+                              ? "My Purchases"
+                              : "My Orders"}
                         </Link>
                         <Link
                           href={`${getDashboardHref(resolvedUser.role)}/profile`}
@@ -1008,6 +1021,26 @@ export default function BodloNavbar({
                         My Listings
                       </Link>
                     )}
+                    {resolvedUser.role === "seller" && (
+                      <Link
+                        href="/dashboard/seller/orders"
+                        onClick={() => setMobileOpen(false)}
+                        className="rounded-lg px-3 py-2 text-sm text-zinc-200 hover:bg-white/10"
+                      >
+                        Sales Orders
+                      </Link>
+                    )}
+                    <Link
+                      href={`${getDashboardHref(resolvedUser.role)}/${resolvedUser.role === "seller" ? "purchases" : "orders"}`}
+                      onClick={() => setMobileOpen(false)}
+                      className="rounded-lg px-3 py-2 text-sm text-zinc-200 hover:bg-white/10"
+                    >
+                      {resolvedUser.role === "admin"
+                        ? "All Orders"
+                        : resolvedUser.role === "seller"
+                          ? "My Purchases"
+                          : "My Orders"}
+                    </Link>
                     <Link
                       href={`${getDashboardHref(resolvedUser.role)}/profile`}
                       onClick={() => setMobileOpen(false)}

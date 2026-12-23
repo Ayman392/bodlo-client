@@ -29,9 +29,8 @@ function PaymentFailContent() {
   return (
     <div className="mx-auto flex min-h-[70vh] max-w-md flex-col items-center justify-center px-4 text-center">
       <div
-        className={`w-full rounded-2xl border bg-[#fbfdfb] p-8 shadow-xs dark:bg-[#111e18] ${
-          isRefundRequired ? "border-amber-500/35" : "border-rose-500/25"
-        }`}
+        className={`w-full rounded-2xl border bg-[#fbfdfb] p-8 shadow-xs dark:bg-[#111e18] ${isRefundRequired ? "border-amber-500/35" : "border-rose-500/25"
+          }`}
       >
         {isRefundRequired ? (
           <RotateCcw className="mx-auto h-12 w-12 text-amber-500" />
@@ -55,7 +54,7 @@ function PaymentFailContent() {
         )}
 
         <div className="mt-6 flex flex-wrap justify-center gap-3">
-          <Link href="/dashboard/user?tab=orders">
+          <Link href="/dashboard/user/orders">
             <Button className="bg-[#1b7a53] text-white hover:bg-[#145e40]">
               {isRefundRequired ? "View My Orders" : "Retry from My Orders"}
             </Button>
