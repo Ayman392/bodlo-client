@@ -21,7 +21,10 @@ import type { Category, Listing } from "@/types/marketplace";
 
 const CONDITION_OPTIONS = [
   { label: "All", value: "" },
+  { label: "New", value: "new" },
   { label: "Like New", value: "like-new" },
+  { label: "Used", value: "used" },
+  { label: "Refurbished", value: "refurbished" },
   { label: "Good", value: "good" },
   { label: "Fair", value: "fair" },
 ] as const;
