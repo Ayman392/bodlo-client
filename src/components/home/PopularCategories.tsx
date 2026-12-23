@@ -3,13 +3,18 @@
 import React, { useEffect, useId, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { AnimatePresence, LayoutGroup, motion } from "framer-motion";
-import { ArrowRight } from "lucide-react";
+import { ArrowRight, Package } from "lucide-react";
+import { categoriesApi, listingsApi } from "@/lib/api";
+import { formatBDT } from "@/lib/format";
 import { cn } from "@/lib/utils";
+import type { Category, Listing } from "@/types/marketplace";
 
 export interface CategoryTile {
   id: string;
   title: string;
   category: string;
+  price?: number;
+  location?: string;
   aspectRatio: number;
   href: string;
   src?: string;
@@ -18,6 +23,23 @@ export interface CategoryTile {
 }
 
 const GAP_PX = 12;
+const TILE_LIMIT = 9;
+const ASPECT_RATIOS = [
+  4 / 3,
+  5 / 7,
+  3 / 4,
+  1,
+  3 / 2,
+  4 / 5,
+  4 / 5,
+  4 / 3,
+  5 / 6,
+] as const;
+
+const SKELETON_TILES = ASPECT_RATIOS.slice(0, 6).map((aspectRatio, idx) => ({
+  id: `skeleton-${idx}`,
+  aspectRatio,
+}));
 
 function useLaneCount(
   ref: React.RefObject<HTMLDivElement | null>,
@@ -41,8 +63,11 @@ function useLaneCount(
   return lanes;
 }
 
-function distribute(items: CategoryTile[], lanes: number) {
-  const out: CategoryTile[][] = Array.from({ length: lanes }, () => []);
+function distribute<T extends { aspectRatio: number }>(
+  items: T[],
+  lanes: number
+): T[][] {
+  const out: T[][] = Array.from({ length: lanes }, () => []);
   const heights = new Array<number>(lanes).fill(0);
   for (const item of items) {
     let target = 0;
@@ -55,198 +80,70 @@ function distribute(items: CategoryTile[], lanes: number) {
   return out;
 }
 
-/* Placeholder layered SVG artwork for each Bodlo category (swap with real `src` photos anytime) */
-function Artwork({
-  bg,
-  c1,
-  c2,
-  shape,
-}: {
-  bg: string;
-  c1: string;
-  c2: string;
-  shape: "mountains" | "dunes" | "city" | "arches" | "waves" | "forest";
-}) {
-  const id = useId();
-  if (shape === "mountains") {
+function resolveCategoryName(listing: Listing): string {
+  if (typeof listing.categoryId === "object" && listing.categoryId?.name) {
+    return listing.categoryId.name;
+  }
+  if (listing.categorySlug) {
     return (
-      <svg viewBox="0 0 400 300" preserveAspectRatio="xMidYMid slice" className="block h-full w-full" aria-hidden="true">
-        <rect width="400" height="300" fill={bg} />
-        <circle cx="300" cy="80" r="26" fill="#fff6dc" opacity="0.9" />
-        <path d="M0 210 L80 120 L140 180 L220 90 L310 190 L360 150 L400 180 V300 H0Z" fill={c1} />
-        <path d="M0 250 L70 200 L150 240 L240 190 L330 245 L400 220 V300 H0Z" fill={c2} />
-      </svg>
+      listing.categorySlug.charAt(0).toUpperCase() +
+      listing.categorySlug.slice(1)
     );
   }
-  if (shape === "dunes") {
-    return (
-      <svg viewBox="0 0 300 400" preserveAspectRatio="xMidYMid slice" className="block h-full w-full" aria-hidden="true">
-        <rect width="300" height="400" fill={bg} />
-        <circle cx="90" cy="120" r="34" fill="#fff1c9" opacity="0.85" />
-        <path d="M0 260 Q90 210 170 250 T300 240 V400 H0Z" fill={c1} />
-        <path d="M0 310 Q110 270 200 315 T300 300 V400 H0Z" fill={c2} />
-        <path d="M0 360 Q120 330 300 365 V400 H0Z" fill="#8e4a2c" />
-      </svg>
-    );
-  }
-  if (shape === "city") {
-    return (
-      <svg viewBox="0 0 300 420" preserveAspectRatio="xMidYMid slice" className="block h-full w-full" aria-hidden="true">
-        <defs>
-          <linearGradient id={id} x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0" stopColor="#1b1f4b" />
-            <stop offset="1" stopColor="#e2708a" />
-          </linearGradient>
-        </defs>
-        <rect width="300" height="420" fill={`url(#${id})`} />
-        {[
-          [10, 220, 50],
-          [62, 160, 44],
-          [110, 250, 40],
-          [154, 120, 56],
-          [214, 200, 38],
-          [256, 170, 44],
-        ].map(([x, y, w]) => (
-          <g key={x}>
-            <rect x={x} y={y} width={w} height={420 - y} fill="#141633" />
-            {Array.from({ length: 6 }, (_, row) => (
-              <rect
-                key={row}
-                x={x + 8}
-                y={y + 16 + row * 28}
-                width={w - 16}
-                height="6"
-                fill="#ffd27a"
-                opacity={(row + x) % 3 === 0 ? 0.15 : 0.7}
-              />
-            ))}
-          </g>
-        ))}
-      </svg>
-    );
-  }
-  if (shape === "arches") {
-    return (
-      <svg viewBox="0 0 400 400" preserveAspectRatio="xMidYMid slice" className="block h-full w-full" aria-hidden="true">
-        <rect width="400" height="400" fill={bg} />
-        {[40, 160, 280].map((x) => (
-          <path key={x} d={`M${x} 400 V200 A40 40 0 0 1 ${x + 80} 200 V400Z`} fill={c1} />
-        ))}
-        <rect y="360" width="400" height="40" fill={c2} opacity="0.6" />
-      </svg>
-    );
-  }
-  if (shape === "waves") {
-    return (
-      <svg viewBox="0 0 400 260" preserveAspectRatio="xMidYMid slice" className="block h-full w-full" aria-hidden="true">
-        <defs>
-          <linearGradient id={id} x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0" stopColor="#ffb17a" />
-            <stop offset="1" stopColor="#ff7a8a" />
-          </linearGradient>
-        </defs>
-        <rect width="400" height="260" fill={`url(#${id})`} />
-        <circle cx="200" cy="140" r="40" fill="#fff0c2" />
-        <rect y="140" width="400" height="120" fill="#2b4a7a" />
-        {[160, 185, 210, 235].map((y) => (
-          <path
-            key={y}
-            d={`M0 ${y} Q50 ${y - 6} 100 ${y} T200 ${y} T300 ${y} T400 ${y}`}
-            stroke="#9cc3ff"
-            strokeOpacity="0.35"
-            strokeWidth="2"
-            fill="none"
-          />
-        ))}
-      </svg>
-    );
-  }
-  return (
-    <svg viewBox="0 0 300 380" preserveAspectRatio="xMidYMid slice" className="block h-full w-full" aria-hidden="true">
-      <rect width="300" height="380" fill={bg} />
-      {[
-        [20, 0.55, "#5e8f6b"],
-        [90, 0.7, "#3f6f50"],
-        [170, 0.6, "#5e8f6b"],
-        [230, 0.8, "#2f5a40"],
-        [55, 0.95, "#24452f"],
-        [150, 1, "#1d3a27"],
-      ].map(([x, s, c]) => {
-        const scale = s as number;
-        const cx = x as number;
-        const top = 380 - 300 * scale;
-        return <path key={`${cx}-${scale}`} d={`M${cx} ${top} L${cx + 60 * scale} 380 L${cx - 60 * scale} 380Z`} fill={c as string} />;
-      })}
-    </svg>
-  );
+  return "Marketplace";
 }
 
-const DEFAULT_ITEMS: CategoryTile[] = [
-  {
-    id: "smartphones",
-    title: "Smartphones",
-    category: "Electronics",
-    aspectRatio: 4 / 3,
-    href: "/listings?category=electronics&sub=smartphones",
-    content: <Artwork shape="mountains" bg="#9ab8e6" c1="#5470a8" c2="#2c3e6e" />,
-  },
-  {
-    id: "laptops",
-    title: "Laptops & PCs",
-    category: "Electronics",
-    aspectRatio: 5 / 7,
-    href: "/listings?category=electronics&sub=laptops",
-    content: <Artwork shape="city" bg="#1b1f4b" c1="#141633" c2="#ffd27a" />,
-  },
-  {
-    id: "furniture",
-    title: "Desks & Chairs",
-    category: "Furniture",
-    aspectRatio: 3 / 4,
-    href: "/listings?category=furniture",
-    content: <Artwork shape="dunes" bg="#f6d3a0" c1="#d98a4e" c2="#b8643a" />,
-  },
-  {
-    id: "books",
-    title: "Academic Books",
-    category: "Books",
-    aspectRatio: 1,
-    href: "/listings?category=books",
-    content: <Artwork shape="arches" bg="#efe2cf" c1="#c7a982" c2="#c7a982" />,
-  },
-  {
-    id: "bikes",
-    title: "Cycles & Gear",
-    category: "Bikes",
-    aspectRatio: 3 / 2,
-    href: "/listings?category=bikes",
-    content: <Artwork shape="waves" bg="#ffb17a" c1="#2b4a7a" c2="#9cc3ff" />,
-  },
-  {
-    id: "fashion",
-    title: "Pre-loved Fashion",
-    category: "Fashion",
-    aspectRatio: 4 / 5,
-    href: "/listings?category=fashion",
-    content: <Artwork shape="forest" bg="#cfe3d2" c1="#3f6f50" c2="#1d3a27" />,
-  },
-  {
-    id: "watches",
-    title: "Smartwatches",
-    category: "Electronics",
-    aspectRatio: 4 / 5,
-    href: "/listings?category=electronics&sub=watches",
-    content: <Artwork shape="arches" bg="#f2cfd1" c1="#b46f78" c2="#b46f78" />,
-  },
-  {
-    id: "audio",
-    title: "Headphones & Audio",
-    category: "Electronics",
-    aspectRatio: 4 / 3,
-    href: "/listings?category=electronics&sub=audio",
-    content: <Artwork shape="mountains" bg="#f5c1a5" c1="#a0607a" c2="#5a3557" />,
-  },
-];
+function mapListingToTile(listing: Listing, index: number): CategoryTile {
+  return {
+    id: listing._id,
+    title: listing.title,
+    category: resolveCategoryName(listing),
+    price: listing.price,
+    location: listing.location,
+    aspectRatio: ASPECT_RATIOS[index % ASPECT_RATIOS.length],
+    href: `/listings/${listing._id}`,
+    src: listing.images?.[0],
+    alt: listing.title,
+  };
+}
+
+function TileMedia({
+  src,
+  alt,
+  fallback,
+}: {
+  src?: string;
+  alt: string;
+  fallback?: React.ReactNode;
+}) {
+  const [failed, setFailed] = useState(false);
+
+  if (src && !failed) {
+    return (
+      <img
+        src={src}
+        alt={alt}
+        loading="lazy"
+        draggable={false}
+        onError={() => setFailed(true)}
+        className="block h-full w-full object-cover"
+      />
+    );
+  }
+
+  if (fallback) {
+    return <>{fallback}</>;
+  }
+
+  return (
+    <div className="flex h-full w-full flex-col items-center justify-center gap-2 bg-zinc-100 text-zinc-400 dark:bg-zinc-900 dark:text-zinc-600">
+      <Package className="size-8 stroke-[1.5]" />
+      <span className="max-w-[80%] truncate px-2 text-center text-xs">
+        {alt}
+      </span>
+    </div>
+  );
+}
 
 interface PopularCategoriesProps {
   items?: CategoryTile[];
@@ -257,7 +154,7 @@ interface PopularCategoriesProps {
 }
 
 export function PopularCategories({
-  items = DEFAULT_ITEMS,
+  items,
   columns = 3,
   minColumnWidth = 200,
   allLabel = "All",
@@ -266,26 +163,127 @@ export function PopularCategories({
   const uid = useId();
   const rootRef = useRef<HTMLDivElement>(null);
   const lanes = useLaneCount(rootRef, columns, minColumnWidth);
+  const hasCustomItems = Array.isArray(items);
 
-  const categories = useMemo(() => {
-    const seen: string[] = [];
-    for (const item of items) {
-      if (item.category && !seen.includes(item.category)) {
-        seen.push(item.category);
-      }
+  const [categories, setCategories] = useState<Category[]>([]);
+  const [remoteTiles, setRemoteTiles] = useState<CategoryTile[]>([]);
+  const [loading, setLoading] = useState(!hasCustomItems);
+  const [error, setError] = useState(false);
+  const [active, setActive] = useState("");
+  const [retryKey, setRetryKey] = useState(0);
+
+  const cacheRef = useRef<Map<string, CategoryTile[]>>(new Map());
+  const requestIdRef = useRef(0);
+
+  // Load real marketplace categories for filter pills
+  useEffect(() => {
+    if (hasCustomItems) return;
+    let cancelled = false;
+
+    categoriesApi
+      .getAll()
+      .then((res) => {
+        if (!cancelled) setCategories(res.data ?? []);
+      })
+      .catch(() => {
+        if (!cancelled) setCategories([]);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [hasCustomItems]);
+
+  // Load real approved listings whenever the active category changes
+  useEffect(() => {
+    if (hasCustomItems) return;
+
+    const reqId = ++requestIdRef.current;
+    const cached = cacheRef.current.get(active);
+    if (cached) {
+      setRemoteTiles(cached);
+      setError(false);
+      setLoading(false);
+      return;
     }
-    return seen;
-  }, [items]);
 
-  const [active, setActive] = useState(allLabel);
+    setLoading(true);
+    setError(false);
 
-  const visible = useMemo(
-    () =>
-      active === allLabel
+    listingsApi
+      .list({
+        category: active || undefined,
+        sort: "popular",
+        page: 1,
+        limit: TILE_LIMIT,
+      })
+      .then((res) => {
+        if (reqId !== requestIdRef.current) return;
+        const mapped = (res.data ?? []).map(mapListingToTile);
+        cacheRef.current.set(active, mapped);
+        setRemoteTiles(mapped);
+      })
+      .catch(() => {
+        if (reqId !== requestIdRef.current) return;
+        setRemoteTiles([]);
+        setError(true);
+      })
+      .finally(() => {
+        if (reqId === requestIdRef.current) {
+          setLoading(false);
+        }
+      });
+  }, [active, hasCustomItems, retryKey]);
+
+  const tabs = useMemo(() => {
+    if (hasCustomItems && items) {
+      const seen: string[] = [];
+      for (const item of items) {
+        if (item.category && !seen.includes(item.category)) {
+          seen.push(item.category);
+        }
+      }
+      return [
+        { label: allLabel, value: "" },
+        ...seen.map((name) => ({ label: name, value: name })),
+      ];
+    }
+
+    const activeCategories = categories.filter((cat) => cat.isActive !== false);
+    const hasCounts = activeCategories.some(
+      (cat) => typeof cat.listingCount === "number" && cat.listingCount > 0
+    );
+    const filteredCategories = hasCounts
+      ? activeCategories.filter(
+          (cat) =>
+            cat.listingCount === undefined || cat.listingCount > 0
+        )
+      : activeCategories;
+
+    return [
+      { label: allLabel, value: "" },
+      ...filteredCategories.map((cat) => ({
+        label: cat.name,
+        value: cat.slug || cat._id,
+      })),
+    ];
+  }, [hasCustomItems, items, categories, allLabel]);
+
+  const visible = useMemo(() => {
+    if (hasCustomItems && items) {
+      return active === ""
         ? items
-        : items.filter((item) => item.category === active),
-    [items, active, allLabel]
-  );
+        : items.filter((item) => item.category === active);
+    }
+    return remoteTiles;
+  }, [hasCustomItems, items, active, remoteTiles]);
+
+  const activeTabLabel =
+    tabs.find((tab) => tab.value === active)?.label ?? allLabel;
+  const browseHref =
+    !hasCustomItems && active
+      ? `/listings?category=${encodeURIComponent(active)}`
+      : "/listings";
 
   return (
     <section
@@ -307,10 +305,10 @@ export function PopularCategories({
           </div>
 
           <Link
-            href="/listings"
+            href={browseHref}
             className="inline-flex items-center gap-1.5 text-sm font-medium text-zinc-700 transition-colors hover:text-[#1b7a53] dark:text-zinc-300 dark:hover:text-emerald-400"
           >
-            Browse all listings
+            {active ? `Browse all ${activeTabLabel}` : "Browse all listings"}
             <ArrowRight className="size-4" />
           </Link>
         </div>
@@ -319,14 +317,14 @@ export function PopularCategories({
           {/* Filter Chips with Gliding Pill */}
           <fieldset className="-mx-1 mb-5 flex min-w-0 gap-1 overflow-x-auto px-1 py-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
             <legend className="sr-only">Filter by category</legend>
-            {[allLabel, ...categories].map((name) => {
-              const selected = name === active;
+            {tabs.map((tab) => {
+              const selected = tab.value === active;
               return (
                 <button
-                  key={name}
+                  key={tab.value || "__all__"}
                   type="button"
                   aria-pressed={selected}
-                  onClick={() => setActive(name)}
+                  onClick={() => setActive(tab.value)}
                   className={cn(
                     "relative h-8 shrink-0 cursor-pointer rounded-full px-3.5 text-xs font-medium outline-none transition-colors focus-visible:ring-2 focus-visible:ring-[#1b7a53]",
                     selected
@@ -342,69 +340,134 @@ export function PopularCategories({
                       className="absolute inset-0 rounded-full bg-zinc-900 dark:bg-zinc-100"
                     />
                   )}
-                  <span className="relative z-10">{name}</span>
+                  <span className="relative z-10">{tab.label}</span>
                 </button>
               );
             })}
           </fieldset>
 
-          {/* True Masonry Grid — Text Revealed ONLY on Hover */}
+          {/* True Masonry Grid — Product Photos with Hover Details */}
           <div ref={rootRef}>
-            <div className="flex items-start gap-3">
-              {distribute(visible, lanes).map((lane, laneIndex) => (
-                <ul
-                  key={laneIndex}
-                  className="m-0 flex min-w-0 flex-1 flex-col gap-3 p-0"
+            {loading ? (
+              <div className="flex items-start gap-3">
+                {distribute(SKELETON_TILES, lanes).map((lane, laneIndex) => (
+                  <div
+                    key={laneIndex}
+                    className="flex min-w-0 flex-1 flex-col gap-3"
+                  >
+                    {lane.map((tile) => (
+                      <div
+                        key={tile.id}
+                        className="w-full animate-pulse rounded-xl bg-zinc-200 dark:bg-zinc-900"
+                        style={{ aspectRatio: tile.aspectRatio }}
+                      />
+                    ))}
+                  </div>
+                ))}
+              </div>
+            ) : error ? (
+              <div className="rounded-2xl border border-dashed border-[#1b7a53]/30 bg-zinc-50/70 px-6 py-14 text-center dark:border-[#1b7a53]/40 dark:bg-zinc-900/40">
+                <p className="text-sm font-medium text-zinc-900 dark:text-white">
+                  Could not load products right now.
+                </p>
+                <button
+                  type="button"
+                  onClick={() => setRetryKey((k) => k + 1)}
+                  className="mt-4 inline-flex h-9 cursor-pointer items-center rounded-full border border-[#1b7a53]/30 px-4 text-xs font-medium text-[#1b7a53] transition-colors hover:bg-[#1b7a53] hover:text-white dark:text-emerald-400 dark:hover:bg-emerald-500 dark:hover:text-zinc-950"
                 >
-                  <AnimatePresence initial={false} mode="popLayout">
-                    {lane.map((item) => (
-                      <motion.li
-                        key={item.id}
-                        layoutId={`${uid}-tile-${item.id}`}
-                        initial={{ opacity: 0, scale: 0.94 }}
-                        animate={{ opacity: 1, scale: 1 }}
-                        exit={{ opacity: 0, scale: 0.94 }}
-                        transition={{
-                          layout: { type: "spring", stiffness: 360, damping: 32 },
-                          duration: 0.2,
-                        }}
-                        className="list-none"
-                      >
-                        <Link
-                          href={item.href}
-                          className="group/tile relative block w-full overflow-hidden rounded-xl bg-zinc-200 text-left outline-none focus-visible:ring-2 focus-visible:ring-[#1b7a53] dark:bg-zinc-900"
-                          style={{ aspectRatio: item.aspectRatio }}
+                  Try again
+                </button>
+              </div>
+            ) : visible.length === 0 ? (
+              <div className="rounded-2xl border border-dashed border-[#1b7a53]/30 bg-zinc-50/70 px-6 py-14 text-center dark:border-[#1b7a53]/40 dark:bg-zinc-900/40">
+                <Package className="mx-auto size-8 text-[#1b7a53]/60 dark:text-emerald-400/60" />
+                <p className="mt-3 text-sm font-medium text-zinc-900 dark:text-white">
+                  {active
+                    ? `No approved products in ${activeTabLabel} yet`
+                    : "No approved products available yet"}
+                </p>
+                <p className="mt-1 text-xs text-zinc-500 dark:text-zinc-400">
+                  Approved listings added by sellers will appear here automatically.
+                </p>
+                <div className="mt-4 flex flex-wrap justify-center gap-2">
+                  {active && (
+                    <button
+                      type="button"
+                      onClick={() => setActive("")}
+                      className="inline-flex h-9 cursor-pointer items-center rounded-full border border-zinc-300 px-4 text-xs font-medium text-zinc-700 transition-colors hover:border-[#1b7a53] hover:text-[#1b7a53] dark:border-zinc-700 dark:text-zinc-300"
+                    >
+                      Show all categories
+                    </button>
+                  )}
+                  <Link
+                    href="/listings"
+                    className="inline-flex h-9 items-center rounded-full bg-[#1b7a53] px-4 text-xs font-medium text-white transition-colors hover:bg-[#145e40]"
+                  >
+                    Browse listings
+                  </Link>
+                </div>
+              </div>
+            ) : (
+              <div className="flex items-start gap-3">
+                {distribute(visible, lanes).map((lane, laneIndex) => (
+                  <ul
+                    key={laneIndex}
+                    className="m-0 flex min-w-0 flex-1 flex-col gap-3 p-0"
+                  >
+                    <AnimatePresence initial={false} mode="popLayout">
+                      {lane.map((item) => (
+                        <motion.li
+                          key={item.id}
+                          layoutId={`${uid}-tile-${item.id}`}
+                          initial={{ opacity: 0, scale: 0.94 }}
+                          animate={{ opacity: 1, scale: 1 }}
+                          exit={{ opacity: 0, scale: 0.94 }}
+                          transition={{
+                            layout: { type: "spring", stiffness: 360, damping: 32 },
+                            duration: 0.2,
+                          }}
+                          className="list-none"
                         >
-                          {/* Media layer with subtle zoom on hover */}
-                          <span className="block h-full w-full transition-transform duration-500 ease-out group-hover/tile:scale-[1.06]">
-                            {item.src ? (
-                              <img
+                          <Link
+                            href={item.href}
+                            className="group/tile relative block w-full overflow-hidden rounded-xl bg-zinc-200 text-left outline-none focus-visible:ring-2 focus-visible:ring-[#1b7a53] dark:bg-zinc-900"
+                            style={{ aspectRatio: item.aspectRatio }}
+                          >
+                            {/* Media layer with subtle zoom on hover */}
+                            <span className="block h-full w-full transition-transform duration-500 ease-out group-hover/tile:scale-[1.06]">
+                              <TileMedia
+                                key={item.src ?? item.id}
                                 src={item.src}
                                 alt={item.alt ?? item.title}
-                                draggable={false}
-                                className="block h-full w-full object-cover"
+                                fallback={item.content}
                               />
-                            ) : (
-                              item.content
-                            )}
-                          </span>
+                            </span>
 
-                          {/* Hover-only Caption Overlay */}
-                          <span className="pointer-events-none absolute inset-x-0 bottom-0 flex translate-y-1 flex-col gap-0.5 bg-gradient-to-t from-black/75 via-black/30 to-transparent px-3.5 pb-3 pt-10 text-white opacity-0 transition-all duration-300 ease-out group-hover/tile:translate-y-0 group-hover/tile:opacity-100 group-focus-visible/tile:translate-y-0 group-focus-visible/tile:opacity-100">
-                            <span className="truncate text-sm font-medium">
-                              {item.title}
+                            {/* Hover-only Caption Overlay */}
+                            <span className="pointer-events-none absolute inset-x-0 bottom-0 flex translate-y-1 flex-col gap-0.5 bg-gradient-to-t from-black/80 via-black/35 to-transparent px-3.5 pb-3 pt-12 text-white opacity-0 transition-all duration-300 ease-out group-hover/tile:translate-y-0 group-hover/tile:opacity-100 group-focus-visible/tile:translate-y-0 group-focus-visible/tile:opacity-100">
+                              <span className="truncate text-sm font-medium">
+                                {item.title}
+                              </span>
+                              <span className="flex items-center gap-1.5 truncate text-xs text-white/80">
+                                {typeof item.price === "number" && (
+                                  <>
+                                    <span className="font-semibold tabular-nums text-emerald-300">
+                                      {formatBDT(item.price)}
+                                    </span>
+                                    <span aria-hidden="true">·</span>
+                                  </>
+                                )}
+                                <span className="truncate">{item.category}</span>
+                              </span>
                             </span>
-                            <span className="truncate text-xs text-white/75">
-                              {item.category}
-                            </span>
-                          </span>
-                        </Link>
-                      </motion.li>
-                    ))}
-                  </AnimatePresence>
-                </ul>
-              ))}
-            </div>
+                          </Link>
+                        </motion.li>
+                      ))}
+                    </AnimatePresence>
+                  </ul>
+                ))}
+              </div>
+            )}
           </div>
         </LayoutGroup>
       </div>
