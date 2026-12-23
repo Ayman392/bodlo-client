@@ -3,6 +3,7 @@
 /* Bodlo community marketplace hero: a crowd walks past, a marketplace moment pops
    over one person, Bodlo Assistant types a quick summary, an offer flies along an arc,
    and a verified confirmation comes back. */
+import Link from "next/link";
 import { useEffect, useRef } from "react";
 import { animate, stagger } from "framer-motion";
 
@@ -88,7 +89,6 @@ const DEFAULT_DATA: Reach[] = [
 ];
 
 const CSS = `
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Source+Serif+4:ital,opsz,wght@0,8..60,400..600;1,8..60,400..600&display=swap');
 .rch{--base:#f4f8f5;--c1:#b5d98c;--c2:#8cc5a6;--c3:#c6e4f1;--c4:#eef5e2;--ac:27,122,83;--route2:#145e40;--tint:#e8f3ee;--rline:#cfe4d8;--route:rgb(var(--ac));--panel:#fbfdfb;--ink:#11241c;--ink2:#504e49;--muted:#6b6a65}
 .rch,.rch *{box-sizing:border-box}
 .rch{position:relative;width:100%;height:100vh;min-height:840px;overflow:hidden;background:transparent;color:var(--ink);font-family:var(--font-inter),Inter,ui-sans-serif,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
@@ -110,7 +110,7 @@ const CSS = `
 .rch .hero{position:absolute;z-index:6;left:0;right:0;top:48px;text-align:center;padding:0 16px}
 .rch .kick{display:inline-flex;align-items:center;gap:10px;font-size:12px;font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:var(--ink2)}
 .rch .kick i{width:6px;height:6px;border-radius:50%;background:var(--route);box-shadow:0 0 0 4px rgba(var(--ac),.16)}
-.rch h1{margin:18px 0 0;font-family:"Source Serif 4",ui-serif,Georgia,serif;font-size:clamp(42px, 6.2vw, 84px);line-height:1.05;letter-spacing:-2.4px;font-weight:400}
+.rch h1{margin:18px 0 0;font-family:var(--font-source-serif-4),"Source Serif 4",ui-serif,Georgia,serif;font-size:clamp(42px, 6.2vw, 84px);line-height:1.05;letter-spacing:-2.4px;font-weight:400}
 .rch h1 .w{display:inline-block}
 .rch h1 em{font-style:italic;color:var(--route)}
 .rch .ph{position:relative;white-space:nowrap}
@@ -127,7 +127,7 @@ const CSS = `
 .rch .compose{position:absolute;z-index:5;left:50%;top:442px;pointer-events:none}
 .rch .cen{position:absolute;left:0;top:0;transform:translateX(-50%);width:max-content}
 .rch .cbox{display:flex;align-items:center;gap:8px;height:30px;padding:0 13px 0 5px;border-radius:999px;background:rgba(251,253,251,.94);border:1px solid rgba(27,122,83,.15);box-shadow:0 14px 30px -14px rgba(30,40,35,.4);font-size:13px;white-space:nowrap;transform:scale(0);transform-origin:50% 0}
-.rch .cbox .lab{height:20px;padding:0 8px;border-radius:999px;background:var(--tint);color:var(--route2);font:500 11px/20px "JetBrains Mono",ui-monospace,monospace}
+.rch .cbox .lab{height:20px;padding:0 8px;border-radius:999px;background:var(--tint);color:var(--route2);font-weight:500;font-size:11px;line-height:20px;font-family:var(--font-jetbrains-mono),"JetBrains Mono",ui-monospace,monospace}
 .rch .caret{width:1.5px;height:14px;margin-left:-6px;background:var(--route);animation:rch-blink 1s steps(1) infinite}
 @keyframes rch-blink{50%{opacity:0}}
 .rch .crowd{position:absolute;z-index:2;left:0;right:0;top:492px;height:360px;pointer-events:none}
@@ -733,12 +733,12 @@ export function BodloHero({
           secure SSLCommerz checkout, real-time chat, and our AI shopping assistant.
         </p>
         <div className="ctas">
-          <a className="btn pri" href="/register">
+          <Link className="btn pri" href="/register">
             Start Selling
-          </a>
-          <a className="btn" href="/listings">
+          </Link>
+          <Link className="btn" href="/listings">
             Explore Listings
-          </a>
+          </Link>
         </div>
       </main>
 
