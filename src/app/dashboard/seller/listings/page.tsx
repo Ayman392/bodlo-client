@@ -17,6 +17,7 @@ import {
   type SyntheticEvent,
 } from "react";
 import { toast } from "sonner";
+import { ConfirmDialog } from "@/components/dashboard/ConfirmDialog";
 import { useDashboardAnimations } from "@/components/dashboard/DashboardMotion";
 import { ImageUploader } from "@/components/dashboard/ImageUploader";
 import {
@@ -46,6 +47,7 @@ function SellerListingsContent() {
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");
   const [deletingId, setDeletingId] = useState<string | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<Listing | null>(null);
 
   // Edit modal state
   const [editing, setEditing] = useState<Listing | null>(null);
@@ -83,7 +85,11 @@ function SellerListingsContent() {
     }
     return [
       { label: "All", value: "all", count: listings.length },
-      { label: "Approved", value: "approved", count: (counts.approved ?? 0) + (counts.active ?? 0) },
+      {
+        label: "Approved",
+        value: "approved",
+        count: (counts.approved ?? 0) + (counts.active ?? 0),
+      },
       { label: "Pending", value: "pending", count: counts.pending ?? 0 },
       { label: "Sold", value: "sold", count: counts.sold ?? 0 },
       { label: "Rejected", value: "rejected", count: counts.rejected ?? 0 },
@@ -168,31 +174,43 @@ function SellerListingsContent() {
     }
   };
 
-  const handleDelete = async (listing: Listing) => {
-    if (listing.status === "sold") return;
-    if (!window.confirm(`Delete "${listing.title}" permanently?`)) return;
+  const handleConfirmDelete = async () => {
+    if (!deleteTarget || deleteTarget.status === "sold") return;
+    const target = deleteTarget;
 
     try {
-      setDeletingId(listing._id);
-      await listingsApi.remove(listing._id);
+      setDeletingId(target._id);
+      await listingsApi.remove(target._id);
       invalidateDashboardCache("seller:listings");
       invalidateDashboardCache("seller:analytics");
       invalidateDashboardCache("admin:listings");
       toast.success("Listing deleted.");
-      setListings((prev) => (prev ?? []).filter((item) => item._id !== listing._id));
+      setListings((prev) =>
+        (prev ?? []).filter((item) => item._id !== target._id)
+      );
     } catch (err) {
       toast.error(
         err instanceof Error ? err.message : "Failed to delete listing"
       );
     } finally {
       setDeletingId(null);
+      setDeleteTarget(null);
     }
   };
 
   const handleExportCsv = () => {
     exportRowsToCsv(
       "bodlo-seller-listings.csv",
-      ["ID", "Title", "Category", "Price (BDT)", "Condition", "Status", "Views", "Created"],
+      [
+        "ID",
+        "Title",
+        "Category",
+        "Price (BDT)",
+        "Condition",
+        "Status",
+        "Views",
+        "Created",
+      ],
       filteredListings.map((item) => {
         const categoryName =
           typeof item.categoryId === "object" && item.categoryId
@@ -316,7 +334,7 @@ function SellerListingsContent() {
                         className="transition-colors hover:bg-muted/40"
                       >
                         <td className="px-4 py-3">
-                          <div className="flex items-center gap-3 min-w-[220px]">
+                          <div className="flex min-w-[220px] items-center gap-3">
                             {item.images?.[0] ? (
                               <img
                                 src={item.images[0]}
@@ -397,7 +415,9 @@ function SellerListingsContent() {
                               variant="outline"
                               size="sm"
                               disabled={isSold || isDeleting}
-                              onClick={() => void handleDelete(item)}
+                              onClick={() => {
+                                if (!isSold) setDeleteTarget(item);
+                              }}
                               title="Delete listing"
                               aria-label="Delete listing"
                               className="size-8 p-0 text-rose-600 hover:bg-rose-500/10 hover:text-rose-700 dark:text-rose-400"
@@ -581,6 +601,19 @@ function SellerListingsContent() {
           </div>
         </div>
       )}
+
+      <ConfirmDialog
+        open={Boolean(deleteTarget)}
+        title="Delete listing?"
+        description={`Permanently delete "${deleteTarget?.title ?? "this listing"}"? This action cannot be undone.`}
+        confirmLabel="Delete Listing"
+        variant="destructive"
+        loading={Boolean(deleteTarget && deletingId === deleteTarget._id)}
+        onConfirm={() => void handleConfirmDelete()}
+        onCancel={() => {
+          if (!deletingId) setDeleteTarget(null);
+        }}
+      />
     </div>
   );
 }
