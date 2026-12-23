@@ -28,6 +28,7 @@ type NavItem = {
 
 type ProductCard = {
   title: string;
+  href: string;
   description?: string;
   mediaType?: "component" | "image";
   imageSrc?: string;
@@ -63,63 +64,78 @@ type BodloNavbarProps = {
 
 const navItems: NavItem[] = [
   { label: "Home", href: "/" },
-  { label: "Browse", panelId: "product" },
-  { label: "Categories", panelId: "solution" },
+  { label: "Browse", href: "/listings", panelId: "product" },
+  { label: "Categories", href: "/categories", panelId: "solution" },
   { label: "About", href: "/about" },
   { label: "Contact", href: "/contact" },
-];
-
-const defaultNotifications: NotificationItem[] = [
-  {
-    id: "1",
-    title: "Listing Approved",
-    description: "Your iPhone 14 Pro listing is now live on Bodlo.",
-    timeAgo: "2m ago",
-    isRead: false,
-    href: "/dashboard/seller/listings",
-  },
-  {
-    id: "2",
-    title: "New Order Received",
-    description: "A buyer completed payment for your MacBook Air M1.",
-    timeAgo: "1h ago",
-    isRead: false,
-    href: "/dashboard/seller/sales",
-  },
-  {
-    id: "3",
-    title: "Price Drop Alert",
-    description: "An item in your wishlist just dropped in price.",
-    timeAgo: "3h ago",
-    isRead: false,
-    href: "/dashboard/user",
-  },
 ];
 
 const menuPanels: MenuPanel[] = [
   {
     id: "product",
     items: [
-      { title: "Featured", mediaType: "component", component: <ChatPreview /> },
-      { title: "Assistant", mediaType: "component", component: <BuildPreview /> },
-      { title: "Electronics", description: "Phones, laptops, cameras, and accessories." },
-      { title: "Furniture", description: "Desks, chairs, and home essentials." },
+      {
+        title: "Featured",
+        href: "/listings",
+        mediaType: "component",
+        component: <ChatPreview />,
+      },
+      {
+        title: "Assistant",
+        href: "/listings",
+        mediaType: "component",
+        component: <BuildPreview />,
+      },
+      {
+        title: "Electronics",
+        href: "/listings?category=electronics",
+        description: "Phones, laptops, cameras, and accessories.",
+      },
+      {
+        title: "Furniture",
+        href: "/listings?category=furniture",
+        description: "Desks, chairs, and home essentials.",
+      },
     ],
   },
   {
     id: "solution",
     items: [
-      { title: "Verified Sellers", description: "Admin-approved accounts for safer buying and selling." },
-      { title: "Secure Payments", description: "Server-verified SSLCommerz checkout and receipts." },
-      { title: "Community Reviews", description: "Trusted ratings from real delivered orders." },
+      {
+        title: "Verified Sellers",
+        href: "/categories",
+        description: "Admin-approved accounts for safer buying and selling.",
+      },
+      {
+        title: "Secure Payments",
+        href: "/categories",
+        description: "Server-verified SSLCommerz checkout and receipts.",
+      },
+      {
+        title: "Community Reviews",
+        href: "/categories",
+        description: "Trusted ratings from real delivered orders.",
+      },
     ],
   },
   {
     id: "pricing",
     items: [
-      { title: "Buyers", description: "Browse, wishlist, and purchase verified pre-owned goods." },
-      { title: "Sellers", description: "Apply to become a seller and list products fast." },
-      { title: "Admin", description: "Full moderation, analytics, and platform controls." },
+      {
+        title: "Buyers",
+        href: "/listings",
+        description: "Browse, wishlist, and purchase verified pre-owned goods.",
+      },
+      {
+        title: "Sellers",
+        href: "/register",
+        description: "Apply to become a seller and list products fast.",
+      },
+      {
+        title: "Admin",
+        href: "/dashboard/admin",
+        description: "Full moderation, analytics, and platform controls.",
+      },
     ],
   },
 ];
@@ -247,15 +263,27 @@ function BuildPreview() {
   );
 }
 
-function PanelCard({ item, compact = false }: { item: ProductCard; compact?: boolean }) {
+function PanelCard({
+  item,
+  compact = false,
+  onSelect,
+}: {
+  item: ProductCard;
+  compact?: boolean;
+  onSelect?: () => void;
+}) {
   if (item.component || item.imageSrc) {
     return (
-      <div className="group relative flex h-[180px] flex-col justify-between overflow-hidden rounded-xl border border-zinc-900 bg-zinc-950/40 p-3 transition-all duration-300 hover:border-zinc-800 hover:bg-zinc-900/15">
+      <Link
+        href={item.href}
+        onClick={onSelect}
+        className="group relative flex h-[180px] flex-col justify-between overflow-hidden rounded-xl border border-zinc-900 bg-zinc-950/40 p-3 transition-all duration-300 hover:border-zinc-800 hover:bg-zinc-900/15"
+      >
         <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_50%_0%,rgba(27,122,83,0.12),transparent_55%)] opacity-0 transition-opacity group-hover:opacity-100" />
         {item.mediaType === "image" && item.imageSrc ? (
           <img
             src={item.imageSrc}
-            alt=""
+            alt={item.title}
             className="relative z-10 h-full w-full rounded-lg object-cover"
           />
         ) : (
@@ -264,13 +292,14 @@ function PanelCard({ item, compact = false }: { item: ProductCard; compact?: boo
         <span className="relative z-10 mt-auto block text-center text-xs font-medium text-zinc-400 transition-colors group-hover:text-white">
           {item.title}
         </span>
-      </div>
+      </Link>
     );
   }
 
   return (
-    <a
-      href="#"
+    <Link
+      href={item.href}
+      onClick={onSelect}
       className={
         compact
           ? "group relative flex h-[86px] flex-col justify-center overflow-hidden rounded-xl border border-zinc-900 bg-zinc-950/40 p-3 transition-all hover:border-zinc-800 hover:bg-zinc-900/15"
@@ -291,20 +320,26 @@ function PanelCard({ item, compact = false }: { item: ProductCard; compact?: boo
           Explore <ArrowRight className="ml-1 inline size-3" />
         </span>
       )}
-    </a>
+    </Link>
   );
 }
 
-function DropdownPanel({ panel }: { panel: MenuPanel }) {
+function DropdownPanel({
+  panel,
+  onSelect,
+}: {
+  panel: MenuPanel;
+  onSelect?: () => void;
+}) {
   if (panel.id === "product") {
     const [chat, build, imagine, voice] = panel.items;
     return (
       <div className="grid grid-cols-[1.2fr_1.2fr_1fr] gap-4 bg-black p-4">
-        <PanelCard item={chat} />
-        <PanelCard item={build} />
+        <PanelCard item={chat} onSelect={onSelect} />
+        <PanelCard item={build} onSelect={onSelect} />
         <div className="flex flex-col gap-2">
-          <PanelCard item={imagine} compact />
-          <PanelCard item={voice} compact />
+          <PanelCard item={imagine} compact onSelect={onSelect} />
+          <PanelCard item={voice} compact onSelect={onSelect} />
         </div>
       </div>
     );
@@ -313,7 +348,7 @@ function DropdownPanel({ panel }: { panel: MenuPanel }) {
   return (
     <div className="grid grid-cols-3 gap-4 bg-black p-4">
       {panel.items.map((item) => (
-        <PanelCard key={item.title} item={item} />
+        <PanelCard key={item.title} item={item} onSelect={onSelect} />
       ))}
     </div>
   );
@@ -334,6 +369,7 @@ export default function BodloNavbar({
   } = useAuth();
 
   const authLoading = propUser === undefined && isLoading;
+  const authUserId = authUser?._id || authUser?.id || null;
 
   const resolvedUser: NavbarUser | null =
     propUser !== undefined
@@ -355,7 +391,7 @@ export default function BodloNavbar({
 
   const [notifOpen, setNotifOpen] = useState(false);
   const [notifications, setNotifications] = useState<NotificationItem[]>(
-    initialNotifications ?? defaultNotifications
+    initialNotifications ?? []
   );
   const [serverUnreadCount, setServerUnreadCount] = useState<number | null>(
     null
@@ -391,11 +427,14 @@ export default function BodloNavbar({
   };
 
   useEffect(() => {
-    if (authUser && !initialNotifications) {
+    if (authUserId && !initialNotifications) {
       void loadLiveNotifications();
+    } else if (!authUserId && !initialNotifications) {
+      setNotifications([]);
+      setServerUnreadCount(null);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [authUser?._id]);
+  }, [authUserId]);
 
   useEffect(() => {
     function handleClickOutside(e: MouseEvent) {
@@ -577,7 +616,7 @@ export default function BodloNavbar({
                           notifications.map((item) => (
                             <Link
                               key={item.id}
-                              href={item.href || "#"}
+                              href={item.href || getDashboardHref(resolvedUser.role)}
                               onClick={() => {
                                 setNotifOpen(false);
                                 void markAsRead(item.id);
@@ -684,13 +723,15 @@ export default function BodloNavbar({
                         >
                           My Orders
                         </Link>
-                        <Link
-                          href={`${getDashboardHref(resolvedUser.role)}/profile`}
-                          onClick={() => setAccountOpen(false)}
-                          className="block px-4 py-2 text-sm font-medium text-zinc-800 transition-colors hover:bg-zinc-100 dark:text-zinc-100 dark:hover:bg-zinc-900"
-                        >
-                          Profile Settings
-                        </Link>
+                        {resolvedUser.role !== "admin" && (
+                          <Link
+                            href={`${getDashboardHref(resolvedUser.role)}/profile`}
+                            onClick={() => setAccountOpen(false)}
+                            className="block px-4 py-2 text-sm font-medium text-zinc-800 transition-colors hover:bg-zinc-100 dark:text-zinc-100 dark:hover:bg-zinc-900"
+                          >
+                            Profile Settings
+                          </Link>
+                        )}
                       </div>
 
                       <div className="border-t border-zinc-200 py-1.5 dark:border-zinc-800">
@@ -769,20 +810,32 @@ export default function BodloNavbar({
             <nav className="flex items-center gap-3 text-xs font-medium text-zinc-400">
               {navItems.map((item) =>
                 item.panelId ? (
-                  <button
+                  <div
                     key={item.label}
-                    type="button"
                     onMouseEnter={() => handleMenuEnter(item.panelId!)}
-                    onClick={() => toggleMenu(item.panelId!)}
-                    className={`flex cursor-pointer items-center gap-1 rounded-md px-2.5 py-1 outline-none transition-all hover:text-white ${activeMenu === item.panelId ? "bg-[#18181b] text-white" : "text-zinc-400"
+                    className={`flex items-center rounded-md transition-all ${activeMenu === item.panelId ? "bg-[#18181b] text-white" : "text-zinc-400"
                       }`}
                   >
-                    {item.label}
-                    <ChevronDown
-                      className={`h-3.5 w-3.5 opacity-70 transition-transform duration-300 ${activeMenu === item.panelId ? "rotate-180" : ""
-                        }`}
-                    />
-                  </button>
+                    <Link
+                      href={item.href || "/listings"}
+                      onClick={() => setActiveMenu(null)}
+                      className="whitespace-nowrap py-1 pl-2.5 pr-1 transition-colors hover:text-white"
+                    >
+                      {item.label}
+                    </Link>
+                    <button
+                      type="button"
+                      onClick={() => toggleMenu(item.panelId!)}
+                      aria-label={`Toggle ${item.label} menu`}
+                      aria-expanded={activeMenu === item.panelId}
+                      className="cursor-pointer py-1 pr-2 outline-none transition-colors hover:text-white"
+                    >
+                      <ChevronDown
+                        className={`h-3.5 w-3.5 opacity-70 transition-transform duration-300 ${activeMenu === item.panelId ? "rotate-180" : ""
+                          }`}
+                      />
+                    </button>
+                  </div>
                 ) : (
                   <Link
                     key={item.label}
@@ -815,7 +868,10 @@ export default function BodloNavbar({
                 transition={{ duration: 0.18 }}
                 className="overflow-hidden border-t border-zinc-900 bg-black"
               >
-                <DropdownPanel panel={activePanel} />
+                <DropdownPanel
+                  panel={activePanel}
+                  onSelect={() => setActiveMenu(null)}
+                />
               </motion.div>
             )}
           </AnimatePresence>
@@ -864,7 +920,7 @@ export default function BodloNavbar({
                   return (
                     <Link
                       key={item.label}
-                      href={item.href || "#"}
+                      href={item.href || "/"}
                       onClick={() => setMobileOpen(false)}
                       className="flex items-center justify-between rounded-lg px-3 py-2 text-sm text-zinc-300 hover:bg-white/10 hover:text-white"
                     >
@@ -893,15 +949,30 @@ export default function BodloNavbar({
                           className="overflow-hidden"
                         >
                           <div className="mx-3 mb-2 grid gap-2 border-l border-white/10 pl-3 pt-1">
+                            {item.href && (
+                              <Link
+                                href={item.href}
+                                onClick={() => setMobileOpen(false)}
+                                className="flex items-center gap-1 rounded-md px-3 py-2 text-sm font-medium text-emerald-400 hover:bg-white/5"
+                              >
+                                View all {item.label.toLowerCase()}
+                                <ArrowRight className="size-3.5" />
+                              </Link>
+                            )}
                             {panel.items.map((panelItem) => (
-                              <a key={panelItem.title} href="#" className="rounded-md px-3 py-2 hover:bg-white/5">
+                              <Link
+                                key={panelItem.title}
+                                href={panelItem.href}
+                                onClick={() => setMobileOpen(false)}
+                                className="rounded-md px-3 py-2 hover:bg-white/5"
+                              >
                                 <span className="block text-sm font-medium text-white">{panelItem.title}</span>
                                 {panelItem.description && (
                                   <span className="mt-0.5 block text-xs leading-5 text-zinc-500">
                                     {panelItem.description}
                                   </span>
                                 )}
-                              </a>
+                              </Link>
                             ))}
                           </div>
                         </motion.div>
@@ -939,13 +1010,15 @@ export default function BodloNavbar({
                         My Listings
                       </Link>
                     )}
-                    <Link
-                      href={`${getDashboardHref(resolvedUser.role)}/profile`}
-                      onClick={() => setMobileOpen(false)}
-                      className="rounded-lg px-3 py-2 text-sm text-zinc-200 hover:bg-white/10"
-                    >
-                      Profile Settings
-                    </Link>
+                    {resolvedUser.role !== "admin" && (
+                      <Link
+                        href={`${getDashboardHref(resolvedUser.role)}/profile`}
+                        onClick={() => setMobileOpen(false)}
+                        className="rounded-lg px-3 py-2 text-sm text-zinc-200 hover:bg-white/10"
+                      >
+                        Profile Settings
+                      </Link>
+                    )}
                     <button
                       type="button"
                       onClick={() => {
