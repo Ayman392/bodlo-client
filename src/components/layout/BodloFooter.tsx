@@ -669,7 +669,7 @@ const DEFAULT_COLUMNS: FooterColumn[] = [
     links: [
       { label: "Browse Listings", href: "/listings" },
       { label: "Categories", href: "/categories" },
-      { label: "Become a Seller", href: "/dashboard/user/apply-seller" },
+      { label: "Become a Seller", href: "/dashboard/user/become-seller" },
     ],
     cta: { label: "sell.", href: "/register" },
   },

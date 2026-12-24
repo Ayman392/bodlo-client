@@ -194,7 +194,7 @@ function OverviewSkeleton() {
 function resolveLegacyRedirect(tab: string | null): string | null {
   if (tab === "wishlist") return "/dashboard/user/wishlist";
   if (tab === "become-seller" || tab === "apply-seller") {
-    return "/dashboard/user/apply-seller";
+    return "/dashboard/user/become-seller";
   }
   if (tab === "orders") return "/dashboard/user/orders";
   return null;
@@ -377,7 +377,7 @@ function UserDashboardOverviewContent() {
             Browse listings
           </Link>
           <Link
-            href="/dashboard/user/apply-seller"
+            href="/dashboard/user/become-seller"
             className="inline-flex h-9 items-center gap-1.5 rounded-md bg-[#1b7a53] px-3.5 text-sm font-medium text-white transition-colors hover:bg-[#145e40]"
           >
             <Store className="size-4" />

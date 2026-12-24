@@ -12,6 +12,7 @@ import type {
   ApiResponse,
   Category,
   Conversation,
+  FeaturedReviewItem,
   Listing,
   Message,
   Notification,
@@ -262,7 +263,20 @@ export const listingsApi = {
       method: "DELETE",
       auth: true,
     }),
-  listAdmin: (query?: { status?: string; search?: string; category?: string; page?: number; limit?: number }) =>
+  removeAdmin: (id: string, reason?: string) =>
+    apiFetch<{ id: string }>(`/api/listings/${id}/admin`, {
+      method: "DELETE",
+      auth: true,
+      body: reason ? { reason } : {},
+    }),
+  listAdmin: (query?: {
+    status?: string;
+    search?: string;
+    category?: string;
+    sort?: "newest" | "oldest" | "price_asc" | "price_desc" | "views_desc" | "status";
+    page?: number;
+    limit?: number;
+  }) =>
     apiFetch<Listing[]>("/api/listings/admin/all", { auth: true, query }),
   moderate: (id: string, payload: { status?: "approved" | "rejected" | "pending"; isFeatured?: boolean; adminNote?: string }) =>
     apiFetch<Listing>(`/api/listings/${id}/moderate`, {
@@ -290,7 +304,14 @@ export const ordersApi = {
     apiFetch<Order[]>("/api/orders/seller", { auth: true, query }),
   getSellerPurchases: (query?: { orderStatus?: string; paymentStatus?: string; page?: number; limit?: number }) =>
     apiFetch<Order[]>("/api/orders/seller/purchases", { auth: true, query }),
-  getAdminOrders: (query?: { orderStatus?: string; paymentStatus?: string; page?: number; limit?: number }) =>
+  getAdminOrders: (query?: {
+    orderStatus?: string;
+    paymentStatus?: string;
+    from?: string;
+    to?: string;
+    page?: number;
+    limit?: number;
+  }) =>
     apiFetch<Order[]>("/api/orders/admin/all", { auth: true, query }),
   getById: (id: string) => apiFetch<Order>(`/api/orders/${id}`, { auth: true }),
   updateStatus: (id: string, orderStatus: Order["status"], reason?: string) =>
@@ -323,6 +344,10 @@ export const reviewsApi = {
       method: "POST",
       auth: true,
       body: payload,
+    }),
+  getFeatured: (limit = 6) =>
+    apiFetch<FeaturedReviewItem[]>("/api/reviews/featured", {
+      query: { limit },
     }),
   getSellerReviews: (sellerId: string, query?: { page?: number; limit?: number }) =>
     apiFetch<Review[]>(`/api/reviews/seller/${sellerId}`, { query }),

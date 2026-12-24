@@ -715,7 +715,7 @@ export default function BodloNavbar({
                         )}
                         {resolvedUser.role === "seller" && (
                           <Link
-                            href="/dashboard/seller/orders"
+                            href="/dashboard/seller/sales"
                             onClick={() => setAccountOpen(false)}
                             className="block px-4 py-2 text-sm font-medium text-zinc-800 transition-colors hover:bg-zinc-100 dark:text-zinc-100 dark:hover:bg-zinc-900"
                           >
@@ -1020,7 +1020,7 @@ export default function BodloNavbar({
                     )}
                     {resolvedUser.role === "seller" && (
                       <Link
-                        href="/dashboard/seller/orders"
+                        href="/dashboard/seller/sales"
                         onClick={() => setMobileOpen(false)}
                         className="rounded-lg px-3 py-2 text-sm text-zinc-200 hover:bg-white/10"
                       >

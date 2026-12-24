@@ -125,7 +125,7 @@ function SellerAnalyticsContent() {
             MongoDB aggregations.
           </p>
         </div>
-        <Link href="/dashboard/seller/listings/new">
+        <Link href="/dashboard/seller/listings/create">
           <Button className="bg-[#1b7a53] text-white hover:bg-[#145e40]">
             <Plus className="mr-1.5 size-4" />
             Create Listing

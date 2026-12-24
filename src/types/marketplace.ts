@@ -357,6 +357,19 @@ export interface ReviewItem {
 
 export type Review = ReviewItem;
 
+export interface FeaturedReviewItem {
+  _id: string;
+  rating: number;
+  comment: string;
+  createdAt: string;
+  reviewer: {
+    name: string;
+    avatar?: string;
+    location?: string;
+  };
+  listingTitle?: string;
+}
+
 export interface SellerApplicationItem {
   _id: string;
   userId:

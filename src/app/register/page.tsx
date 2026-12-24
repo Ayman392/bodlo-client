@@ -180,7 +180,7 @@ export default function RegisterPage() {
       await refreshUser();
       router.push(
         values.intent === "sell"
-          ? "/dashboard/user/apply-seller"
+          ? "/dashboard/user/become-seller"
           : "/dashboard/user"
       );
     } catch (error) {
@@ -195,7 +195,7 @@ export default function RegisterPage() {
       setGoogleLoading(true);
       await loginWithGoogle(
         selectedIntent === "sell"
-          ? "/dashboard/user/apply-seller"
+          ? "/dashboard/user/become-seller"
           : "/"
       );
     } catch (error) {

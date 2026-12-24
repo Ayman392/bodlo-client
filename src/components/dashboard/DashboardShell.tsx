@@ -59,16 +59,16 @@ function getPageTitle(pathname: string): string {
   if (pathname === "/dashboard/user/wishlist") return "Wishlist";
   if (pathname === "/dashboard/user/reviews") return "My Reviews";
   if (pathname === "/dashboard/user/profile") return "Profile";
-  if (pathname === "/dashboard/user/apply-seller") return "Become a Seller";
+  if (pathname === "/dashboard/user/become-seller") return "Become a Seller";
   if (pathname === "/dashboard/seller") return "Seller Analytics";
   if (pathname === "/dashboard/seller/listings") return "My Listings";
-  if (pathname === "/dashboard/seller/listings/new") return "Create Listing";
+  if (pathname === "/dashboard/seller/listings/create") return "Create Listing";
   if (
     pathname.startsWith("/dashboard/seller/listings/") &&
     pathname.endsWith("/edit")
   )
     return "Edit Listing";
-  if (pathname === "/dashboard/seller/orders") return "Seller Orders";
+  if (pathname === "/dashboard/seller/sales") return "Sales Orders";
   if (pathname === "/dashboard/seller/purchases") return "My Purchases";
   if (pathname === "/dashboard/seller/profile") return "Seller Profile";
   if (pathname === "/dashboard/admin") return "Admin Analytics";
@@ -296,9 +296,9 @@ export function DashboardShell({ children }: { children: ReactNode }) {
                             </AnimatedSidebarMenuItem>
                             <AnimatedSidebarMenuItem>
                               <AnimatedSidebarMenuButton
-                                href="/dashboard/user/apply-seller"
+                                href="/dashboard/user/become-seller"
                                 isActive={
-                                  pathname === "/dashboard/user/apply-seller"
+                                  pathname === "/dashboard/user/become-seller"
                                 }
                                 icon={<Store className="size-4" />}
                               >
@@ -356,9 +356,9 @@ export function DashboardShell({ children }: { children: ReactNode }) {
                             </AnimatedSidebarMenuSubItem>
                             <AnimatedSidebarMenuSubItem>
                               <AnimatedSidebarMenuSubButton
-                                href="/dashboard/seller/listings/new"
+                                href="/dashboard/seller/listings/create"
                                 isActive={
-                                  pathname === "/dashboard/seller/listings/new"
+                                  pathname === "/dashboard/seller/listings/create"
                                 }
                                 icon={<PlusSquare className="size-3.5" />}
                               >
@@ -370,8 +370,8 @@ export function DashboardShell({ children }: { children: ReactNode }) {
 
                         <AnimatedSidebarMenuItem>
                           <AnimatedSidebarMenuButton
-                            href="/dashboard/seller/orders"
-                            isActive={pathname === "/dashboard/seller/orders"}
+                            href="/dashboard/seller/sales"
+                            isActive={pathname === "/dashboard/seller/sales"}
                             icon={<FolderKanban className="size-4" />}
                           >
                             Seller Orders

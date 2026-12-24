@@ -247,7 +247,7 @@ function SellerListingsContent() {
             alerts), or remove unsold items.
           </p>
         </div>
-        <Link href="/dashboard/seller/listings/new">
+        <Link href="/dashboard/seller/listings/create">
           <Button
             size="sm"
             className="bg-[#1b7a53] text-white hover:bg-[#145e40]"
@@ -295,7 +295,7 @@ function SellerListingsContent() {
               }}
               action={
                 !isFiltered ? (
-                  <Link href="/dashboard/seller/listings/new">
+                  <Link href="/dashboard/seller/listings/create">
                     <Button
                       size="sm"
                       className="bg-[#1b7a53] text-white hover:bg-[#145e40]"
