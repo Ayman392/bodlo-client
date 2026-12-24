@@ -6,7 +6,6 @@ import {
   Heart,
   Package,
   RefreshCw,
-  ShoppingBag,
 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
@@ -22,6 +21,7 @@ export type ProductItem = {
   image?: string;
   imgAlt: string;
   name: string;
+  description?: string;
   price: number;
   salePrice?: number;
   badges: string[];
@@ -48,6 +48,8 @@ function mapListingToProduct(item: ListingItem): ProductItem {
     image: item.images?.[0] || undefined,
     imgAlt: item.title,
     name: item.title,
+    description:
+      item.description?.trim() || "Verified pre-owned item available on Bodlo.",
     price: item.price,
     badges: badges.length > 0 ? badges : ["Pre-Owned"],
     location: item.location,
@@ -225,12 +227,16 @@ export function BodloFeaturedListings({
                     <div className="h-5 w-16 animate-pulse rounded-md bg-zinc-100 dark:bg-zinc-900" />
                     <div className="h-5 w-16 animate-pulse rounded-md bg-zinc-100 dark:bg-zinc-900" />
                   </div>
+                  <div className="space-y-1.5 pt-1">
+                    <div className="mx-auto h-3 w-full animate-pulse rounded bg-zinc-100 dark:bg-zinc-900" />
+                    <div className="mx-auto h-3 w-5/6 animate-pulse rounded bg-zinc-100 dark:bg-zinc-900" />
+                  </div>
                   <div className="h-px w-full bg-zinc-200 dark:bg-zinc-800" />
                   <div className="flex items-center justify-between pt-1">
                     <div className="h-7 w-24 animate-pulse rounded bg-zinc-100 dark:bg-zinc-900" />
-                    <div className="flex gap-1">
+                    <div className="flex gap-1.5">
                       <div className="size-9 animate-pulse rounded-lg bg-zinc-100 dark:bg-zinc-900" />
-                      <div className="size-9 animate-pulse rounded-lg bg-zinc-100 dark:bg-zinc-900" />
+                      <div className="h-9 w-24 animate-pulse rounded-lg bg-zinc-100 dark:bg-zinc-900" />
                     </div>
                   </div>
                 </div>
@@ -342,20 +348,25 @@ export function BodloFeaturedListings({
                           </span>
                         )}
                       </div>
+
+                      <p className="line-clamp-2 min-h-[2.5rem] text-xs leading-relaxed text-zinc-600 dark:text-zinc-400">
+                        {product.description?.trim() ||
+                          "Verified pre-owned item available on Bodlo."}
+                      </p>
                     </div>
 
                     {/* Divider */}
                     <div className="h-px w-full bg-zinc-200 dark:bg-zinc-800" />
 
                     {/* Price + Actions */}
-                    <div className="flex items-center justify-between">
+                    <div className="flex items-center justify-between gap-2">
                       {!product.salePrice ? (
-                        <span className="text-2xl font-semibold tracking-tight text-zinc-900 dark:text-white">
+                        <span className="text-2xl font-semibold tracking-tight tabular-nums text-zinc-900 dark:text-white">
                           {formatBDT(product.price)}
                         </span>
                       ) : (
                         <div className="flex items-baseline gap-2.5">
-                          <span className="text-2xl font-semibold tracking-tight text-zinc-900 dark:text-white">
+                          <span className="text-2xl font-semibold tracking-tight tabular-nums text-zinc-900 dark:text-white">
                             {formatBDT(product.salePrice)}
                           </span>
                           <span className="text-sm font-medium text-zinc-400 line-through">
@@ -364,7 +375,7 @@ export function BodloFeaturedListings({
                         </div>
                       )}
 
-                      <div className="flex items-center gap-1">
+                      <div className="flex shrink-0 items-center gap-1.5">
                         <button
                           type="button"
                           disabled={togglingId === cardKey}
@@ -376,7 +387,7 @@ export function BodloFeaturedListings({
                               ? "Remove from wishlist"
                               : "Save to wishlist"
                           }
-                          className="grid size-9 place-items-center rounded-lg text-zinc-500 transition-colors hover:bg-zinc-100 hover:text-zinc-900 dark:text-zinc-400 dark:hover:bg-zinc-900 dark:hover:text-white"
+                          className="grid size-9 place-items-center rounded-lg border border-transparent text-zinc-500 transition-colors hover:border-zinc-200 hover:bg-zinc-100 hover:text-zinc-900 dark:text-zinc-400 dark:hover:border-zinc-800 dark:hover:bg-zinc-900 dark:hover:text-white"
                         >
                           <Heart
                             className={cn("size-4", {
@@ -387,10 +398,10 @@ export function BodloFeaturedListings({
 
                         <Link
                           href={targetHref}
-                          aria-label="View listing"
-                          className="grid size-9 place-items-center rounded-lg text-zinc-500 transition-colors hover:bg-zinc-100 hover:text-[#1b7a53] dark:text-zinc-400 dark:hover:bg-zinc-900 dark:hover:text-emerald-400"
+                          className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-[#1b7a53] px-3.5 text-xs font-semibold text-white transition-colors hover:bg-[#145e40]"
                         >
-                          <ShoppingBag className="size-4" />
+                          View Details
+                          <ArrowRight className="size-3.5" />
                         </Link>
                       </div>
                     </div>
