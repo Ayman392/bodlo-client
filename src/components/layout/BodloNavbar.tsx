@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, type ReactNode, type SyntheticEvent } from "react";
+import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
@@ -153,19 +154,14 @@ function getDashboardHref(role: NavbarUser["role"]) {
 function BodloLogo({ className = "" }: { className?: string }) {
   return (
     <div className={`flex items-center gap-2 font-bold tracking-tight ${className}`}>
-      <svg
-        width="28"
-        height="28"
-        viewBox="0 0 38 38"
-        fill="none"
-        xmlns="http://www.w3.org/2000/svg"
-        aria-hidden="true"
-      >
-        <path
-          d="M3.64241 13.8959L19.075 36.4167H25.9348L10.5004 13.8959H3.64241ZM10.4951 26.404L3.63362 36.4167H10.4986L13.9267 31.4113L10.4951 26.404ZM27.5039 1.58337L15.6434 18.8905L19.075 23.8995L34.3689 1.58337H27.5039ZM28.7462 12.2926V36.4167H34.3689V4.08789L28.7462 12.2926Z"
-          fill="currentColor"
-        />
-      </svg>
+      <Image
+        src="/assets/bodlo-mark.png"
+        alt="Bodlo"
+        width={28}
+        height={28}
+        priority
+        className="size-7 shrink-0 object-contain"
+      />
       <span className="text-lg">Bodlo</span>
     </div>
   );

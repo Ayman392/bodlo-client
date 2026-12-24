@@ -23,6 +23,7 @@ import {
   Users,
   X,
 } from "lucide-react";
+import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { type ReactNode, useEffect, useMemo, useState } from "react";
@@ -188,9 +189,13 @@ export function DashboardShell({ children }: { children: ReactNode }) {
                 className="flex min-w-0 flex-1 items-center gap-3 rounded-lg text-left outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 aria-label="Bodlo Home"
               >
-                <span className="grid size-7 shrink-0 place-items-center rounded-lg bg-[#1b7a53] text-xs font-bold text-white">
-                  B
-                </span>
+                <Image
+                  src="/assets/bodlo-mark.png"
+                  alt="Bodlo"
+                  width={28}
+                  height={28}
+                  className="size-7 shrink-0 object-contain"
+                />
                 <span className="truncate text-sm font-semibold text-foreground group-data-[state=collapsed]/sidebar:hidden">
                   Bodlo
                 </span>
