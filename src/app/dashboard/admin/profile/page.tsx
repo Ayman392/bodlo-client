@@ -92,6 +92,7 @@ export default function AdminProfilePage() {
               <img
                 src={profileImage}
                 alt={name || "Admin profile photo"}
+                referrerPolicy="no-referrer"
                 className="size-14 shrink-0 rounded-full border border-border object-cover"
               />
             ) : (

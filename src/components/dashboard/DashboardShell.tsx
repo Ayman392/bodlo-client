@@ -154,6 +154,12 @@ export function DashboardShell({ children }: { children: ReactNode }) {
   const isAdmin = user?.role === "admin";
   const isMessagesPage = pathname === "/dashboard/messages";
   const pageTitle = useMemo(() => getPageTitle(pathname), [pathname]);
+  const avatarUrl = user?.profileImage || user?.image || "";
+  const [avatarFailed, setAvatarFailed] = useState(false);
+
+  useEffect(() => {
+    setAvatarFailed(false);
+  }, [avatarUrl]);
 
   const handleLogout = async () => {
     await logout();
@@ -511,9 +517,19 @@ export function DashboardShell({ children }: { children: ReactNode }) {
             {/* Footer */}
             <AnimatedSidebarFooter className="gap-2 border-border border-t p-3">
               <div className="flex min-h-11 w-full items-center gap-3 overflow-hidden rounded-xl p-1 text-left">
-                <span className="grid size-9 shrink-0 place-items-center rounded-full bg-[#e8f3ee] text-xs font-semibold text-[#1b7a53] dark:bg-[#1b7a53]/25 dark:text-emerald-300">
-                  {getInitials(user?.name)}
-                </span>
+                {avatarUrl && !avatarFailed ? (
+                  <img
+                    src={avatarUrl}
+                    alt={user?.name || "User avatar"}
+                    referrerPolicy="no-referrer"
+                    onError={() => setAvatarFailed(true)}
+                    className="size-9 shrink-0 rounded-full border border-border object-cover"
+                  />
+                ) : (
+                  <span className="grid size-9 shrink-0 place-items-center rounded-full bg-[#e8f3ee] text-xs font-semibold text-[#1b7a53] dark:bg-[#1b7a53]/25 dark:text-emerald-300">
+                    {getInitials(user?.name)}
+                  </span>
+                )}
                 <span className="min-w-0 flex-1 group-data-[state=collapsed]/sidebar:hidden">
                   <span className="block truncate text-sm font-medium text-foreground">
                     {user?.name}
