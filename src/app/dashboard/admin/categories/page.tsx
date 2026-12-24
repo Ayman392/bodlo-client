@@ -4,6 +4,7 @@ import { Loader2, Pencil, Plus, Trash2, X } from "lucide-react";
 import { useState, type SyntheticEvent } from "react";
 import { toast } from "sonner";
 import { ConfirmDialog } from "@/components/dashboard/ConfirmDialog";
+import { ImageUploader } from "@/components/dashboard/ImageUploader";
 import { ProtectedRoute } from "@/components/shared/RoleGuard";
 import { Button } from "@/components/ui/button";
 import { apiFetch, categoriesApi } from "@/lib/api";
@@ -43,6 +44,7 @@ function AdminCategoriesContent() {
   const [slug, setSlug] = useState("");
   const [icon, setIcon] = useState("");
   const [description, setDescription] = useState("");
+  const [image, setImage] = useState("");
   const [creating, setCreating] = useState(false);
 
   // Edit inline state
@@ -50,6 +52,7 @@ function AdminCategoriesContent() {
   const [editName, setEditName] = useState("");
   const [editSlug, setEditSlug] = useState("");
   const [editDescription, setEditDescription] = useState("");
+  const [editImage, setEditImage] = useState("");
   const [busyId, setBusyId] = useState<string | null>(null);
 
   // Delete confirmation dialog state
@@ -66,12 +69,14 @@ function AdminCategoriesContent() {
         slug: slug.trim() || undefined,
         icon: icon.trim() || undefined,
         description: description.trim() || undefined,
+        image: image.trim() || undefined,
       });
       toast.success("Category created.");
       setName("");
       setSlug("");
       setIcon("");
       setDescription("");
+      setImage("");
       await reloadCategories();
     } catch (err) {
       toast.error(
@@ -87,6 +92,7 @@ function AdminCategoriesContent() {
     setEditName(cat.name);
     setEditSlug(cat.slug || "");
     setEditDescription(cat.description || "");
+    setEditImage(cat.image || "");
   };
 
   const handleSaveEdit = async (id: string) => {
@@ -101,6 +107,7 @@ function AdminCategoriesContent() {
         name: editName.trim(),
         slug: editSlug.trim() || undefined,
         description: editDescription.trim() || undefined,
+        image: editImage.trim(),
       });
       toast.success("Category updated.");
       setEditingId(null);
@@ -215,6 +222,29 @@ function AdminCategoriesContent() {
           placeholder="Short description (optional)"
           className="h-9 w-full rounded-lg border border-border bg-background px-3 text-xs focus:outline-none focus:ring-2 focus:ring-ring"
         />
+        <div className="space-y-2 border-t border-border pt-3">
+          <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+            <label
+              htmlFor="category-image-url"
+              className="shrink-0 text-xs font-medium text-foreground"
+            >
+              Category Image (optional)
+            </label>
+            <input
+              id="category-image-url"
+              type="url"
+              value={image}
+              onChange={(e) => setImage(e.target.value)}
+              placeholder="https://... (or upload below)"
+              className="h-9 flex-1 rounded-lg border border-border bg-background px-3 text-xs focus:outline-none focus:ring-2 focus:ring-ring"
+            />
+          </div>
+          <ImageUploader
+            images={image ? [image] : []}
+            onChange={(urls) => setImage(urls[0] || "")}
+            maxImages={1}
+          />
+        </div>
       </form>
 
       {/* Categories List */}
@@ -234,76 +264,103 @@ function AdminCategoriesContent() {
                 className="flex flex-col gap-3 rounded-2xl border border-border bg-background p-4 sm:flex-row sm:items-center sm:justify-between"
               >
                 {isEditing ? (
-                  <div className="flex flex-1 flex-wrap items-center gap-2">
-                    <input
-                      type="text"
-                      value={editName}
-                      onChange={(e) => setEditName(e.target.value)}
-                      className="h-8 rounded-lg border border-border bg-background px-2.5 text-xs"
+                  <div className="flex flex-1 flex-col gap-3">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <input
+                        type="text"
+                        value={editName}
+                        onChange={(e) => setEditName(e.target.value)}
+                        className="h-8 rounded-lg border border-border bg-background px-2.5 text-xs"
+                      />
+                      <input
+                        type="text"
+                        value={editSlug}
+                        onChange={(e) => setEditSlug(e.target.value)}
+                        placeholder="slug"
+                        className="h-8 rounded-lg border border-border bg-background px-2.5 text-xs"
+                      />
+                      <input
+                        type="text"
+                        value={editDescription}
+                        onChange={(e) => setEditDescription(e.target.value)}
+                        placeholder="description"
+                        className="h-8 min-w-[180px] flex-1 rounded-lg border border-border bg-background px-2.5 text-xs"
+                      />
+                      <input
+                        type="url"
+                        value={editImage}
+                        onChange={(e) => setEditImage(e.target.value)}
+                        placeholder="image URL (optional)"
+                        className="h-8 min-w-[180px] flex-1 rounded-lg border border-border bg-background px-2.5 text-xs"
+                      />
+                      <Button
+                        size="sm"
+                        disabled={isBusy}
+                        onClick={() => void handleSaveEdit(cat._id)}
+                        className="bg-[#1b7a53] text-white hover:bg-[#145e40]"
+                      >
+                        Save
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        aria-label="Cancel editing"
+                        onClick={() => setEditingId(null)}
+                      >
+                        <X className="size-3.5" />
+                      </Button>
+                    </div>
+                    <ImageUploader
+                      images={editImage ? [editImage] : []}
+                      onChange={(urls) => setEditImage(urls[0] || "")}
+                      maxImages={1}
                     />
-                    <input
-                      type="text"
-                      value={editSlug}
-                      onChange={(e) => setEditSlug(e.target.value)}
-                      placeholder="slug"
-                      className="h-8 rounded-lg border border-border bg-background px-2.5 text-xs"
-                    />
-                    <input
-                      type="text"
-                      value={editDescription}
-                      onChange={(e) => setEditDescription(e.target.value)}
-                      placeholder="description"
-                      className="h-8 flex-1 rounded-lg border border-border bg-background px-2.5 text-xs"
-                    />
-                    <Button
-                      size="sm"
-                      disabled={isBusy}
-                      onClick={() => void handleSaveEdit(cat._id)}
-                      className="bg-[#1b7a53] text-white hover:bg-[#145e40]"
-                    >
-                      Save
-                    </Button>
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      aria-label="Cancel editing"
-                      onClick={() => setEditingId(null)}
-                    >
-                      <X className="size-3.5" />
-                    </Button>
                   </div>
                 ) : (
                   <>
-                    <div className="min-w-0">
-                      <div className="flex items-center gap-2">
-                        <p className="font-semibold text-foreground">
-                          {cat.name}
-                        </p>
-                        {cat.slug && (
-                          <span className="rounded bg-muted px-1.5 py-0.5 font-mono text-[10px] text-muted-foreground">
-                            {cat.slug}
-                          </span>
-                        )}
-                        <span
-                          className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${
-                            cat.isActive
-                              ? "bg-emerald-500/10 text-emerald-700 dark:text-emerald-300"
-                              : "bg-zinc-200 text-zinc-600 dark:bg-zinc-800 dark:text-zinc-400"
-                          }`}
-                        >
-                          {cat.isActive ? "Active" : "Inactive"}
+                    <div className="flex min-w-0 items-center gap-3">
+                      {cat.image ? (
+                        <img
+                          src={cat.image}
+                          alt={cat.name}
+                          className="size-10 shrink-0 rounded-lg border border-border object-cover"
+                        />
+                      ) : (
+                        <span className="grid size-10 shrink-0 place-items-center rounded-lg border border-border bg-muted text-xs font-semibold uppercase text-muted-foreground">
+                          {cat.name.charAt(0)}
                         </span>
-                        {typeof cat.listingCount === "number" && (
-                          <span className="text-xs text-muted-foreground">
-                            {cat.listingCount} listings
+                      )}
+                      <div className="min-w-0">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <p className="font-semibold text-foreground">
+                            {cat.name}
+                          </p>
+                          {cat.slug && (
+                            <span className="rounded bg-muted px-1.5 py-0.5 font-mono text-[10px] text-muted-foreground">
+                              {cat.slug}
+                            </span>
+                          )}
+                          <span
+                            className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${
+                              cat.isActive
+                                ? "bg-emerald-500/10 text-emerald-700 dark:text-emerald-300"
+                                : "bg-zinc-200 text-zinc-600 dark:bg-zinc-800 dark:text-zinc-400"
+                            }`}
+                          >
+                            {cat.isActive ? "Active" : "Inactive"}
                           </span>
+                          {typeof cat.listingCount === "number" && (
+                            <span className="text-xs text-muted-foreground">
+                              {cat.listingCount} listings
+                            </span>
+                          )}
+                        </div>
+                        {cat.description && (
+                          <p className="mt-0.5 text-xs text-muted-foreground">
+                            {cat.description}
+                          </p>
                         )}
                       </div>
-                      {cat.description && (
-                        <p className="mt-0.5 text-xs text-muted-foreground">
-                          {cat.description}
-                        </p>
-                      )}
                     </div>
 
                     <div className="flex shrink-0 items-center gap-2">

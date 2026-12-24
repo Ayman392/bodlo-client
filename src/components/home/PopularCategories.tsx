@@ -244,8 +244,8 @@ export function PopularCategories({
         }
       }
       return [
-        { label: allLabel, value: "" },
-        ...seen.map((name) => ({ label: name, value: name })),
+        { label: allLabel, value: "", image: "" },
+        ...seen.map((name) => ({ label: name, value: name, image: "" })),
       ];
     }
 
@@ -261,10 +261,11 @@ export function PopularCategories({
       : activeCategories;
 
     return [
-      { label: allLabel, value: "" },
+      { label: allLabel, value: "", image: "" },
       ...filteredCategories.map((cat) => ({
         label: cat.name,
         value: cat.slug || cat._id,
+        image: cat.image || "",
       })),
     ];
   }, [hasCustomItems, items, categories, allLabel]);
@@ -340,7 +341,20 @@ export function PopularCategories({
                       className="absolute inset-0 rounded-full bg-zinc-900 dark:bg-zinc-100"
                     />
                   )}
-                  <span className="relative z-10">{tab.label}</span>
+                  <span className="relative z-10 inline-flex items-center gap-1.5">
+                    {tab.image && (
+                      <img
+                        src={tab.image}
+                        alt=""
+                        loading="lazy"
+                        onError={(e) => {
+                          e.currentTarget.style.display = "none";
+                        }}
+                        className="size-4 shrink-0 rounded-full object-cover"
+                      />
+                    )}
+                    {tab.label}
+                  </span>
                 </button>
               );
             })}

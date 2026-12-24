@@ -6,11 +6,13 @@ import {
   Loader2,
   Package,
   Sparkles,
+  Trash2,
   XCircle,
 } from "lucide-react";
 import Link from "next/link";
 import { useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
+import { ConfirmDialog } from "@/components/dashboard/ConfirmDialog";
 import { useDashboardAnimations } from "@/components/dashboard/DashboardMotion";
 import {
   exportRowsToCsv,
@@ -28,19 +30,32 @@ import {
 import { formatBDT, formatDate } from "@/lib/format";
 import type { Listing } from "@/types/marketplace";
 
+type AdminListingSort =
+  | "newest"
+  | "oldest"
+  | "price_asc"
+  | "price_desc"
+  | "views_desc"
+  | "status";
+
 function AdminListingsContent() {
   const containerRef = useRef<HTMLDivElement>(null);
   const [statusFilter, setStatusFilter] = useState("pending");
   const [search, setSearch] = useState("");
+  const [sort, setSort] = useState<AdminListingSort>("newest");
   const [busyId, setBusyId] = useState<string | null>(null);
+  const [removeTarget, setRemoveTarget] = useState<Listing | null>(null);
 
   const {
     data: listingsData,
     setData: setListings,
     isLoading: loading,
   } = useCachedDashboardData<Listing[]>(
-    "admin:listings",
-    () => listingsApi.listAdmin({ limit: 100 }).then((res) => res.data ?? []),
+    `admin:listings:${sort}`,
+    () =>
+      listingsApi
+        .listAdmin({ limit: 100, sort })
+        .then((res) => res.data ?? []),
     {
       onError: (err) => {
         toast.error(err.message || "Failed to load listings");
@@ -101,6 +116,7 @@ function AdminListingsContent() {
   useDashboardAnimations(containerRef, [
     loading,
     statusFilter,
+    sort,
     filteredListings.length,
   ]);
 
@@ -135,6 +151,7 @@ function AdminListingsContent() {
 
     try {
       await listingsApi.moderate(id, payload);
+      invalidateDashboardCache("admin:listings");
       invalidateDashboardCache("admin:analytics");
       invalidateDashboardCache("seller:listings");
       toast.success("Listing updated.");
@@ -143,6 +160,28 @@ function AdminListingsContent() {
       setListings(prevListings);
       toast.error(
         err instanceof Error ? err.message : "Failed to moderate listing"
+      );
+    } finally {
+      setBusyId(null);
+    }
+  };
+
+  const handleConfirmRemove = async () => {
+    if (!removeTarget) return;
+    const target = removeTarget;
+    setBusyId(target._id);
+
+    try {
+      await listingsApi.removeAdmin(target._id);
+      setListings((prev) => (prev ?? []).filter((item) => item._id !== target._id));
+      invalidateDashboardCache("admin:listings");
+      invalidateDashboardCache("admin:analytics");
+      invalidateDashboardCache("seller:listings");
+      toast.success("Listing removed.");
+      setRemoveTarget(null);
+    } catch (err) {
+      toast.error(
+        err instanceof Error ? err.message : "Failed to remove listing"
       );
     } finally {
       setBusyId(null);
@@ -197,6 +236,21 @@ function AdminListingsContent() {
         statusOptions={statusOptions}
         activeStatus={statusFilter}
         onStatusChange={setStatusFilter}
+        secondaryFilter={
+          <select
+            value={sort}
+            onChange={(e) => setSort(e.target.value as AdminListingSort)}
+            aria-label="Sort listings"
+            className="h-9 rounded-lg border border-border bg-background px-3 text-xs text-foreground outline-none focus:border-ring focus:ring-2 focus:ring-ring/20"
+          >
+            <option value="newest">Sort: Newest</option>
+            <option value="oldest">Sort: Oldest</option>
+            <option value="price_asc">Price: Low to High</option>
+            <option value="price_desc">Price: High to Low</option>
+            <option value="views_desc">Most Viewed</option>
+            <option value="status">Sort: Status</option>
+          </select>
+        }
         shownCount={filteredListings.length}
         totalCount={listings.length}
         onExportCsv={filteredListings.length > 0 ? handleExportCsv : undefined}
@@ -379,6 +433,17 @@ function AdminListingsContent() {
                                 }
                               />
                             </Button>
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              disabled={isBusy}
+                              title="Remove listing"
+                              onClick={() => setRemoveTarget(item)}
+                              className="h-7 px-2 text-xs text-rose-600 hover:bg-rose-500/10 hover:text-rose-700 dark:text-rose-400"
+                            >
+                              <Trash2 className="mr-1 size-3" />
+                              Remove
+                            </Button>
                           </div>
                         </td>
                       </tr>
@@ -390,6 +455,20 @@ function AdminListingsContent() {
           )}
         </div>
       )}
+
+      <ConfirmDialog
+        open={Boolean(removeTarget)}
+        title="Remove listing?"
+        description={`Permanently remove "${removeTarget?.title ?? "this listing"}" from Bodlo? Listings with active or delivered orders cannot be removed.`}
+        confirmLabel="Remove Listing"
+        variant="destructive"
+        loading={Boolean(removeTarget && busyId === removeTarget._id)}
+        onConfirm={() => void handleConfirmRemove()}
+        onCancel={() => {
+          if (removeTarget && busyId === removeTarget._id) return;
+          setRemoveTarget(null);
+        }}
+      />
     </div>
   );
 }

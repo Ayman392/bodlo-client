@@ -65,6 +65,17 @@ export function LiveCategoryStrip() {
                     href={`/listings?category=${encodeURIComponent(value)}`}
                     className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-[#1b7a53]/20 bg-[#fbfdfb] px-3.5 py-1.5 text-xs font-medium text-zinc-800 shadow-xs transition-all hover:border-[#1b7a53] hover:bg-[#e8f3ee] hover:text-[#1b7a53] dark:border-[#1b7a53]/30 dark:bg-[#111e18] dark:text-zinc-200 dark:hover:border-emerald-400 dark:hover:bg-[#1b7a53]/20 dark:hover:text-emerald-300"
                   >
+                    {cat.image && (
+                      <img
+                        src={cat.image}
+                        alt=""
+                        loading="lazy"
+                        onError={(e) => {
+                          e.currentTarget.style.display = "none";
+                        }}
+                        className="size-5 shrink-0 rounded-full object-cover"
+                      />
+                    )}
                     <span>{cat.name}</span>
                     {typeof cat.listingCount === "number" && (
                       <span className="rounded-full bg-[#1b7a53]/10 px-1.5 py-0.5 text-[10px] font-semibold text-[#1b7a53] dark:bg-emerald-400/15 dark:text-emerald-300">

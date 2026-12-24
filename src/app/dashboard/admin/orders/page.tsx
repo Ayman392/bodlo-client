@@ -48,10 +48,12 @@ function AdminOrdersContent() {
   const [search, setSearch] = useState("");
   const [orderStatus, setOrderStatus] = useState("");
   const [paymentStatus, setPaymentStatus] = useState("");
+  const [fromDate, setFromDate] = useState("");
+  const [toDate, setToDate] = useState("");
   const [page, setPage] = useState(1);
   const [busyId, setBusyId] = useState<string | null>(null);
 
-  const cacheKey = `admin:orders:${orderStatus}:${paymentStatus}:${page}`;
+  const cacheKey = `admin:orders:${orderStatus}:${paymentStatus}:${fromDate}:${toDate}:${page}`;
   const {
     data: ordersPayload,
     isLoading: loading,
@@ -62,6 +64,8 @@ function AdminOrdersContent() {
       const res = await ordersApi.getAdminOrders({
         orderStatus: orderStatus || undefined,
         paymentStatus: paymentStatus || undefined,
+        from: fromDate || undefined,
+        to: toDate || undefined,
         page,
         limit: 15,
       });
@@ -113,6 +117,8 @@ function AdminOrdersContent() {
     loading,
     orderStatus,
     paymentStatus,
+    fromDate,
+    toDate,
     page,
     filteredOrders.length,
   ]);
@@ -166,7 +172,18 @@ function AdminOrdersContent() {
     );
   };
 
-  const isFiltered = Boolean(search.trim() || orderStatus || paymentStatus);
+  const isFiltered = Boolean(
+    search.trim() || orderStatus || paymentStatus || fromDate || toDate
+  );
+
+  const handleClearFilters = () => {
+    setSearch("");
+    setOrderStatus("");
+    setPaymentStatus("");
+    setFromDate("");
+    setToDate("");
+    setPage(1);
+  };
 
   return (
     <div ref={containerRef} className="space-y-4">
@@ -191,21 +208,60 @@ function AdminOrdersContent() {
           setPage(1);
         }}
         secondaryFilter={
-          <select
-            value={paymentStatus}
-            onChange={(e) => {
-              setPaymentStatus(e.target.value);
-              setPage(1);
-            }}
-            aria-label="Filter by payment status"
-            className="h-9 rounded-lg border border-border bg-background px-3 text-xs text-foreground outline-none focus:border-ring focus:ring-2 focus:ring-ring/20"
-          >
-            <option value="">All Payments</option>
-            <option value="paid">Paid</option>
-            <option value="unpaid">Unpaid</option>
-            <option value="failed">Failed</option>
-            <option value="refunded">Refunded</option>
-          </select>
+          <div className="flex flex-wrap items-center gap-2">
+            <select
+              value={paymentStatus}
+              onChange={(e) => {
+                setPaymentStatus(e.target.value);
+                setPage(1);
+              }}
+              aria-label="Filter by payment status"
+              className="h-9 rounded-lg border border-border bg-background px-3 text-xs text-foreground outline-none focus:border-ring focus:ring-2 focus:ring-ring/20"
+            >
+              <option value="">All Payments</option>
+              <option value="paid">Paid</option>
+              <option value="unpaid">Unpaid</option>
+              <option value="failed">Failed</option>
+              <option value="refunded">Refunded</option>
+            </select>
+            <input
+              type="date"
+              name="fromDate"
+              value={fromDate}
+              max={toDate || undefined}
+              onChange={(e) => {
+                setFromDate(e.target.value);
+                setPage(1);
+              }}
+              aria-label="Start date"
+              title="Start date"
+              className="h-9 rounded-lg border border-border bg-background px-2.5 text-xs text-foreground outline-none focus:border-ring focus:ring-2 focus:ring-ring/20"
+            />
+            <input
+              type="date"
+              name="toDate"
+              value={toDate}
+              min={fromDate || undefined}
+              onChange={(e) => {
+                setToDate(e.target.value);
+                setPage(1);
+              }}
+              aria-label="End date"
+              title="End date"
+              className="h-9 rounded-lg border border-border bg-background px-2.5 text-xs text-foreground outline-none focus:border-ring focus:ring-2 focus:ring-ring/20"
+            />
+            {isFiltered && (
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={handleClearFilters}
+                className="h-9 px-3 text-xs"
+              >
+                Clear Filter
+              </Button>
+            )}
+          </div>
         }
         shownCount={filteredOrders.length}
         totalCount={totalCount}
@@ -234,12 +290,7 @@ function AdminOrdersContent() {
                     : "Orders placed by buyers will appear here."
                 }
                 isFiltered={isFiltered}
-                onResetFilters={() => {
-                  setSearch("");
-                  setOrderStatus("");
-                  setPaymentStatus("");
-                  setPage(1);
-                }}
+                onResetFilters={handleClearFilters}
               />
             ) : (
               <div className="overflow-x-auto">
