@@ -8,6 +8,7 @@ import {
   ShoppingBag,
   Star,
   TrendingUp,
+  Truck,
 } from "lucide-react";
 import Link from "next/link";
 import { useRef } from "react";
@@ -27,17 +28,22 @@ import {
   AnimatedCounter,
   useDashboardAnimations,
 } from "@/components/dashboard/DashboardMotion";
+import {
+  StatusBadge,
+  TableEmptyState,
+} from "@/components/dashboard/TablePrimitives";
 import { ProtectedRoute } from "@/components/shared/RoleGuard";
 import { Button } from "@/components/ui/button";
 import { analyticsApi } from "@/lib/api";
 import { useCachedDashboardData } from "@/lib/dashboardCache";
-import { formatBDT, getStatusBadgeColor } from "@/lib/format";
+import { formatBDT, formatDate, getStatusBadgeColor } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
 interface SellerAnalyticsData {
   overview?: {
     totalRevenue?: number;
     totalOrders?: number;
+    pendingShipments?: number;
     deliveredOrders?: number;
     activeListings?: number;
     soldListings?: number;
@@ -48,6 +54,7 @@ interface SellerAnalyticsData {
   totalListings?: number;
   salesRevenue?: number;
   ordersReceived?: number;
+  pendingShipments?: number;
   deliveredOrders?: number;
   averageRating?: number;
   totalReviews?: number;
@@ -61,6 +68,16 @@ interface SellerAnalyticsData {
     views: number;
     status: string;
     images?: string[];
+  }>;
+  recentOrders?: Array<{
+    _id: string;
+    listingId?: string;
+    listingTitle?: string;
+    buyerName?: string;
+    amount: number;
+    paymentStatus: string;
+    status: string;
+    createdAt: string;
   }>;
 }
 
@@ -92,6 +109,8 @@ function SellerAnalyticsContent() {
   const overview = data?.overview;
   const totalRevenue = overview?.totalRevenue ?? data?.salesRevenue ?? 0;
   const totalOrders = overview?.totalOrders ?? data?.ordersReceived ?? 0;
+  const pendingShipments =
+    overview?.pendingShipments ?? data?.pendingShipments ?? 0;
   const deliveredOrders =
     overview?.deliveredOrders ?? data?.deliveredOrders ?? 0;
   const activeListings = overview?.activeListings ?? 0;
@@ -106,6 +125,7 @@ function SellerAnalyticsContent() {
       : data?.monthlyRevenueTrend ?? [];
   const statusSeries = data?.orderStatusBreakdown ?? [];
   const topListings = data?.topListings ?? [];
+  const recentOrders = data?.recentOrders ?? [];
 
   const totalListingsCount =
     data?.totalListings ?? activeListings + pendingListings + soldListings;
@@ -134,7 +154,7 @@ function SellerAnalyticsContent() {
       </div>
 
       {/* KPI Grid */}
-      <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
         <div
           data-animate-enter
           className="rounded-2xl border border-border bg-background p-4"
@@ -164,6 +184,24 @@ function SellerAnalyticsContent() {
           </p>
           <p className="mt-0.5 text-xs text-muted-foreground">
             {deliveredOrders} delivered
+          </p>
+        </div>
+
+        <div
+          data-animate-enter
+          className="rounded-2xl border border-border bg-background p-4"
+        >
+          <div className="flex items-center justify-between text-muted-foreground">
+            <span className="text-xs font-medium">Pending Shipments</span>
+            <Truck className="size-4 text-amber-500" />
+          </div>
+          <p className="mt-1 text-xl font-bold text-foreground">
+            <AnimatedCounter value={pendingShipments} />
+          </p>
+          <p className="mt-0.5 text-xs text-muted-foreground">
+            {pendingShipments > 0
+              ? "Paid orders awaiting dispatch"
+              : "All paid orders shipped"}
           </p>
         </div>
 
@@ -276,6 +314,128 @@ function SellerAnalyticsContent() {
             )}
           </div>
         </div>
+      </div>
+
+      {/* Recent Orders */}
+      <div
+        data-animate-enter
+        className="rounded-2xl border border-border bg-background p-4"
+      >
+        <div className="mb-3 flex items-center justify-between gap-2">
+          <div>
+            <h2 className="text-sm font-semibold text-foreground">
+              Recent Orders
+            </h2>
+            <p className="text-xs text-muted-foreground">
+              Latest 5 orders placed on your listings
+            </p>
+          </div>
+          <Link
+            href="/dashboard/seller/sales"
+            className="shrink-0 text-xs font-medium text-[#1b7a53] hover:underline"
+          >
+            View all
+          </Link>
+        </div>
+
+        {recentOrders.length === 0 ? (
+          <TableEmptyState
+            icon={<ShoppingBag className="size-5" />}
+            title="No recent orders yet"
+            description="Orders placed on your listings will appear here."
+          />
+        ) : (
+          <>
+            {/* Desktop / tablet table */}
+            <div className="hidden overflow-x-auto sm:block">
+              <table className="w-full min-w-[600px] border-collapse text-left text-xs">
+                <thead>
+                  <tr className="border-b border-border text-muted-foreground">
+                    <th className="py-2 pr-3 font-medium">Listing</th>
+                    <th className="px-3 py-2 font-medium">Buyer</th>
+                    <th className="px-3 py-2 font-medium">Amount</th>
+                    <th className="px-3 py-2 font-medium">Payment</th>
+                    <th className="px-3 py-2 font-medium">Status</th>
+                    <th className="py-2 pl-3 text-right font-medium">Date</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-border">
+                  {recentOrders.map((order) => (
+                    <tr key={order._id}>
+                      <td className="max-w-[220px] py-2.5 pr-3">
+                        {order.listingId ? (
+                          <Link
+                            href={`/listings/${order.listingId}`}
+                            className="block truncate text-sm font-medium text-foreground hover:underline"
+                          >
+                            {order.listingTitle || "Untitled Listing"}
+                          </Link>
+                        ) : (
+                          <span className="block truncate text-sm font-medium text-foreground">
+                            {order.listingTitle || "Untitled Listing"}
+                          </span>
+                        )}
+                      </td>
+                      <td className="px-3 py-2.5 text-muted-foreground">
+                        {order.buyerName || "Unknown Buyer"}
+                      </td>
+                      <td className="px-3 py-2.5 font-medium tabular-nums text-foreground">
+                        {formatBDT(order.amount)}
+                      </td>
+                      <td className="px-3 py-2.5">
+                        <StatusBadge status={order.paymentStatus} />
+                      </td>
+                      <td className="px-3 py-2.5">
+                        <StatusBadge status={order.status} />
+                      </td>
+                      <td className="whitespace-nowrap py-2.5 pl-3 text-right text-muted-foreground">
+                        {formatDate(order.createdAt)}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+
+            {/* Mobile stacked cards */}
+            <div className="divide-y divide-border sm:hidden">
+              {recentOrders.map((order) => (
+                <div key={order._id} className="space-y-2 py-3 first:pt-0 last:pb-0">
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="min-w-0">
+                      {order.listingId ? (
+                        <Link
+                          href={`/listings/${order.listingId}`}
+                          className="block truncate text-sm font-medium text-foreground hover:underline"
+                        >
+                          {order.listingTitle || "Untitled Listing"}
+                        </Link>
+                      ) : (
+                        <p className="truncate text-sm font-medium text-foreground">
+                          {order.listingTitle || "Untitled Listing"}
+                        </p>
+                      )}
+                      <p className="text-xs text-muted-foreground">
+                        {order.buyerName || "Unknown Buyer"} •{" "}
+                        {formatDate(order.createdAt)}
+                      </p>
+                    </div>
+                    <span className="shrink-0 text-sm font-semibold tabular-nums text-foreground">
+                      {formatBDT(order.amount)}
+                    </span>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <StatusBadge
+                      status={order.paymentStatus}
+                      label={`Payment: ${order.paymentStatus}`}
+                    />
+                    <StatusBadge status={order.status} />
+                  </div>
+                </div>
+              ))}
+            </div>
+          </>
+        )}
       </div>
 
       {/* Top Listings */}
