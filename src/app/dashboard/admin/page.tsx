@@ -49,6 +49,12 @@ interface AdminAnalyticsData {
   totalOrders?: number;
   totalListings?: number;
   monthlyRevenue?: Array<{ period: string; revenue: number; orders: number }>;
+  monthlyListingTrends?: Array<{
+    period: string;
+    listings: number;
+    year?: number;
+    month?: number;
+  }>;
   monthlyOrderTrends?: Array<{ period: string; revenue: number; orders: number }>;
   categoryDistribution?: Array<{ name: string; listingCount: number }>;
   popularCategories?: Array<{ name: string; listingCount: number }>;
@@ -97,6 +103,8 @@ function AdminAnalyticsContent() {
     data?.monthlyRevenue && data.monthlyRevenue.length > 0
       ? data.monthlyRevenue
       : data?.monthlyOrderTrends ?? [];
+  const listingTrendsSeries = data?.monthlyListingTrends ?? [];
+  const orderTrendsSeries = data?.monthlyOrderTrends ?? [];
   const categorySeries =
     data?.categoryDistribution && data.categoryDistribution.length > 0
       ? data.categoryDistribution
@@ -271,6 +279,88 @@ function AdminAnalyticsContent() {
                   <Tooltip />
                   <Bar
                     dataKey="listingCount"
+                    fill="#1b7a53"
+                    radius={[6, 6, 0, 0]}
+                  />
+                </BarChart>
+              </ResponsiveContainer>
+            )}
+          </div>
+        </div>
+      </div>
+
+      {/* Monthly Listing & Order Trends */}
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+        <div
+          data-animate-enter
+          className="rounded-2xl border border-border bg-background p-4"
+        >
+          <h2 className="text-sm font-semibold text-foreground">
+            Monthly Listing Trends
+          </h2>
+          <p className="text-xs text-muted-foreground">
+            New listings created per month
+          </p>
+          <div data-animate-line className="mt-2.5 h-[185px] w-full">
+            {listingTrendsSeries.length === 0 ? (
+              <div className="flex h-full items-center justify-center text-xs text-muted-foreground">
+                No listing trend data yet
+              </div>
+            ) : (
+              <ResponsiveContainer width="100%" height="100%">
+                <AreaChart data={listingTrendsSeries}>
+                  <CartesianGrid strokeDasharray="3 3" opacity={0.2} />
+                  <XAxis dataKey="period" tick={{ fontSize: 11 }} />
+                  <YAxis allowDecimals={false} tick={{ fontSize: 11 }} />
+                  <Tooltip
+                    formatter={(value) => [
+                      Number(Array.isArray(value) ? value[0] : value ?? 0),
+                      "Listings",
+                    ]}
+                  />
+                  <Area
+                    type="monotone"
+                    dataKey="listings"
+                    stroke="#1b7a53"
+                    fill="#1b7a53"
+                    fillOpacity={0.18}
+                    strokeWidth={2}
+                  />
+                </AreaChart>
+              </ResponsiveContainer>
+            )}
+          </div>
+        </div>
+
+        <div
+          data-animate-enter
+          className="rounded-2xl border border-border bg-background p-4"
+        >
+          <h2 className="text-sm font-semibold text-foreground">
+            Monthly Order Trends
+          </h2>
+          <p className="text-xs text-muted-foreground">
+            Total orders placed per month
+          </p>
+          <div data-animate-bar className="mt-2.5 h-[185px] w-full">
+            {orderTrendsSeries.length === 0 ? (
+              <div className="flex h-full items-center justify-center text-xs text-muted-foreground">
+                No order trend data yet
+              </div>
+            ) : (
+              <ResponsiveContainer width="100%" height="100%">
+                <BarChart data={orderTrendsSeries}>
+                  <CartesianGrid strokeDasharray="3 3" opacity={0.2} />
+                  <XAxis dataKey="period" tick={{ fontSize: 11 }} />
+                  <YAxis allowDecimals={false} tick={{ fontSize: 11 }} />
+                  <Tooltip
+                    formatter={(value) => [
+                      Number(Array.isArray(value) ? value[0] : value ?? 0),
+                      "Orders",
+                    ]}
+                  />
+                  <Bar
+                    dataKey="orders"
                     fill="#1b7a53"
                     radius={[6, 6, 0, 0]}
                   />
