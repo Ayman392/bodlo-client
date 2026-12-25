@@ -17,6 +17,7 @@ import {
   Bar,
   BarChart,
   CartesianGrid,
+  Legend,
   ResponsiveContainer,
   Tooltip,
   XAxis,
@@ -67,6 +68,28 @@ interface AdminAnalyticsData {
     orderCount: number;
     totalSales: number;
   }>;
+  sellerApplications?: {
+    pendingCount?: number;
+    byStatus?: Array<{ status: string; count: number }>;
+    approvalTrends?: Array<{
+      period: string;
+      year?: number;
+      month?: number;
+      total: number;
+      approved: number;
+      rejected: number;
+      pending: number;
+    }>;
+  };
+  sellerApplicationApprovalTrends?: Array<{
+    period: string;
+    year?: number;
+    month?: number;
+    total: number;
+    approved: number;
+    rejected: number;
+    pending: number;
+  }>;
 }
 
 function AdminAnalyticsContent() {
@@ -95,7 +118,8 @@ function AdminAnalyticsContent() {
   const totalGMV = ov?.totalGMV ?? data?.totalRevenue ?? 0;
   const totalUsers = ov?.totalUsers ?? data?.totalUsers ?? 0;
   const totalSellers = ov?.totalSellers ?? 0;
-  const pendingSellers = ov?.pendingSellerApplications ?? 0;
+  const pendingSellers =
+    data?.sellerApplications?.pendingCount ?? ov?.pendingSellerApplications ?? 0;
   const pendingListings = ov?.pendingListings ?? 0;
   const totalOrders = ov?.totalOrders ?? data?.totalOrders ?? 0;
 
@@ -111,6 +135,10 @@ function AdminAnalyticsContent() {
       : data?.popularCategories ?? [];
   const statusSeries = data?.orderStatusBreakdown ?? [];
   const topSellers = data?.topSellers ?? [];
+  const approvalTrendsSeries =
+    data?.sellerApplications?.approvalTrends ??
+    data?.sellerApplicationApprovalTrends ??
+    [];
 
   const totalListingsCount = ov?.totalListings ?? data?.totalListings ?? 0;
 
@@ -368,6 +396,68 @@ function AdminAnalyticsContent() {
               </ResponsiveContainer>
             )}
           </div>
+        </div>
+      </div>
+
+      {/* Seller Application Approval Trends */}
+      <div
+        data-animate-enter
+        className="rounded-2xl border border-border bg-background p-4"
+      >
+        <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <h2 className="text-sm font-semibold text-foreground">
+              Seller Application Approval Trends
+            </h2>
+            <p className="text-xs text-muted-foreground">
+              Monthly approved, pending, and rejected seller applications
+            </p>
+          </div>
+          <Link
+            href="/dashboard/admin/sellers"
+            className="inline-flex w-fit items-center gap-1.5 whitespace-nowrap rounded-full border border-amber-500/25 bg-amber-500/10 px-2.5 py-0.5 text-[11px] font-medium text-amber-700 transition-colors hover:bg-amber-500/20 dark:border-amber-400/30 dark:bg-amber-500/15 dark:text-amber-300"
+          >
+            <span
+              aria-hidden="true"
+              className="size-1.5 shrink-0 rounded-full bg-amber-500 dark:bg-amber-400"
+            />
+            {pendingSellers} Pending Application{pendingSellers === 1 ? "" : "s"}
+          </Link>
+        </div>
+        <div data-animate-bar className="mt-3 h-[210px] w-full">
+          {approvalTrendsSeries.length === 0 ? (
+            <div className="flex h-full items-center justify-center text-xs text-muted-foreground">
+              No seller application trend data yet
+            </div>
+          ) : (
+            <ResponsiveContainer width="100%" height="100%">
+              <BarChart data={approvalTrendsSeries}>
+                <CartesianGrid strokeDasharray="3 3" opacity={0.2} />
+                <XAxis dataKey="period" tick={{ fontSize: 11 }} />
+                <YAxis allowDecimals={false} tick={{ fontSize: 11 }} />
+                <Tooltip />
+                <Legend wrapperStyle={{ fontSize: "12px" }} />
+                <Bar
+                  dataKey="approved"
+                  name="Approved"
+                  fill="#1b7a53"
+                  radius={[4, 4, 0, 0]}
+                />
+                <Bar
+                  dataKey="pending"
+                  name="Pending"
+                  fill="#d97706"
+                  radius={[4, 4, 0, 0]}
+                />
+                <Bar
+                  dataKey="rejected"
+                  name="Rejected"
+                  fill="#e11d48"
+                  radius={[4, 4, 0, 0]}
+                />
+              </BarChart>
+            </ResponsiveContainer>
+          )}
         </div>
       </div>
 
