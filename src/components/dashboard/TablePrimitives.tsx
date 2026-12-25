@@ -69,7 +69,10 @@ export function StatusBadge({
   className?: string;
 }) {
   const tone = TONE_CLASSES[resolveBadgeTone(status)];
-  const displayText = label ?? status.replace(/_/g, " ");
+  const normalizedStatus = status.trim().toLowerCase();
+  const displayText =
+    label ??
+    (normalizedStatus === "succeeded" ? "paid" : status.replace(/_/g, " "));
 
   return (
     <span
